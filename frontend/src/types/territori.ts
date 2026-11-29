@@ -10,7 +10,9 @@ export interface Municipi {
 export interface Comarca {
   codi: string
   nom: string
-  cap: string
+  // Els municipis amb es_cap_comarca, per ordre alfabètic: normalment un; el
+  // Vallès Occidental en té dos (Sabadell i Terrassa).
+  capitals: string[]
   municipis: Municipi[]
 }
 
