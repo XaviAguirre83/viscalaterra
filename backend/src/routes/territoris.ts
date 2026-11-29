@@ -9,6 +9,10 @@ const router = Router()
  * Retorna la jerarquia territorial completa en una sola petició:
  * provincies → comarques → municipis
  *
+ * Cada comarca porta `capitals`: els seus municipis amb es_cap_comarca, per ordre
+ * alfabètic. Normalment n'és un; el Vallès Occidental en té dos (Sabadell i
+ * Terrassa, migració 003).
+ *
  * El frontend el carrega una vegada a l'inici i navega localment.
  * ~1000 registres de text = payload lleuger (~150KB).
  */
@@ -27,9 +31,7 @@ router.get('/arbre', async (_req, res, next) => {
     const [provResult, vegResult, comResult, munResult] = await Promise.all([
       client.query<{ codi: string; nom: string }>('SELECT codi, nom FROM provincies ORDER BY nom'),
       client.query<{ codi: string; nom: string }>('SELECT codi, nom FROM vegueries ORDER BY nom'),
-      client.query<{ codi: string; nom: string; cap: string }>(
-        'SELECT codi, nom, cap FROM comarques ORDER BY nom'
-      ),
+      client.query<{ codi: string; nom: string }>('SELECT codi, nom FROM comarques ORDER BY nom'),
       client.query<{
         codi: string
         nom: string
@@ -43,8 +45,20 @@ router.get('/arbre', async (_req, res, next) => {
     ])
 
     // Index ràpid de comarques pel codi
-    const comarcaPerCodi = new Map<string, { codi: string; nom: string; cap: string }>()
+    const comarcaPerCodi = new Map<string, { codi: string; nom: string }>()
     for (const c of comResult.rows) comarcaPerCodi.set(c.codi, c)
+
+    // Capitals de cada comarca (els municipis ja venen per ordre alfabètic). Es
+    // compten per a tota la comarca: una transfronterera té la mateixa llista a
+    // les dues províncies.
+    const capitalsPerComarca = new Map<string, string[]>()
+    for (const m of munResult.rows) {
+      if (!m.es_cap_comarca) continue
+      capitalsPerComarca.set(m.comarca_codi, [
+        ...(capitalsPerComarca.get(m.comarca_codi) ?? []),
+        m.nom,
+      ])
+    }
 
     // Agrupem municipis per (provincia, comarca) — així una comarca transfronterera
     // (Cerdanya, Berguedà, Osona, Selva) apareix sota cada provincia que conté municipis seus.
@@ -69,7 +83,7 @@ router.get('/arbre', async (_req, res, next) => {
               return {
                 codi: c?.codi ?? comarcaCodi,
                 nom: c?.nom ?? '',
-                cap: c?.cap ?? '',
+                capitals: capitalsPerComarca.get(comarcaCodi) ?? [],
                 municipis,
               }
             })

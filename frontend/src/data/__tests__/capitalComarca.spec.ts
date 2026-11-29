@@ -25,11 +25,11 @@ describe('capitalComarca — configuració', () => {
 describe('capitalComarca — capitals', () => {
   // Talls de l'arbre: Osona surt sota dues províncies (transfronterera).
   const COMARQUES = [
-    { codi: '21', cap: 'Mataró' },
-    { codi: '24', cap: 'Vic' },
-    { codi: '24', cap: 'Vic' },
-    { codi: '40', cap: 'Sabadell' },
-    { codi: '99', cap: '' },
+    { codi: '21', capitals: ['Mataró'] },
+    { codi: '24', capitals: ['Vic'] },
+    { codi: '24', capitals: ['Vic'] },
+    { codi: '40', capitals: ['Sabadell', 'Terrassa'] },
+    { codi: '99', capitals: [] },
   ]
 
   it('una entrada per comarca, sense repetir les transfrontereres', () => {

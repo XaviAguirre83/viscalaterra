@@ -30,24 +30,17 @@ export function configuracioCompleta(c: ConfiguracioCapitals): boolean {
 
 // ── Capitals ───────────────────────────────────────────────────────────────
 
-// Capitalitat compartida: el Vallès Occidental té dues capitals, Sabadell i
-// Terrassa, però les dades de l'ICGC (comarques.cap) només en porten una.
-// Totes dues són respostes bones.
-export const COCAPITALS: Record<string, string[]> = {
-  '40': ['Terrassa'],
-}
-
-// Codi de comarca → noms de les seves capitals (la de les dades primer). Les
-// comarques transfrontereres surten repetides a l'arbre (una per província):
-// compten una sola vegada.
+// Codi de comarca → noms de les seves capitals, tal com venen de l'arbre. Una
+// comarca pot tenir-ne més d'una: el Vallès Occidental en té dues, Sabadell i
+// Terrassa, i totes dues són respostes bones. Les comarques transfrontereres
+// surten repetides a l'arbre (una per província): compten una sola vegada.
 export function capitalsPerComarca(
-  comarques: { codi: string; cap: string }[]
+  comarques: { codi: string; capitals: string[] }[]
 ): Map<string, string[]> {
   const m = new Map<string, string[]>()
   for (const c of comarques) {
-    if (m.has(c.codi) || !c.cap) continue
-    const noms = [c.cap, ...(COCAPITALS[c.codi] ?? [])]
-    m.set(c.codi, [...new Set(noms)])
+    if (m.has(c.codi) || c.capitals.length === 0) continue
+    m.set(c.codi, [...new Set(c.capitals)])
   }
   return m
 }

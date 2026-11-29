@@ -596,7 +596,7 @@ Sempre les 43 comarques — **no hi ha nivells de dificultat**, ja que no hi ha 
 - 3 intents per ronda, botó «Passa» i cronòmetre.
 - **Pista**: 4 opcions. A la primera modalitat, només noms de capitals de comarca; a la segona, només comarques. Els distractors surten primer de la mateixa província, perquè la pista no regali la resposta. Errar amb la pista salta la ronda, i l'encert amb pista val mig encert.
 - HUD: temps, progrés (n/43), encerts ✓, errors ✗ i pistes demanades 💡. Les pistes també surten als resultats.
-- **Capitalitat compartida**: el Vallès Occidental té dues capitals, Sabadell i Terrassa, però les dades de l'ICGC només porten Sabadell. Totes dues són respostes bones, i a la segona modalitat es pregunta per una de les dues a l'atzar.
+- **Capitalitat compartida**: el Vallès Occidental té dues capitals, Sabadell i Terrassa (les dades de l'ICGC només porten Sabadell; la migració 003 hi afegeix Terrassa). Totes dues són respostes bones, i a la segona modalitat es pregunta per una de les dues a l'atzar.
 
 **Aprenentatge passiu**: el mapa de fons fa d'eina d'aprenentatge geogràfic implícit, el patró transversal de la secció Jocs. A la primera modalitat, veure la comarca il·luminada mentre se'n busca la capital la situa; a la segona, cada encert la pinta al mapa, i al final queda el mapa de comarques conquerides.
 

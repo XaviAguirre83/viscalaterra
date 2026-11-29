@@ -26,13 +26,13 @@ function arbreDeProva(): Provincia[] {
         {
           codi: '14',
           nom: 'Berguedà',
-          cap: 'Berga',
+          capitals: ['Berga'],
           municipis: [muni('m1', '14', '08'), muni('m2', '14', '08')],
         },
         {
           codi: '21',
           nom: 'Maresme',
-          cap: 'Mataró',
+          capitals: ['Mataró'],
           municipis: [muni('m3', '21', '08'), muni('m4', '21', '08')],
         },
       ],
@@ -41,7 +41,7 @@ function arbreDeProva(): Provincia[] {
       codi: '25',
       nom: 'Lleida',
       comarques: [
-        { codi: '14', nom: 'Berguedà', cap: 'Berga', municipis: [muni('m5', '14', '25')] },
+        { codi: '14', nom: 'Berguedà', capitals: ['Berga'], municipis: [muni('m5', '14', '25')] },
       ],
     },
   ]

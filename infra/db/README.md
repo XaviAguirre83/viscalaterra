@@ -36,6 +36,7 @@ Conseqüències:
 - Fitxers `NNN-descripcio.sql` (tres xifres, minúscules i guions), aplicats en ordre per `migra.sh`, que registra cadascun a `control.migracions` i no el torna a aplicar mai.
 - Cada migració va en **una sola transacció** amb el seu registre: si falla, es desfà sencera i el procés s'atura. Per això el fitxer no porta `BEGIN`/`COMMIT` ni res que no admeti transaccions (p. ex. `CREATE INDEX CONCURRENTLY`).
 - Una migració aplicada **no s'edita mai**: un canvi nou és una migració nova.
+- També hi van les **correccions de dades** de la línia base (p. ex. la 003, Terrassa com a cocapital del Vallès Occidental): editar `init/` no arribaria a les BD ja creades.
 - S'aplica com a **administrador**, dins del contenedor de la BD (el rol de la web no pot canviar l'estructura, a propòsit); les taules noves hereten els permisos del rol de la web. `control` és un esquema a part on la web no hi té accés.
 - Una BD nova les aplica totes en néixer (`init/07-migracions.sh`). En una d'existent, després d'actualitzar el codi:
 
