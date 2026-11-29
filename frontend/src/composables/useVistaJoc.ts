@@ -1,5 +1,6 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch, type UnwrapNestedRefs } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { formataTemps, MAX_INTENTS_RONDA, type ResultatRonda } from '@/data/partida'
 import { colorsInicials, jugadorsDelWizard } from '@/data/jugadors'
 import type { useMotorJoc } from '@/composables/useMotorJoc'
@@ -22,6 +23,7 @@ export interface OpcionsVistaJoc {
 // pantalla. Cada vista hi afegeix el seu mapa, la pregunta i els passos propis.
 export function useVistaJoc(joc: MotorJocStore, opcions: OpcionsVistaJoc) {
   const { t } = useI18n()
+  const router = useRouter()
 
   // ── Cronòmetre visual ────────────────────────────────────────────────────
   // El store guarda els instants; aquí només es fa el tic-tac. Mentre la
@@ -147,12 +149,17 @@ export function useVistaJoc(joc: MotorJocStore, opcions: OpcionsVistaJoc) {
 
   // ── Sortida ──────────────────────────────────────────────────────────────
 
+  // Hi ha alguna cosa jugada (encerts o errors) que es perdria en sortir.
+  function teProgres(): boolean {
+    const p = joc.partida
+    return !!p && p.encertades.length + p.errors > 0
+  }
+
   // «Surt» en plena partida: si ja hi ha progrés, primer es demana
   // confirmació (un clic per error llençava la partida); sense res jugat, surt
   // directament.
   function demanaSortida() {
-    const p = joc.partida
-    if (!p || p.encertades.length + p.errors === 0) {
+    if (!teProgres()) {
       opcions.obreConfiguracio()
       return
     }
@@ -160,7 +167,23 @@ export function useVistaJoc(joc: MotorJocStore, opcions: OpcionsVistaJoc) {
     joc.pausa()
   }
 
+  // Sortir de la vista (el logo de la capçalera, els menús, l'enrere del
+  // navegador…) en plena partida amb progrés també demana confirmació, com
+  // «Surt»: la navegació s'atura i la partida queda en pausa. Si es confirma,
+  // segueix cap a on anava (en desmuntar-se, la vista reinicia el joc); si no,
+  // la partida continua amb la mateixa puntuació, pregunta i temps.
+  let destiPendent: string | null = null
+  let sortidaAutoritzada = false
+  onBeforeRouteLeave((to) => {
+    if (sortidaAutoritzada || joc.fase !== 'partida' || !teProgres()) return true
+    destiPendent = to.fullPath
+    confirmantSortida.value = true
+    joc.pausa()
+    return false
+  })
+
   function continuaPartida() {
+    destiPendent = null
     confirmantSortida.value = false
     aplicaPausa()
     if (opcions.ambResposta()) void nextTick(() => opcions.focusResposta())
@@ -169,6 +192,13 @@ export function useVistaJoc(joc: MotorJocStore, opcions: OpcionsVistaJoc) {
   function confirmaSortida() {
     confirmantSortida.value = false
     joc.repren()
+    const desti = destiPendent
+    destiPendent = null
+    if (desti) {
+      sortidaAutoritzada = true
+      void router.push(desti).finally(() => (sortidaAutoritzada = false))
+      return
+    }
     opcions.obreConfiguracio()
   }
 
