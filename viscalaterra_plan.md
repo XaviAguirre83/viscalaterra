@@ -474,7 +474,9 @@ menú («On és... el Ripollès?» o, a «Com es diu...?», un recuadre d'escrip
 autocomplete sobre el mapa). Sobre el mapa: barra de progrés, cronòmetre + progrés
 (p. ex. 12/43), comptadors ✓/✗ amb ratxa 🔥, intents restants (●●●), i botons
 «Pista», «Passa» i «Surt». En multijugador, marcador de conquestes per jugador
-(amb el seu color) i el del torn ressaltat.
+(amb el seu color) i el del torn ressaltat. Amb alguna cosa ja jugada, «Surt» demana
+confirmació, i també sortir de la pàgina (el logo, els menús o l'enrere del
+navegador): mentrestant la partida queda en pausa i, si es continua, segueix igual.
 
 **Feedback i estètica**: encert → flaix verd + halo blanc que es fon cap al color
 final; error → flaix vermell que s'esvaeix; anunci gran del nou objectiu al centre;
