@@ -8,6 +8,7 @@ export interface UsuariPublic {
   proveidor: string
   nivell: string
   reputacio: number
+  creat_en: Date // data d'alta (l'espai d'usuari la mostra)
 }
 
 // Usuari amb la seva versió de sessió (migració 001), per obrir una sessió o
@@ -22,7 +23,7 @@ interface UsuariAmbHash extends UsuariSessio {
   google_id: string | null
 }
 
-const CAMPS_PUBLICS = 'id, nom, email, proveidor, nivell, reputacio'
+const CAMPS_PUBLICS = 'id, nom, email, proveidor, nivell, reputacio, creat_en'
 const CAMPS_SESSIO = `${CAMPS_PUBLICS}, sessio_versio`
 
 // Només els camps públics (sense la versió de sessió, el hash…).
@@ -34,6 +35,7 @@ export function publicDe(u: UsuariPublic): UsuariPublic {
     proveidor: u.proveidor,
     nivell: u.nivell,
     reputacio: u.reputacio,
+    creat_en: u.creat_en,
   }
 }
 

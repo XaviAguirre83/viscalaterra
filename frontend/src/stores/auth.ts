@@ -8,6 +8,7 @@ export interface Usuari {
   proveidor: string
   nivell: string
   reputacio: number
+  creat_en: string // data d'alta, ISO 8601
 }
 
 // Resposta de /api/auth/*: l'usuari (null a /jo si no hi ha sessió).
@@ -88,8 +89,8 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  // En arrencar l'app: el JS no pot saber si hi ha cookie de sessió (és
-  // HttpOnly), així que sempre ho pregunta; sense sessió /jo respon usuari null.
+  // El JS no pot saber si hi ha cookie de sessió (és HttpOnly), així que ho
+  // pregunta; sense sessió /jo respon usuari null.
   async function carregaJo() {
     const abans = canvis
     try {
@@ -101,6 +102,33 @@ export const useAuthStore = defineStore('auth', () => {
     } catch {
       // Sense xarxa: la interfície es queda sense sessió visible.
     }
+  }
+
+  // La consulta de l'arrencada, una sola vegada: la llança App.vue i l'esperen
+  // les rutes que demanen sessió (router/sessio.ts), sense repetir la petició.
+  let comprovacio: Promise<void> | null = null
+  function comprovaSessio(): Promise<void> {
+    comprovacio ??= carregaJo()
+    return comprovacio
+  }
+
+  // Modal d'entrada (ModalAuth, el munta la capçalera). L'obre el botó Connecta
+  // o una ruta que demana sessió, que hi deixa la seva adreça com a destí: si
+  // s'entra, la capçalera hi porta en tancar-lo.
+  const modalObert = ref(false)
+  let desti: string | null = null
+
+  function obreModal(destiEnEntrar: string | null = null) {
+    desti = destiEnEntrar
+    modalObert.value = true
+  }
+
+  // Tanca el modal i retorna el destí pendent (si n'hi havia).
+  function tancaModal(): string | null {
+    const pendent = desti
+    desti = null
+    modalObert.value = false
+    return pendent
   }
 
   // Només el servidor pot esborrar la cookie HttpOnly.
@@ -115,5 +143,18 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { usuari, carregant, autenticat, registra, entra, entraAmbGoogle, carregaJo, surt }
+  return {
+    usuari,
+    carregant,
+    autenticat,
+    modalObert,
+    registra,
+    entra,
+    entraAmbGoogle,
+    carregaJo,
+    comprovaSessio,
+    obreModal,
+    tancaModal,
+    surt,
+  }
 })
