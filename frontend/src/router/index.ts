@@ -1,4 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { guardaSessio } from './sessio'
+import { RUTA_ESPAI } from './espai'
 
 // Vista placeholder per a seccions encara no desenvolupades (amb o sense mapa).
 const placeholder = () => import('@/views/VistaPlaceholder.vue')
@@ -56,9 +58,19 @@ const router = createRouter({
       props: { ambMapa: false },
     },
 
-    // Espai d'usuari (accessible des del menú d'usuari, no del menú principal)
-    { path: '/espai', name: 'espai', component: placeholder, props: { ambMapa: false } },
+    // Espai d'usuari (des del menú d'usuari, no del menú principal), només amb
+    // sessió: vegeu router/sessio.ts. Una pestanya per secció (router/espai.ts).
+    { path: '/espai', redirect: '/espai/dades' },
+    {
+      path: RUTA_ESPAI,
+      name: 'espai',
+      component: () => import('@/views/EspaiView.vue'),
+      meta: { requereixSessio: true },
+    },
+    { path: '/espai/:resta(.*)', redirect: '/espai/dades' },
   ],
 })
+
+router.beforeEach(guardaSessio)
 
 export default router

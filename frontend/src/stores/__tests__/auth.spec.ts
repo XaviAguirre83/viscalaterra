@@ -9,6 +9,7 @@ const XAVI: Usuari = {
   proveidor: 'local',
   nivell: 'estandard',
   reputacio: 0,
+  creat_en: '2026-11-20T12:00:00.000Z',
 }
 
 // Un Response nou a cada crida (el cos només es pot llegir una vegada).
@@ -90,5 +91,27 @@ describe('auth — sessió en cookie HttpOnly (el JS no veu mai el token)', () =
     const s = useAuthStore()
     await expect(s.entra('xavi@example.com', 'dolenta')).rejects.toThrow('credencials_incorrectes')
     expect(s.usuari).toBeNull()
+  })
+})
+
+describe('auth — comprovació de l’arrencada i modal d’entrada', () => {
+  it('comprovaSessio només pregunta una vegada, encara que la cridin App i el router', async () => {
+    const f = vi.fn<typeof fetch>().mockResolvedValue(resposta({ usuari: XAVI }))
+    vi.stubGlobal('fetch', f)
+    const s = useAuthStore()
+    await Promise.all([s.comprovaSessio(), s.comprovaSessio()])
+    await s.comprovaSessio()
+    expect(f).toHaveBeenCalledTimes(1)
+    expect(s.usuari).toEqual(XAVI)
+  })
+
+  it('tancaModal retorna el destí que hi havia deixat qui l’ha obert, una sola vegada', () => {
+    const s = useAuthStore()
+    s.obreModal('/espai/dades')
+    expect(s.modalObert).toBe(true)
+    expect(s.tancaModal()).toBe('/espai/dades')
+    expect(s.modalObert).toBe(false)
+    s.obreModal()
+    expect(s.tancaModal()).toBeNull()
   })
 })
