@@ -98,7 +98,8 @@
     "capResultat": "Cap resultat per a aquesta cerca",
     "font": "Font",
     "mostraAlMapa": "Mostra-ho al mapa",
-    "obreMaps": "Obre a Google Maps"
+    "obreMaps": "Obre a Google Maps",
+    "obreWeb": "Obre la web (pestanya nova)"
   },
   "on": {
     "carregant": "Carregant el mapa de Catalunya…",

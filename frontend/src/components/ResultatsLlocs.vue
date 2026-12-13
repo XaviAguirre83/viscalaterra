@@ -288,6 +288,7 @@ onBeforeUnmount(() => {
                 :href="l.web"
                 target="_blank"
                 rel="noopener noreferrer"
+                :title="$t('cercaLlocs.obreWeb')"
               >
                 {{ l.nom }} <span class="resultats__ext" aria-hidden="true">↗</span>
               </a>
