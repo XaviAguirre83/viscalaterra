@@ -41,6 +41,16 @@
       "usuari_no_trobat": "User not found"
     }
   },
+  "espai": {
+    "navAria": "My space sections",
+    "seccions": {
+      "dades": "Details",
+      "seguretat": "Security",
+      "puntuacions": "Scores",
+      "aportacions": "Contributions"
+    },
+    "dataAlta": "Member since"
+  },
   "nav": {
     "menuPrincipal": "Main menu",
     "seccions": {

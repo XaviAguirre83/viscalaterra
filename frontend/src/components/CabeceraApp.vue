@@ -29,8 +29,14 @@ function triaIdioma(idioma: Idioma) {
 }
 
 // ── Espai d'usuari ──────────────────────────────────────────────────────
-const modalAuthObert = ref(false)
 const menuUsuariObert = ref(false)
+
+// El modal d'entrada també el pot obrir una ruta que demana sessió (p. ex.
+// /espai sense haver entrat): si s'hi entra, en tancar-lo es va a aquella ruta.
+function tancaModalAuth() {
+  const desti = auth.tancaModal()
+  if (desti && auth.autenticat) router.push(desti)
+}
 
 function vaAlMeuEspai() {
   menuUsuariObert.value = false
@@ -161,7 +167,7 @@ onBeforeUnmount(() => {
           type="button"
           class="usuari-btn usuari-btn--connecta"
           :aria-label="$t('capcalera.connecta')"
-          @click="modalAuthObert = true"
+          @click="auth.obreModal()"
         >
           <svg
             class="usuari-btn__icona"
@@ -237,7 +243,7 @@ onBeforeUnmount(() => {
   </header>
 
   <Teleport to="body">
-    <ModalAuth v-if="modalAuthObert" @tanca="modalAuthObert = false" />
+    <ModalAuth v-if="auth.modalObert" @tanca="tancaModalAuth" />
   </Teleport>
 </template>
 

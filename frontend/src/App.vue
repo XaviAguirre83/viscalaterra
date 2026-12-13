@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import CabeceraApp from '@/components/CabeceraApp.vue'
 import PeuApp from '@/components/PeuApp.vue'
 import { useAuthStore } from '@/stores/auth'
+import { vigilaTancamentSessio } from '@/router/sessio'
 
-// En arrencar, restaura la sessió si hi ha un token vàlid desat.
+// En arrencar, restaura la sessió si la cookie n'obre una de vàlida.
 const auth = useAuthStore()
-onMounted(() => auth.carregaJo())
+onMounted(() => auth.comprovaSessio())
+
+// Si es tanca la sessió en una pàgina que la demana (/espai), torna a Llocs.
+vigilaTancamentSessio(useRouter())
 
 // El peu s'amaga dins dels jocs (/jocs/geofreak, /jocs/capital-comarca…):
 // experiència immersiva a pantalla completa. Al menú de jocs (/jocs) sí que hi és.
