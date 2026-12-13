@@ -108,7 +108,8 @@
     "capResultat": "No results for this search",
     "font": "Source",
     "mostraAlMapa": "Show on the map",
-    "obreMaps": "Open in Google Maps"
+    "obreMaps": "Open in Google Maps",
+    "obreWeb": "Open the website (new tab)"
   },
   "on": {
     "carregant": "Loading the map of Catalonia…",

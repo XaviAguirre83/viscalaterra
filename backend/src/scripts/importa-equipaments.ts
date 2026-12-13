@@ -16,6 +16,7 @@
 
 import { pool } from '../db'
 import { SUBTEMES_ORGANS_JUDICIALS, subtemaOrganJudicial } from './organs-judicials'
+import { baixaWebsAjuntaments } from './webs-ajuntaments'
 import { fetchAmbReintents } from './xarxa'
 
 const DATASET = '8gmd-gz7i'
@@ -31,6 +32,10 @@ interface MapaSubtema {
   categoria: string
   subtema: string
   web?: string
+  // Web pròpia de cada registre segons el seu municipi (codi → adreça), d'una
+  // altra font: la de cada ajuntament ve del registre d'ens locals. Mana sobre
+  // `web`, que queda per als municipis on no en dona cap.
+  websPerMunicipi?: () => Promise<Map<string, string>>
   // Deriva el subtema del nom del registre (p. ex. classificar «Jutjats i
   // tribunals» per tipus d'òrgan). null: el registre no s'importa (la categoria
   // del dataset barreja coses, com serveis interns o arxius). Si no hi és, tots
@@ -67,6 +72,7 @@ const MAPA: MapaSubtema[] = [
   {
     categoria: 'Administració pública|Ens locals|Ajuntaments|',
     subtema: 'ajuntament',
+    websPerMunicipi: baixaWebsAjuntaments,
   },
   {
     categoria: 'Justícia|Jutjats de pau||',
@@ -257,6 +263,7 @@ async function processaSubtema(
 ) {
   const registres = await baixaCategoria(m.categoria)
   console.log(`\n[${m.subtema}] ${registres.length} equipaments a «${m.categoria}»`)
+  const webs = m.websPerMunicipi ? await m.websPerMunicipi() : null
 
   // Idempotent: buida tots els subtemes que genera aquesta entrada abans de reinserir.
   const subtemesEsborrar = m.subtemesGenerats ?? [m.subtema]
@@ -267,6 +274,7 @@ async function processaSubtema(
 
   let inserits = 0
   let saltats = 0
+  let senseWeb = 0
 
   for (const r of registres) {
     const idEquip = (r.idequipament ?? '').trim()
@@ -356,6 +364,9 @@ async function processaSubtema(
       continue
     }
 
+    const web = webs?.get(codi) ?? m.web ?? null
+    if (webs && !web) senseWeb++
+
     await client.query(
       `INSERT INTO llocs
          (nom, subtema_codi, municipi_codi, geom, adreca, cp, telefon, web, font, font_id, font_nom, font_url, font_tipus)
@@ -373,7 +384,7 @@ async function processaSubtema(
         adreca,
         normalitzaCp(r.cpostal),
         r.telefon1 ?? null,
-        m.web ?? null,
+        web,
         FONT,
         idEquip,
         FONT_NOM,
@@ -383,7 +394,8 @@ async function processaSubtema(
     inserits++
   }
 
-  console.log(`[${m.subtema}] fet: ${inserits} inserits, ${saltats} saltats.`)
+  const notaWeb = webs ? `, ${senseWeb} sense web` : ''
+  console.log(`[${m.subtema}] fet: ${inserits} inserits, ${saltats} saltats${notaWeb}.`)
   return { inserits, saltats }
 }
 

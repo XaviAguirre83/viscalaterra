@@ -108,7 +108,8 @@
     "capResultat": "Sin resultados para esta búsqueda",
     "font": "Fuente",
     "mostraAlMapa": "Mostrar en el mapa",
-    "obreMaps": "Abrir en Google Maps"
+    "obreMaps": "Abrir en Google Maps",
+    "obreWeb": "Abrir la web (pestaña nueva)"
   },
   "on": {
     "carregant": "Cargando el mapa de Catalunya…",
