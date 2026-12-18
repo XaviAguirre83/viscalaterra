@@ -111,6 +111,13 @@
     "obreMaps": "Open in Google Maps",
     "obreWeb": "Open the website (new tab)"
   },
+  "cercaAgenda": {
+    "resultats": "no events | {n} event | {n} events",
+    "redimensiona": "Drag to change the height of the list",
+    "titol": "Results",
+    "capResultat": "No events for this search",
+    "senseMunicipi": "Municipality to be determined"
+  },
   "on": {
     "carregant": "Loading the map of Catalonia…",
     "seleccionats": "{n} municipality selected | {n} municipalities selected",

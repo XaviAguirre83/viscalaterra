@@ -16,6 +16,7 @@ import {
 import { useMapaOpcionsStore } from '@/stores/mapaOpcions'
 import { useEnriquimentStore, type Credit } from '@/stores/enriquiment'
 import { useLlocsStore, type Lloc } from '@/stores/llocs'
+import { useResultatsSectio } from '@/composables/useResultatsSectio'
 import { emojiSubtema } from '@/data/subtemes'
 import { puntEtiquetaPeces, type Punt as PuntPla } from '@/data/puntEtiqueta'
 import {
@@ -32,6 +33,9 @@ const mapaStore = useMapaStore()
 const mapaOpcions = useMapaOpcionsStore()
 const enriquiment = useEnriquimentStore()
 const llocs = useLlocsStore()
+// Pintat de municipis amb resultats: comú a Llocs i Agenda (vegeu el composable).
+// Els pins amb lat/lng (més avall) segueixen sent exclusius de `llocs`.
+const { esAgenda, store: resultatsSectio } = useResultatsSectio()
 
 // ── Mode joc (GeoFreak) ────────────────────────────────────────────────────
 // Quan `modeJoc` arriba informat, el mapa serveix el joc: el nivell actiu el
@@ -888,7 +892,10 @@ function estilPerFeature(
     // Municipi amb resultats de la cerca: destaca amb farcit al 100% i vora
     // marcada (sempre visible, independent del toggle de línies) perquè ressalti
     // per damunt de l'àrea seleccionada, que es manté pintada com abans de cercar.
-    if (llocs.cercaFeta && llocs.municipisAmbResultats.has(info.codi)) {
+    if (
+      resultatsSectio.value.cercaFeta &&
+      resultatsSectio.value.municipisAmbResultats.has(info.codi)
+    ) {
       const tema = temaDeInfo(info)
       return { color: tema.vora, weight: 2, opacity: 1, fillColor: tema.base, fillOpacity: 1 }
     }
@@ -1595,7 +1602,8 @@ function actualitzaPins() {
   })
   capaPins.clearLayers()
   pinsPerId = new Map()
-  const mostrar = llocs.cercaFeta && mapa.getZoom() >= LLINDAR_PINS
+  // Els pins són exclusius de Llocs (necessiten lat/lng; Agenda encara no en té).
+  const mostrar = !esAgenda.value && llocs.cercaFeta && mapa.getZoom() >= LLINDAR_PINS
   if (mostrar) {
     for (const l of llocs.resultats) {
       const marker = creaPinLloc(l)
@@ -1778,10 +1786,12 @@ watch(
   () => actualitzaEstilsTotes()
 )
 
-// Resultats de la cerca de Llocs: re-pinta els municipis amb resultats i refà
-// els pins (respectant el llindar de zoom).
+// Resultats de la cerca (Llocs o Agenda, segons la secció activa): re-pinta
+// els municipis amb resultats i refà els pins (respectant el llindar de zoom).
+// `esAgenda` entra a la llista perquè canviar de secció amaga/mostra els pins
+// de seguida, sense esperar que canviïn els resultats.
 watch(
-  () => [llocs.cercaFeta, llocs.resultats] as const,
+  () => [resultatsSectio.value.cercaFeta, resultatsSectio.value.resultats, esAgenda.value] as const,
   () => {
     actualitzaEstilsTotes()
     actualitzaPins()

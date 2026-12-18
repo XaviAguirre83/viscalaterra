@@ -111,6 +111,13 @@
     "obreMaps": "Abrir en Google Maps",
     "obreWeb": "Abrir la web (pestaña nueva)"
   },
+  "cercaAgenda": {
+    "resultats": "ningún evento | {n} evento | {n} eventos",
+    "redimensiona": "Arrastra para cambiar la altura de la lista",
+    "titol": "Resultados",
+    "capResultat": "Sin eventos para esta búsqueda",
+    "senseMunicipi": "Municipio por determinar"
+  },
   "on": {
     "carregant": "Cargando el mapa de Catalunya…",
     "seleccionats": "{n} municipio seleccionado | {n} municipios seleccionados",
