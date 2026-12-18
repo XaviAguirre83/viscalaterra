@@ -8,6 +8,7 @@ import geojsonRouter from './routes/geojson'
 import llocsRouter from './routes/llocs'
 import authRouter from './routes/auth'
 import { pool } from './db'
+import { iniciaTasquesProgramades } from './scripts/programats'
 
 const app = express()
 const port = process.env.PORT ?? 3000
@@ -118,6 +119,12 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
 const server = app.listen(port, () => {
   console.log(`Backend escoltant al port ${port}`)
 })
+
+// Les tasques programades criden `dist/scripts/*.js`: només té sentit en
+// producció (en dev, amb tsx watch, dist/ no existeix o queda desactualitzat).
+if (process.env.NODE_ENV === 'production') {
+  iniciaTasquesProgramades()
+}
 
 // Aturada neta: com a PID 1 dins Docker, Node ignora SIGTERM per defecte i
 // cada redeploy esperava els 10 s de gràcia i tallava respostes en vol.

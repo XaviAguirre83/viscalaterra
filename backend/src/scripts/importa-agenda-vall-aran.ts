@@ -1,0 +1,238 @@
+// Importa l'agenda setmanal de Torisme Val d'Aran (visitvaldaran.com) cap a la
+// taula `esdeveniments`.
+//
+// La pàgina no exposa una API pública: el llistat d'activitats es carrega amb
+// una crida AJAX interna del plugin EventON (admin-ajax.php, action
+// 'eventon_init_load'), amb els mateixos paràmetres que fa servir el calendari
+// de la pàgina — per això primer en descarreguem l'HTML, en traiem l'id del
+// calendari i la seva configuració (atribut data-sc), i després fem la mateixa
+// crida que faria el navegador. És un mecanisme intern, no un contracte
+// estable: si el plugin canvia de versió, caldrà revisar els patrons d'aquí.
+//
+// Font 100% oficial (Torisme Val d'Aran / Conselh Generau d'Aran): no demana
+// certifiCAT ni revisió manual. Detall de la investigació: document «Agenda —
+// fonts i troballes».
+//
+// Idempotent per event_id d'EventON (UNIQUE (font, font_id) a `esdeveniments`).
+// No esborra res: els esdeveniments passats es queden (la consulta de l'Agenda
+// els filtrarà per data, no aquest importador).
+//
+// Ús:  npm run importa-agenda-vall-aran
+
+import { pool } from '../db'
+import { fetchAmbReintents } from './xarxa'
+
+const FONT = 'agenda-vall-aran'
+const FONT_NOM = "Agenda Val d'Aran (Torisme Val d'Aran)"
+const AGENDA_URL = 'https://www.visitvaldaran.com/agenda-2-2-2/'
+const AJAX_URL = 'https://www.visitvaldaran.com/wp-admin/admin-ajax.php'
+
+interface EventOnItem {
+  ID: number
+  event_id: number
+  event_title: string
+  event_start_unix: string | number
+  event_end_unix: string | number
+}
+
+// Desescapa les entitats HTML dels títols ('&#8211;', '&#039;'…). No hi ha cap
+// llibreria d'entitats al backend; n'hi ha prou amb les numèriques i un grapat
+// de les nomenades més comunes.
+const ENTITATS_NOMENADES: Record<string, string> = {
+  amp: '&',
+  quot: '"',
+  apos: "'",
+  lt: '<',
+  gt: '>',
+  nbsp: ' ',
+}
+function decodeEntitats(s: string): string {
+  return s.replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (sencer, codi: string) => {
+    if (codi[0] === '#') {
+      const punt =
+        codi[1]?.toLowerCase() === 'x' ? parseInt(codi.slice(2), 16) : parseInt(codi.slice(1), 10)
+      return Number.isFinite(punt) ? String.fromCodePoint(punt) : sencer
+    }
+    return ENTITATS_NOMENADES[codi.toLowerCase()] ?? sencer
+  })
+}
+
+function sensAccents(s: string): string {
+  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()
+}
+
+// Mapa nucli de població → municipi, verificat contra la Viquipèdia (18-des-2026):
+// Naut Aran = Salardú (capital) + Arties, Gessa, Tredòs, Garòs, Unha, Bagergue
+// (5 EMD fusionades el 1970) + la zona de Baqueira-Beret; Es Bòrdes = Es Bòrdes
+// + Benòs, Begòs, Arró; Vielha e Mijaran = Vielha (capital) + Betren, Gausac,
+// Vilac, Aubèrt, Arròs, Escunhau, Betlan, Casarilh, Casau, Montcorbau (+ Mont i
+// Vila, massa genèrics per detectar-los sense ambigüitat — vegeu més avall).
+// Els altres 6 municipis no tenen nuclis secundaris coneguts: el seu propi nom.
+const MUNICIPIS_CODI = {
+  vielhaEMijaran: '252430',
+  nautAran: '250254',
+  esBordes: '250576',
+  bausen: '250450',
+  arres: '250313',
+  bossost: '250595',
+  canejan: '250637',
+  les: '251214',
+  vilamos: '252477',
+}
+
+// Paraules prou distintives per buscar-les a qualsevol punt del títol sense
+// risc de fals positiu (\b...\b evita que «ARRO» caci dins «ARROS»).
+const MUNICIPIS_SEGURS: [string, string][] = [
+  ['VIELHA E MIJARAN', MUNICIPIS_CODI.vielhaEMijaran],
+  ['VIELHA', MUNICIPIS_CODI.vielhaEMijaran],
+  ['MIJARAN', MUNICIPIS_CODI.vielhaEMijaran],
+  ['BETREN', MUNICIPIS_CODI.vielhaEMijaran],
+  ['GAUSAC', MUNICIPIS_CODI.vielhaEMijaran],
+  ['GAUSACH', MUNICIPIS_CODI.vielhaEMijaran], // variant ortogràfica vista a la font
+  ['VILAC', MUNICIPIS_CODI.vielhaEMijaran],
+  ['AUBERT', MUNICIPIS_CODI.vielhaEMijaran],
+  ['ARROS', MUNICIPIS_CODI.vielhaEMijaran],
+  ['ESCUNHAU', MUNICIPIS_CODI.vielhaEMijaran],
+  ['BETLAN', MUNICIPIS_CODI.vielhaEMijaran],
+  ['CASARILH', MUNICIPIS_CODI.vielhaEMijaran],
+  ['CASAU', MUNICIPIS_CODI.vielhaEMijaran],
+  ['MONTCORBAU', MUNICIPIS_CODI.vielhaEMijaran],
+  ['NAUT ARAN', MUNICIPIS_CODI.nautAran],
+  ['SALARDU', MUNICIPIS_CODI.nautAran],
+  ['ARTIES', MUNICIPIS_CODI.nautAran],
+  ['GESSA', MUNICIPIS_CODI.nautAran],
+  ['TREDOS', MUNICIPIS_CODI.nautAran],
+  ['GAROS', MUNICIPIS_CODI.nautAran],
+  ['UNHA', MUNICIPIS_CODI.nautAran],
+  ['BAGERGUE', MUNICIPIS_CODI.nautAran],
+  ['BAQUEIRA', MUNICIPIS_CODI.nautAran],
+  ['ES BORDES', MUNICIPIS_CODI.esBordes],
+  ['BENOS', MUNICIPIS_CODI.esBordes],
+  ['BEGOS', MUNICIPIS_CODI.esBordes],
+  ['ARRO', MUNICIPIS_CODI.esBordes],
+  ['BAUSEN', MUNICIPIS_CODI.bausen],
+  ['ARRES', MUNICIPIS_CODI.arres],
+  ['BOSSOST', MUNICIPIS_CODI.bossost],
+  ['CANEJAN', MUNICIPIS_CODI.canejan],
+  ['VILAMOS', MUNICIPIS_CODI.vilamos],
+]
+
+// Paraules massa genèriques en català («les» article, «mont»/«vila» noms
+// comuns) per buscar-les lliurement: només compten quan són la DARRERA
+// PARAULA del títol, que és el patró real d'aquesta font — amb guionet
+// ("... – LES") o sense ("NADAU EN LES", "... DERA PURISSIMA EN LES").
+const MUNICIPIS_NOMES_DARRER: [string, string][] = [
+  ['LES', MUNICIPIS_CODI.les],
+  ['MONT', MUNICIPIS_CODI.vielhaEMijaran],
+  ['VILA', MUNICIPIS_CODI.vielhaEMijaran],
+]
+
+// null = no s'ha pogut identificar el municipi amb prou confiança (millor no
+// assignar-ne cap que assignar-ne un d'incorrecte).
+function detectaMunicipi(titolCru: string): string | null {
+  const t = sensAccents(titolCru)
+  const darreraParaula = t.split(/\s+/).pop()
+  if (darreraParaula) {
+    const exacte = MUNICIPIS_NOMES_DARRER.find(([p]) => p === darreraParaula)
+    if (exacte) return exacte[1]
+  }
+  const trobat = MUNICIPIS_SEGURS.find(([paraula]) => new RegExp(`\\b${paraula}\\b`).test(t))
+  return trobat?.[1] ?? null
+}
+
+// L'agenda es carrega amb una crida AJAX que necessita l'id del calendari
+// ("evcal_calendar_NNN") i la seva configuració (atribut data-sc, un JSON amb
+// tots els filtres per defecte) — tots dos viuen a l'HTML de la pàgina, i cal
+// rellegir-los cada cop per si el plugin reassigna l'id del calendari.
+async function baixaConfigCalendari(): Promise<{ calId: string; global: string; sc: string }> {
+  const res = await fetchAmbReintents(AGENDA_URL)
+  if (!res.ok) throw new Error(`Error ${res.status} baixant la pàgina de l'agenda`)
+  const html = await res.text()
+  const calId = html.match(/<div id='(evcal_calendar_\d+)'/)?.[1]
+  const global = html.match(/id='evo_global_data' data-d='([^']*)'/)?.[1]
+  const sc = html.match(/class='evo_cal_data'\s+data-sc='([^']*)'/)?.[1]
+  if (!calId || !global || !sc) {
+    throw new Error(
+      "No s'ha trobat la configuració del calendari EventON a la pàgina (potser ha canviat el tema o el plugin)"
+    )
+  }
+  return { calId, global, sc }
+}
+
+async function baixaEsdeveniments(): Promise<EventOnItem[]> {
+  const { calId, global, sc } = await baixaConfigCalendari()
+  const cos = new URLSearchParams({
+    action: 'eventon_init_load',
+    global,
+    [`cals[${calId}][sc]`]: sc,
+  })
+  const res = await fetchAmbReintents(AJAX_URL, 3, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: cos.toString(),
+  })
+  if (!res.ok) throw new Error(`Error ${res.status} cridant l'agenda de Torisme Val d'Aran`)
+  const dades = (await res.json()) as { cals?: Record<string, { json?: EventOnItem[] }> }
+  const items = dades.cals?.[calId]?.json
+  if (!items) throw new Error("Resposta inesperada de l'agenda (sense llista d'esdeveniments)")
+  return items
+}
+
+function dataISO(unixSegons: string | number): string {
+  return new Date(Number(unixSegons) * 1000).toISOString().slice(0, 10)
+}
+
+async function main() {
+  console.log("Baixant l'agenda de Torisme Val d'Aran…")
+  const items = await baixaEsdeveniments()
+  console.log(`  ✓ ${items.length} esdeveniments rebuts`)
+
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    let desats = 0
+    let senseMunicipi = 0
+    for (const item of items) {
+      const titol = decodeEntitats(item.event_title).replace(/\s+/g, ' ').trim()
+      const municipiCodi = detectaMunicipi(titol)
+      if (!municipiCodi) senseMunicipi++
+      const fontId = String(item.event_id ?? item.ID)
+
+      await client.query(
+        `INSERT INTO esdeveniments
+           (titol, data_inici, data_fi, municipi_codi, font, font_id, font_nom, font_url)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         ON CONFLICT (font, font_id) DO UPDATE SET
+           titol = EXCLUDED.titol, data_inici = EXCLUDED.data_inici, data_fi = EXCLUDED.data_fi,
+           municipi_codi = EXCLUDED.municipi_codi, font_url = EXCLUDED.font_url,
+           actualitzat_at = now()`,
+        [
+          titol,
+          dataISO(item.event_start_unix),
+          dataISO(item.event_end_unix),
+          municipiCodi,
+          FONT,
+          fontId,
+          FONT_NOM,
+          `https://www.visitvaldaran.com/?p=${fontId}`,
+        ]
+      )
+      desats++
+    }
+    await client.query('COMMIT')
+    console.log(`  ✓ ${desats} esdeveniments desats (${senseMunicipi} sense municipi identificat)`)
+  } catch (err) {
+    await client.query('ROLLBACK')
+    throw err
+  } finally {
+    client.release()
+  }
+}
+
+main()
+  .then(() => pool.end())
+  .then(() => process.exit(0))
+  .catch((err) => {
+    console.error(err)
+    void pool.end().finally(() => process.exit(1))
+  })
