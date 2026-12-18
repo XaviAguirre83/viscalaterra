@@ -111,6 +111,13 @@
     "obreMaps": "Obre a Google Maps",
     "obreWeb": "Obre la web (pestanya nova)"
   },
+  "cercaAgenda": {
+    "resultats": "cap esdeveniment | {n} esdeveniment | {n} esdeveniments",
+    "redimensiona": "Arrossega per canviar l'alçada de la llista",
+    "titol": "Resultats",
+    "capResultat": "Cap esdeveniment per a aquesta cerca",
+    "senseMunicipi": "Municipi per determinar"
+  },
   "on": {
     "carregant": "Carregant el mapa de Catalunya…",
     "seleccionats": "{n} municipi seleccionat | {n} municipis seleccionats",

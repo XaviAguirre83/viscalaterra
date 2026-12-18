@@ -5,13 +5,14 @@ import PanellFiltres from '@/components/filtres/PanellFiltres.vue'
 import FitxaTerritori from '@/components/FitxaTerritori.vue'
 import OpcionsMapa from '@/components/OpcionsMapa.vue'
 import ResultatsLlocs from '@/components/ResultatsLlocs.vue'
+import ResultatsEsdeveniments from '@/components/ResultatsEsdeveniments.vue'
 import { useTerritorisStore } from '@/stores/territoris'
 import { useFitxaStore } from '@/stores/fitxa'
-import { useLlocsStore } from '@/stores/llocs'
+import { useResultatsSectio } from '@/composables/useResultatsSectio'
 
 const territoris = useTerritorisStore()
 const fitxa = useFitxaStore()
-const llocs = useLlocsStore()
+const { esAgenda, store: resultatsSectio } = useResultatsSectio()
 onMounted(() => territoris.carregaArbre())
 </script>
 
@@ -23,7 +24,12 @@ onMounted(() => territoris.carregaArbre())
         <div class="cerca-cos__mapa">
           <MapaLeaflet @obre-fitxa="fitxa.obre($event)" />
         </div>
-        <ResultatsLlocs v-if="llocs.cercaFeta || llocs.carregant" />
+        <ResultatsEsdeveniments
+          v-if="esAgenda && (resultatsSectio.cercaFeta || resultatsSectio.carregant)"
+        />
+        <ResultatsLlocs
+          v-else-if="!esAgenda && (resultatsSectio.cercaFeta || resultatsSectio.carregant)"
+        />
       </div>
       <OpcionsMapa />
       <FitxaTerritori />
