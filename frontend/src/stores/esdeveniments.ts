@@ -1,0 +1,98 @@
+import { ref, computed } from 'vue'
+import { defineStore } from 'pinia'
+import { urlSegura } from '@/data/url'
+
+// Un Esdeveniment tal com el retorna POST /api/esdeveniments/cerca (camelCase).
+export interface Esdeveniment {
+  id: number
+  titol: string
+  dataInici: string
+  dataFi: string
+  municipiCodi: string | null
+  municipiNom: string | null
+  comarcaCodi: string | null
+  provinciaNom: string | null
+  fontNom: string | null
+  fontUrl: string | null
+}
+
+// Store de la cerca d'Agenda (On?, de moment; Què?/Quan? pendents de taxonomia
+// i disseny). Mateixa forma que `stores/llocs.ts` perquè els dos puguin
+// compartir el mapa i la cerca ràpida a través de `useResultatsSectio`.
+export const useEsdevenimentsStore = defineStore('esdeveniments', () => {
+  const resultats = ref<Esdeveniment[]>([])
+  const carregant = ref(false)
+  const error = ref<string | null>(null)
+  const cercaFeta = ref(false)
+  const totaCatalunya = ref(false)
+  const destacat = ref<number | null>(null)
+  const fraccioLlista = ref<number | null>(null)
+
+  const municipisAmbResultats = computed(() => {
+    const s = new Set<string>()
+    for (const e of resultats.value) if (e.municipiCodi) s.add(e.municipiCodi)
+    return s
+  })
+
+  const total = computed(() => resultats.value.length)
+
+  // municipis = codis del On? (buit ⇒ tot l'àmbit amb dades, s'omet del cos).
+  async function cerca(municipis: string[]) {
+    carregant.value = true
+    error.value = null
+    try {
+      const res = await fetch('/api/esdeveniments/cerca', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(municipis.length > 0 ? { municipis } : {}),
+      })
+      if (!res.ok) throw new Error(`Error ${res.status}`)
+      const data = (await res.json()) as { total: number; esdeveniments: Esdeveniment[] }
+      resultats.value = data.esdeveniments.map((e) => ({
+        ...e,
+        fontUrl: urlSegura(e.fontUrl),
+      }))
+      totaCatalunya.value = municipis.length === 0
+      cercaFeta.value = true
+      destacat.value = null
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : 'Error desconegut'
+      resultats.value = []
+      cercaFeta.value = true
+    } finally {
+      carregant.value = false
+    }
+  }
+
+  function neteja() {
+    resultats.value = []
+    cercaFeta.value = false
+    totaCatalunya.value = false
+    error.value = null
+    destacat.value = null
+  }
+
+  function destaca(id: number | null) {
+    destacat.value = id
+  }
+
+  function defineixFraccioLlista(f: number | null) {
+    fraccioLlista.value = f
+  }
+
+  return {
+    resultats,
+    carregant,
+    error,
+    cercaFeta,
+    totaCatalunya,
+    llocDestacat: destacat,
+    fraccioLlista,
+    municipisAmbResultats,
+    total,
+    cerca,
+    neteja,
+    destaca,
+    defineixFraccioLlista,
+  }
+})

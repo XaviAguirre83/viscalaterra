@@ -6,6 +6,7 @@ import rateLimit from 'express-rate-limit'
 import territorisRouter from './routes/territoris'
 import geojsonRouter from './routes/geojson'
 import llocsRouter from './routes/llocs'
+import esdevenimentsRouter from './routes/esdeveniments'
 import authRouter from './routes/auth'
 import { pool } from './db'
 import { iniciaTasquesProgramades } from './scripts/programats'
@@ -99,6 +100,7 @@ app.use('/api/auth', authRouter)
 app.use('/api/territoris', territorisRouter)
 app.use('/api/geojson', geojsonRouter)
 app.use('/api/llocs', llocsRouter)
+app.use('/api/esdeveniments', esdevenimentsRouter)
 
 // Gestor d'errors centralitzat: registra internament i mai filtra detalls al client.
 // Els errors del client que llança express.json (JSON mal format → 400, cos massa

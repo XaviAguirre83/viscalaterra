@@ -6,11 +6,13 @@ import { useFiltresStore } from '@/stores/filtres'
 import { normalitza } from '@/data/text'
 import { useFitxaStore } from '@/stores/fitxa'
 import { useLlocsStore } from '@/stores/llocs'
+import { useResultatsSectio } from '@/composables/useResultatsSectio'
 
 const territoris = useTerritorisStore()
 const filtres = useFiltresStore()
 const fitxa = useFitxaStore()
 const llocs = useLlocsStore()
+const { esAgenda, store: resultatsSectio, esdeveniments } = useResultatsSectio()
 const { t } = useI18n()
 
 const queryBruta = ref('') // lligat a l'input (s'actualitza a cada tecla)
@@ -217,12 +219,21 @@ function escTanca() {
   obert.value = false
 }
 
-// El botó "Cerca" executa la cerca de Llocs amb la selecció actual: Què?
-// (categoriesActives) + On? (municipisSeleccionats; buit ⇒ tota Catalunya).
-// El resultat el pinta el mapa (municipis + pins).
+// El botó "Cerca" executa la cerca de la secció activa amb la selecció
+// actual. A Llocs cal Què? (categoriesActives) + On?; a Agenda, de moment
+// només On? (el Què? d'Agenda encara no filtra res: no hi ha columna de
+// categoria a `esdeveniments`, pendent de la taxonomia). El resultat el
+// pinta el mapa (municipis sempre; pins només a Llocs, que és qui té lat/lng).
 function executaCerca() {
-  if (filtres.categoriesActives.size === 0) return
-  void llocs.cerca([...filtres.categoriesActives], [...territoris.municipisSeleccionats])
+  const municipis = [...territoris.municipisSeleccionats]
+  if (esAgenda.value) {
+    // Signatura diferent de la de llocs.cerca (aquí no hi ha Què? real
+    // encara): es crida directament sobre el store, no via el genèric.
+    void esdeveniments.cerca(municipis)
+  } else {
+    if (filtres.categoriesActives.size === 0) return
+    void llocs.cerca([...filtres.categoriesActives], municipis)
+  }
   obert.value = false
 }
 </script>
@@ -263,12 +274,14 @@ function executaCerca() {
         class="cerca-btn"
         type="button"
         tabindex="-1"
-        :disabled="filtres.categoriesActives.size === 0 || llocs.carregant"
-        :title="filtres.categoriesActives.size === 0 ? $t('cercaLlocs.triaCategoria') : ''"
+        :disabled="(!esAgenda && filtres.categoriesActives.size === 0) || resultatsSectio.carregant"
+        :title="
+          !esAgenda && filtres.categoriesActives.size === 0 ? $t('cercaLlocs.triaCategoria') : ''
+        "
         @mousedown.prevent
         @click="executaCerca"
       >
-        {{ llocs.carregant ? $t('cercaLlocs.cercant') : $t('cerca.boto') }}
+        {{ resultatsSectio.carregant ? $t('cercaLlocs.cercant') : $t('cerca.boto') }}
       </button>
     </div>
 
