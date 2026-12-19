@@ -229,7 +229,12 @@ function executaCerca() {
   if (esAgenda.value) {
     // Signatura diferent de la de llocs.cerca (aquí no hi ha Què? real
     // encara): es crida directament sobre el store, no via el genèric.
-    void esdeveniments.cerca(municipis)
+    // Només el mode 'dates' del Quan? filtra (permanent/setmanal/mensual
+    // encara no: vegeu el comentari de l'endpoint).
+    const t = filtres.temporal
+    const rang =
+      t.mode === 'dates' && t.dataInici ? { dataInici: t.dataInici, dataFi: t.dataFi } : undefined
+    void esdeveniments.cerca(municipis, rang)
   } else {
     if (filtres.categoriesActives.size === 0) return
     void llocs.cerca([...filtres.categoriesActives], municipis)
@@ -397,6 +402,7 @@ function executaCerca() {
   border-radius: 18px;
   background: var(--color-marca, #2d6a2d);
   color: #fff;
+  font-family: var(--font-display);
   font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;

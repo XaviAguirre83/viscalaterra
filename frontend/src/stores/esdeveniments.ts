@@ -37,14 +37,18 @@ export const useEsdevenimentsStore = defineStore('esdeveniments', () => {
   const total = computed(() => resultats.value.length)
 
   // municipis = codis del On? (buit ⇒ tot l'àmbit amb dades, s'omet del cos).
-  async function cerca(municipis: string[]) {
+  // rang = Quan? en mode 'dates' (únic mode que filtra, de moment).
+  async function cerca(municipis: string[], rang?: { dataInici: string; dataFi: string | null }) {
     carregant.value = true
     error.value = null
     try {
       const res = await fetch('/api/esdeveniments/cerca', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(municipis.length > 0 ? { municipis } : {}),
+        body: JSON.stringify({
+          ...(municipis.length > 0 ? { municipis } : {}),
+          ...(rang ? { dataInici: rang.dataInici, dataFi: rang.dataFi } : {}),
+        }),
       })
       if (!res.ok) throw new Error(`Error ${res.status}`)
       const data = (await res.json()) as { total: number; esdeveniments: Esdeveniment[] }
