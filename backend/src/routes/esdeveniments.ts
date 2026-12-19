@@ -18,19 +18,30 @@ function arrayDeCodis(valor: unknown, max: number): string[] | null {
   return codis
 }
 
+// 'YYYY-MM-DD', tal com surt d'un <input type="date"> i de SeleccioTemporal.
+const RE_DATA_ISO = /^\d{4}-\d{2}-\d{2}$/
+function dataIsoOCap(valor: unknown): string | null | undefined {
+  if (valor === undefined || valor === null) return null
+  return typeof valor === 'string' && RE_DATA_ISO.test(valor) ? valor : undefined
+}
+
 /**
  * POST /api/esdeveniments/cerca
  *
- * Cos: { municipis?: string[] }
+ * Cos: { municipis?: string[], dataInici?: string, dataFi?: string|null }
  *   - municipis: codis de municipi que delimiten el On?. Omès o buit ⇒ tot
  *     l'àmbit on hi ha dades (de moment, només la Val d'Aran).
+ *   - dataInici/dataFi: rang del Quan? en mode 'dates' (únic mode que filtra
+ *     de moment — 'YYYY-MM-DD'). dataFi pot faltar (rang obert des de
+ *     dataInici). Els altres 3 modes de Quan? (permanent/setmanal/mensual)
+ *     encara no filtren res: estan pensats per a la disponibilitat recurrent
+ *     d'un lloc, no per a la data fixa d'un esdeveniment — decidir-ho és
+ *     feina pendent, no cosa d'aquest endpoint.
  *
- * Encara NOMÉS filtra per On? i per vigència (data_fi >= avui): el Què? no té
- * columna de categoria a `esdeveniments` (la taxonomia de la Agenda segueix en
- * discussió) i el Quan? de 4 modes és per a disponibilitat recurrent d'un
- * lloc, no per a la data fixa d'un esdeveniment — aplicar-lo de debò és una
- * decisió de disseny pendent. Els esdeveniments passats NO s'esborren mai
- * (vegeu la migració): aquesta consulta és qui els filtra de la vista.
+ * El Què? tampoc filtra encara (no té columna de categoria a `esdeveniments`,
+ * taxonomia pendent). Els esdeveniments passats NO s'esborren mai (vegeu la
+ * migració): aquesta consulta és qui els filtra de la vista (data_fi >= avui,
+ * sempre, independentment del Quan? triat).
  */
 router.post('/cerca', async (req, res, next) => {
   const body = (req.body ?? {}) as Record<string, unknown>
@@ -45,6 +56,13 @@ router.post('/cerca', async (req, res, next) => {
     if (municipis.length === 0) municipis = null
   }
 
+  const dataInici = dataIsoOCap(body.dataInici)
+  const dataFi = dataIsoOCap(body.dataFi)
+  if (dataInici === undefined || dataFi === undefined) {
+    res.status(400).json({ error: 'El rang de dates no és vàlid.' })
+    return
+  }
+
   try {
     const { rows } = await pool.query(
       `SELECT e.id, e.titol, e.data_inici, e.data_fi,
@@ -55,8 +73,10 @@ router.post('/cerca', async (req, res, next) => {
        LEFT JOIN provincies p ON p.codi = m.provincia_codi
        WHERE e.data_fi >= CURRENT_DATE
          AND ($1::char(6)[] IS NULL OR e.municipi_codi = ANY($1::char(6)[]))
+         AND ($2::date IS NULL OR e.data_fi >= $2::date)
+         AND ($3::date IS NULL OR e.data_inici <= $3::date)
        ORDER BY e.data_inici, m.nom NULLS LAST, e.titol`,
-      [municipis]
+      [municipis, dataInici, dataFi]
     )
 
     const esdeveniments = rows.map((r) => ({

@@ -487,6 +487,7 @@ onBeforeUnmount(() => document.removeEventListener('click', tancaTabPerClicFora)
   border: none;
   border-radius: var(--radi-pastilla, 20px);
   background: none;
+  font-family: var(--font-display);
   font-size: 0.9rem;
   font-weight: 600;
   color: #555;
@@ -576,6 +577,7 @@ onBeforeUnmount(() => document.removeEventListener('click', tancaTabPerClicFora)
   background: none;
   border: none;
   border-radius: var(--radi-sm, 8px);
+  font-family: var(--font-display);
   font-size: 0.85rem;
   font-weight: 700;
   text-transform: uppercase;
