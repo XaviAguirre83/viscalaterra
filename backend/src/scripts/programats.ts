@@ -26,6 +26,14 @@ const TASQUES: TascaProgramada[] = [
     horari: '0 6 * * 1',
     fitxer: 'importa-agenda-vall-aran.js',
   },
+  {
+    nom: 'agenda-alta-ribagorca',
+    // Cada dilluns a les 06:10 (desplaçat 10 min respecte l'anterior perquè
+    // no coincideixin): sense indici de quan es publiquen esdeveniments nous,
+    // setmanal és un cicle raonable per començar.
+    horari: '10 6 * * 1',
+    fitxer: 'importa-agenda-alta-ribagorca.js',
+  },
 ]
 
 export function iniciaTasquesProgramades(): void {

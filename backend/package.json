@@ -15,6 +15,7 @@
     "importa-equipaments": "tsx src/scripts/importa-equipaments.ts",
     "importa-policia-bcn": "tsx src/scripts/importa-policia-bcn.ts",
     "importa-agenda-vall-aran": "tsx src/scripts/importa-agenda-vall-aran.ts",
+    "importa-agenda-alta-ribagorca": "tsx src/scripts/importa-agenda-alta-ribagorca.ts",
     "convida": "tsx src/scripts/convida.ts"
   },
   "license": "AGPL-3.0-only",
