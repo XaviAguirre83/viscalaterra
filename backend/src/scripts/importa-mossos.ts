@@ -13,6 +13,9 @@ import { fetchAmbReintents } from './xarxa'
 const DATASET = '8jxf-yu8c'
 const URL_DADES = `https://analisi.transparenciacatalunya.cat/resource/${DATASET}.json?$limit=1000`
 const FONT = 'mossos-gencat'
+// Exportat perquè comprova-cataleg-subtemes.ts verifiqui que encara existeix
+// al catàleg Què? (frontend/src/data/categories.ts).
+export const SUBTEMA = 'mossos'
 const FONT_NOM = "Comissaries dels Mossos d'Esquadra (Dades Obertes de la Generalitat)"
 const FONT_URL = `https://analisi.transparenciacatalunya.cat/d/${DATASET}`
 // Web oficial dels Mossos (el dataset no en té una per comissaria).
@@ -116,7 +119,7 @@ async function main() {
       await client.query(
         `INSERT INTO llocs
            (nom, subtema_codi, municipi_codi, geom, adreca, cp, web, font, font_id, font_nom, font_url, font_tipus)
-         VALUES ($1, 'mossos', $2, ST_SetSRID(ST_MakePoint($3, $4), 4326), $5, $6, $7, $8, $9, $10, $11, 'oficial')
+         VALUES ($1, $12, $2, ST_SetSRID(ST_MakePoint($3, $4), 4326), $5, $6, $7, $8, $9, $10, $11, 'oficial')
          ON CONFLICT (font, font_id) DO UPDATE SET
            nom = EXCLUDED.nom, municipi_codi = EXCLUDED.municipi_codi, geom = EXCLUDED.geom,
            adreca = EXCLUDED.adreca, cp = EXCLUDED.cp, web = EXCLUDED.web,
@@ -133,6 +136,7 @@ async function main() {
           `${codi}|${nom}`,
           FONT_NOM,
           FONT_URL,
+          SUBTEMA,
         ]
       )
       inserits++
@@ -151,10 +155,14 @@ async function main() {
   )
 }
 
-main()
-  .then(() => pool.end())
-  .then(() => process.exit(0))
-  .catch((err) => {
-    console.error(err)
-    void pool.end().finally(() => process.exit(1))
-  })
+// Guarda perquè importar aquest fitxer per reutilitzar-ne constants (p. ex.
+// comprova-cataleg-subtemes.ts) no executi la importació real.
+if (require.main === module) {
+  main()
+    .then(() => pool.end())
+    .then(() => process.exit(0))
+    .catch((err) => {
+      console.error(err)
+      void pool.end().finally(() => process.exit(1))
+    })
+}

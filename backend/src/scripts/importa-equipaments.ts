@@ -54,7 +54,9 @@ function sensAccents(s: string): string {
   return (s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 }
 
-const MAPA: MapaSubtema[] = [
+// Exportat perquè comprova-cataleg-subtemes.ts verifiqui que `subtema` i
+// `subtemesGenerats` encara existeixen al catàleg Què? del frontend.
+export const MAPA: MapaSubtema[] = [
   {
     categoria: 'Emergències. Seguretat|Parcs de Bombers||',
     subtema: 'bombers',
@@ -430,10 +432,14 @@ async function main() {
   }
 }
 
-main()
-  .then(() => pool.end())
-  .then(() => process.exit(0))
-  .catch((err) => {
-    console.error(err)
-    void pool.end().finally(() => process.exit(1))
-  })
+// Guarda perquè importar aquest fitxer per reutilitzar-ne constants (p. ex.
+// comprova-cataleg-subtemes.ts) no executi la importació real.
+if (require.main === module) {
+  main()
+    .then(() => pool.end())
+    .then(() => process.exit(0))
+    .catch((err) => {
+      console.error(err)
+      void pool.end().finally(() => process.exit(1))
+    })
+}
