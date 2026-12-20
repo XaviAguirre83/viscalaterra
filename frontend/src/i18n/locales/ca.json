@@ -230,8 +230,10 @@
         "titol": "Esports",
         "partit": "Partit",
         "torneig": "Torneig",
+        "torneigEscacs": "Torneig d'escacs",
         "cursaPopular": "Cursa popular",
-        "caminadaPopular": "Caminada popular"
+        "caminadaPopular": "Caminada popular",
+        "patinatgeGel": "Patinatge sobre gel"
       },
       "culturaPopular": {
         "titol": "Cultura popular",
@@ -239,20 +241,29 @@
         "trobadaCastellera": "Trobada castellera",
         "correfoc": "Correfoc",
         "sardanes": "Ballada de sardanes",
-        "trobadaGegants": "Trobada de gegants"
+        "trobadaGegants": "Trobada de gegants",
+        "acteReligios": "Acte religiós",
+        "focsArtificials": "Focs artificials",
+        "ballBastons": "Ball de bastons",
+        "trabucaires": "Trabucaires"
       },
       "espectacles": {
         "titol": "Música i espectacles",
         "concert": "Concert",
         "teatre": "Teatre",
         "dansa": "Dansa",
+        "ball": "Ball",
+        "performance": "Performance",
+        "cinema": "Cinema",
         "cinemaFresca": "Cinema a la fresca"
       },
       "firesMercats": {
         "titol": "Fires i mercats",
         "firaGastronomica": "Fira gastronòmica",
         "mercatSetmanal": "Mercat setmanal",
-        "firaArtesania": "Fira d'artesania"
+        "firaArtesania": "Fira d'artesania",
+        "firaNadal": "Fira de Nadal",
+        "firaMedieval": "Fira/mercat medieval"
       },
       "divulgacio": {
         "titol": "Divulgació",
@@ -271,7 +282,26 @@
         "animacioInfantil": "Animació infantil",
         "tallerInfantil": "Taller infantil",
         "inflables": "Inflables",
-        "festaEscuma": "Festa de l'escuma"
+        "festaEscuma": "Festa de l'escuma",
+        "gincana": "Gincana"
+      },
+      "activitats": {
+        "titol": "Activitats",
+        "benestar": "Benestar",
+        "curs": "Curs",
+        "formacio": "Formació",
+        "taller": "Taller"
+      },
+      "socialCulinari": {
+        "titol": "Social i culinari",
+        "trobadaSocial": "Trobada social",
+        "cataVins": "Cata de vins",
+        "cataOlis": "Cata d'olis",
+        "cataVermut": "Cata de vermut",
+        "paelladaPopular": "Paellada popular",
+        "calcotadaPopular": "Calçotada popular",
+        "botifarradaPopular": "Botifarrada popular",
+        "xocolatada": "Xocolatada"
       }
     }
   },

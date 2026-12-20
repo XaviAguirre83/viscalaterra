@@ -230,8 +230,10 @@
         "titol": "Deportes",
         "partit": "Partido",
         "torneig": "Torneo",
+        "torneigEscacs": "Torneo de ajedrez",
         "cursaPopular": "Carrera popular",
-        "caminadaPopular": "Marcha popular"
+        "caminadaPopular": "Marcha popular",
+        "patinatgeGel": "Patinaje sobre hielo"
       },
       "culturaPopular": {
         "titol": "Cultura popular",
@@ -239,20 +241,29 @@
         "trobadaCastellera": "Encuentro castellero",
         "correfoc": "Correfoc",
         "sardanes": "Baile de sardanas",
-        "trobadaGegants": "Encuentro de gigantes"
+        "trobadaGegants": "Encuentro de gigantes",
+        "acteReligios": "Acto religioso",
+        "focsArtificials": "Fuegos artificiales",
+        "ballBastons": "Baile de bastones",
+        "trabucaires": "Trabucaires"
       },
       "espectacles": {
         "titol": "Música y espectáculos",
         "concert": "Concierto",
         "teatre": "Teatro",
         "dansa": "Danza",
+        "ball": "Baile",
+        "performance": "Performance",
+        "cinema": "Cine",
         "cinemaFresca": "Cine al aire libre"
       },
       "firesMercats": {
         "titol": "Ferias y mercados",
         "firaGastronomica": "Feria gastronómica",
         "mercatSetmanal": "Mercado semanal",
-        "firaArtesania": "Feria de artesanía"
+        "firaArtesania": "Feria de artesanía",
+        "firaNadal": "Mercado de Navidad",
+        "firaMedieval": "Feria/mercado medieval"
       },
       "divulgacio": {
         "titol": "Divulgación",
@@ -271,7 +282,26 @@
         "animacioInfantil": "Animación infantil",
         "tallerInfantil": "Taller infantil",
         "inflables": "Hinchables",
-        "festaEscuma": "Fiesta de la espuma"
+        "festaEscuma": "Fiesta de la espuma",
+        "gincana": "Gincana"
+      },
+      "activitats": {
+        "titol": "Actividades",
+        "benestar": "Bienestar",
+        "curs": "Curso",
+        "formacio": "Formación",
+        "taller": "Taller"
+      },
+      "socialCulinari": {
+        "titol": "Social y culinario",
+        "trobadaSocial": "Encuentro social",
+        "cataVins": "Cata de vinos",
+        "cataOlis": "Cata de aceites",
+        "cataVermut": "Cata de vermut",
+        "paelladaPopular": "Paellada popular",
+        "calcotadaPopular": "Calçotada popular",
+        "botifarradaPopular": "Botifarrada popular",
+        "xocolatada": "Chocolatada"
       }
     }
   },

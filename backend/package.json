@@ -16,7 +16,8 @@
     "importa-policia-bcn": "tsx src/scripts/importa-policia-bcn.ts",
     "importa-agenda-vall-aran": "tsx src/scripts/importa-agenda-vall-aran.ts",
     "importa-agenda-alta-ribagorca": "tsx src/scripts/importa-agenda-alta-ribagorca.ts",
-    "convida": "tsx src/scripts/convida.ts"
+    "convida": "tsx src/scripts/convida.ts",
+    "comprova-cataleg-subtemes": "tsx src/scripts/comprova-cataleg-subtemes.ts"
   },
   "license": "AGPL-3.0-only",
   "devDependencies": {

@@ -25,6 +25,11 @@ const FONT_URL = 'https://opendata-ajuntament.barcelona.cat/data/ca/dataset/comi
 // Mossos d'Esquadra (ja tenen font pròpia); agafem la Guàrdia Urbana (policia
 // local) i les oficines de tramitació del DNI/passaport (que gestiona la Policia
 // Nacional).
+//
+// Mantenir sincronitzat amb els `return` de subtemaPer (mateix patró que
+// SUBTEMES_ORGANS_JUDICIALS a organs-judicials.ts): ho verifica
+// comprova-cataleg-subtemes.ts contra el catàleg Què? del frontend.
+export const SUBTEMES_POLICIA_BCN = ['policia-local', 'policia-nacional']
 function subtemaPer(nom: string): string | null {
   const n = nom.toLowerCase()
   if (n.includes('urbana')) return 'policia-local'
@@ -141,10 +146,14 @@ async function main() {
   console.log(`Fet: ${inserits} comissaries de Barcelona inserides, ${saltats} saltades.`)
 }
 
-main()
-  .then(() => pool.end())
-  .then(() => process.exit(0))
-  .catch((err) => {
-    console.error(err)
-    void pool.end().finally(() => process.exit(1))
-  })
+// Guarda perquè importar aquest fitxer per reutilitzar-ne constants (p. ex.
+// comprova-cataleg-subtemes.ts) no executi la importació real.
+if (require.main === module) {
+  main()
+    .then(() => pool.end())
+    .then(() => process.exit(0))
+    .catch((err) => {
+      console.error(err)
+      void pool.end().finally(() => process.exit(1))
+    })
+}

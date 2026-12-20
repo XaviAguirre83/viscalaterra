@@ -230,8 +230,10 @@
         "titol": "Sports",
         "partit": "Match",
         "torneig": "Tournament",
+        "torneigEscacs": "Chess tournament",
         "cursaPopular": "Fun run",
-        "caminadaPopular": "Community walk"
+        "caminadaPopular": "Community walk",
+        "patinatgeGel": "Ice skating"
       },
       "culturaPopular": {
         "titol": "Folk traditions",
@@ -239,20 +241,29 @@
         "trobadaCastellera": "Human towers (castells)",
         "correfoc": "Correfoc (fire run)",
         "sardanes": "Sardana dancing",
-        "trobadaGegants": "Parade of giants"
+        "trobadaGegants": "Parade of giants",
+        "acteReligios": "Religious event",
+        "focsArtificials": "Fireworks",
+        "ballBastons": "Stick dance (ball de bastons)",
+        "trabucaires": "Blunderbuss shooters (trabucaires)"
       },
       "espectacles": {
         "titol": "Music & shows",
         "concert": "Concert",
         "teatre": "Theatre",
         "dansa": "Dance",
+        "ball": "Social dance",
+        "performance": "Performance",
+        "cinema": "Cinema",
         "cinemaFresca": "Open-air cinema"
       },
       "firesMercats": {
         "titol": "Fairs & markets",
         "firaGastronomica": "Food fair",
         "mercatSetmanal": "Weekly market",
-        "firaArtesania": "Craft fair"
+        "firaArtesania": "Craft fair",
+        "firaNadal": "Christmas market",
+        "firaMedieval": "Medieval fair/market"
       },
       "divulgacio": {
         "titol": "Learning",
@@ -271,7 +282,26 @@
         "animacioInfantil": "Kids' entertainment",
         "tallerInfantil": "Kids' workshop",
         "inflables": "Bouncy castles",
-        "festaEscuma": "Foam party"
+        "festaEscuma": "Foam party",
+        "gincana": "Scavenger hunt"
+      },
+      "activitats": {
+        "titol": "Activities",
+        "benestar": "Wellness",
+        "curs": "Course",
+        "formacio": "Training",
+        "taller": "Workshop"
+      },
+      "socialCulinari": {
+        "titol": "Social & food",
+        "trobadaSocial": "Social gathering",
+        "cataVins": "Wine tasting",
+        "cataOlis": "Olive oil tasting",
+        "cataVermut": "Vermouth tasting",
+        "paelladaPopular": "Community paella",
+        "calcotadaPopular": "Calçotada (grilled spring onions)",
+        "botifarradaPopular": "Botifarrada (sausage feast)",
+        "xocolatada": "Hot chocolate gathering (xocolatada)"
       }
     }
   },
