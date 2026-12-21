@@ -34,6 +34,12 @@ const TASQUES: TascaProgramada[] = [
     horari: '10 6 * * 1',
     fitxer: 'importa-agenda-alta-ribagorca.js',
   },
+  {
+    nom: 'agenda-pallars-sobira',
+    // Cada dilluns a les 06:20 (desplaçat 10 min més): mateix raonament.
+    horari: '20 6 * * 1',
+    fitxer: 'importa-agenda-pallars-sobira.js',
+  },
 ]
 
 export function iniciaTasquesProgramades(): void {
