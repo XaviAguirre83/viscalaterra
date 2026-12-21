@@ -13,6 +13,20 @@
 // Per afegir/treure: edita aquest fitxer i la secció "que" dels locales (ca/es/en);
 // les claus de l'Agenda van sota "que.agenda". Els codis de subtema són únics
 // entre tots dos catàlegs.
+//
+// CONVENCIÓ — etiqueta genèrica a nivell de tema (2026-12-21): un esdeveniment
+// pot no encaixar en cap subtema concret però sí clarament en un tema sencer
+// (p. ex. «Esport popular Vielha e Mijaran»: basquet+tennis taula+bàdminton+
+// futbol sala+voleibol en obert, cap subtema d'esports hi escau). En aquest
+// cas, `esdeveniments_subtemes.subtema_codi` pot guardar directament el codi
+// d'un TEMA (p. ex. 'esports') en lloc d'un subtema — cap codi de tema
+// col·lideix amb cap codi de subtema (verificat), així no hi ha ambigüitat.
+// Pendent per quan el filtre Què? de l'Agenda es connecti de debò a la cerca
+// (vegeu backend/src/routes/esdeveniments.ts): seleccionar el tema sencer ja
+// té UI pròpia (`seleccionaTema`/`estatTema` a stores/filtres.ts) — cal que
+// aquesta selecció "tema complet" inclogui també el codi del tema a la
+// consulta, perquè aquests genèrics hi apareguin; seleccionar només un
+// subtema concret (p. ex. «Torneig») NO els ha de fer aparèixer.
 
 export interface Subtema {
   codi: string // identificador únic global (és el que es desa a la selecció)
@@ -26,6 +40,10 @@ export interface Tema {
 }
 
 export type SeccioCerca = 'llocs' | 'agenda'
+
+export function codisSubtemes(tema: Tema): string[] {
+  return tema.subtemes.map((s) => s.codi)
+}
 
 // Temes i subtemes ordenats alfabèticament per l'etiqueta en català (l'idioma
 // principal de la plataforma), no pel codi intern.
@@ -182,7 +200,7 @@ export const TEMES_AGENDA: Tema[] = [
       { codi: 'ball-bastons', clau: 'que.agenda.culturaPopular.ballBastons' },
       { codi: 'sardanes', clau: 'que.agenda.culturaPopular.sardanes' },
       { codi: 'correfoc', clau: 'que.agenda.culturaPopular.correfoc' },
-      { codi: 'festa-major', clau: 'que.agenda.culturaPopular.festaMajor' },
+      { codi: 'festa', clau: 'que.agenda.culturaPopular.festa' },
       { codi: 'focs-artificials', clau: 'que.agenda.culturaPopular.focsArtificials' },
       { codi: 'trabucaires', clau: 'que.agenda.culturaPopular.trabucaires' },
       { codi: 'trobada-castellera', clau: 'que.agenda.culturaPopular.trobadaCastellera' },

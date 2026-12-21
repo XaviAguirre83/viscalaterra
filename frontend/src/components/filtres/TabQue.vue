@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useFiltresStore } from '@/stores/filtres'
-import type { Tema } from '@/data/categories'
+import { codisSubtemes, type Tema } from '@/data/categories'
 
 const filtres = useFiltresStore()
 
@@ -157,10 +157,6 @@ function estaExpandit(codi: string): boolean {
 function toggleExpansio(codi: string) {
   if (expandits.value.has(codi)) expandits.value.delete(codi)
   else expandits.value.add(codi)
-}
-
-function codisSubtemes(tema: Tema): string[] {
-  return tema.subtemes.map((s) => s.codi)
 }
 
 function toggleTema(tema: Tema) {

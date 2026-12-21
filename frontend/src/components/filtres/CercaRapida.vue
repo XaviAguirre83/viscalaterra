@@ -220,21 +220,20 @@ function escTanca() {
 }
 
 // El botó "Cerca" executa la cerca de la secció activa amb la selecció
-// actual. A Llocs cal Què? (categoriesActives) + On?; a Agenda, de moment
-// només On? (el Què? d'Agenda encara no filtra res: no hi ha columna de
-// categoria a `esdeveniments`, pendent de la taxonomia). El resultat el
+// actual. A Llocs cal Què? (categoriesActives) + On?; a Agenda, On? +
+// Què? opcional (buit ⇒ sense filtrar categoria) + Quan?. El resultat el
 // pinta el mapa (municipis sempre; pins només a Llocs, que és qui té lat/lng).
 function executaCerca() {
   const municipis = [...territoris.municipisSeleccionats]
   if (esAgenda.value) {
-    // Signatura diferent de la de llocs.cerca (aquí no hi ha Què? real
-    // encara): es crida directament sobre el store, no via el genèric.
+    // Signatura diferent de la de llocs.cerca (aquí el Què? és opcional, no
+    // obligatori): es crida directament sobre el store, no via el genèric.
     // Només el mode 'dates' del Quan? filtra (permanent/setmanal/mensual
     // encara no: vegeu el comentari de l'endpoint).
     const t = filtres.temporal
     const rang =
       t.mode === 'dates' && t.dataInici ? { dataInici: t.dataInici, dataFi: t.dataFi } : undefined
-    void esdeveniments.cerca(municipis, rang)
+    void esdeveniments.cerca(municipis, rang, filtres.codisPerCerca)
   } else {
     if (filtres.categoriesActives.size === 0) return
     void llocs.cerca([...filtres.categoriesActives], municipis)

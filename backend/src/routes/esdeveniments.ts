@@ -5,6 +5,9 @@ const router = Router()
 
 // Mateix límit defensiu que `llocs` (947 municipis a tot Catalunya).
 const MAX_MUNICIPIS = 1000
+// Mateix límit que `llocs` (vegeu el seu comentari): marcar tot el Què? de
+// l'Agenda són uns 60 subtemes + temes sencers; 500 hi queda folgat.
+const MAX_SUBTEMES = 500
 
 function arrayDeCodis(valor: unknown, max: number): string[] | null {
   if (!Array.isArray(valor) || valor.length > max) return null
@@ -28,7 +31,7 @@ function dataIsoOCap(valor: unknown): string | null | undefined {
 /**
  * POST /api/esdeveniments/cerca
  *
- * Cos: { municipis?: string[], dataInici?: string, dataFi?: string|null }
+ * Cos: { municipis?: string[], dataInici?: string, dataFi?: string|null, subtemes?: string[] }
  *   - municipis: codis de municipi que delimiten el On?. Omès o buit ⇒ tot
  *     l'àmbit on hi ha dades (de moment, només la Val d'Aran).
  *   - dataInici/dataFi: rang del Quan? en mode 'dates' (únic mode que filtra
@@ -37,11 +40,16 @@ function dataIsoOCap(valor: unknown): string | null | undefined {
  *     encara no filtren res: estan pensats per a la disponibilitat recurrent
  *     d'un lloc, no per a la data fixa d'un esdeveniment — decidir-ho és
  *     feina pendent, no cosa d'aquest endpoint.
+ *   - subtemes: catàleg Què? de l'Agenda. Omès o buit ⇒ sense filtre de
+ *     categoria (a diferència de Llocs, aquí és opcional: vegeu memòria
+ *     agenda-cultural-concepte, "Què? buit = tot"). Cada codi pot ser un
+ *     subtema concret o el codi d'un TEMA sencer (convenció a
+ *     frontend/src/data/categories.ts, per a esdeveniments que no encaixen en
+ *     cap subtema però sí en tot el tema).
  *
- * El Què? tampoc filtra encara (no té columna de categoria a `esdeveniments`,
- * taxonomia pendent). Els esdeveniments passats NO s'esborren mai (vegeu la
- * migració): aquesta consulta és qui els filtra de la vista (data_fi >= avui,
- * sempre, independentment del Quan? triat).
+ * Els esdeveniments passats NO s'esborren mai (vegeu la migració): aquesta
+ * consulta és qui els filtra de la vista (data_fi >= avui, sempre,
+ * independentment del Quan? triat).
  */
 router.post('/cerca', async (req, res, next) => {
   const body = (req.body ?? {}) as Record<string, unknown>
@@ -54,6 +62,16 @@ router.post('/cerca', async (req, res, next) => {
       return
     }
     if (municipis.length === 0) municipis = null
+  }
+
+  let subtemes: string[] | null = null
+  if (body.subtemes !== undefined && body.subtemes !== null) {
+    subtemes = arrayDeCodis(body.subtemes, MAX_SUBTEMES)
+    if (!subtemes) {
+      res.status(400).json({ error: 'La llista de subtemes no és vàlida.' })
+      return
+    }
+    if (subtemes.length === 0) subtemes = null
   }
 
   const dataInici = dataIsoOCap(body.dataInici)
@@ -75,8 +93,15 @@ router.post('/cerca', async (req, res, next) => {
          AND ($1::char(6)[] IS NULL OR e.municipi_codi = ANY($1::char(6)[]))
          AND ($2::date IS NULL OR e.data_fi >= $2::date)
          AND ($3::date IS NULL OR e.data_inici <= $3::date)
+         AND (
+           $4::text[] IS NULL
+           OR EXISTS (
+             SELECT 1 FROM esdeveniments_subtemes es
+             WHERE es.esdeveniment_id = e.id AND es.subtema_codi = ANY($4::text[])
+           )
+         )
        ORDER BY e.data_inici, m.nom NULLS LAST, e.titol`,
-      [municipis, dataInici, dataFi]
+      [municipis, dataInici, dataFi, subtemes]
     )
 
     const esdeveniments = rows.map((r) => ({

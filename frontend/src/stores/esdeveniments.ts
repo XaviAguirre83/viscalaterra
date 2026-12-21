@@ -16,9 +16,10 @@ export interface Esdeveniment {
   fontUrl: string | null
 }
 
-// Store de la cerca d'Agenda (On?, de moment; Què?/Quan? pendents de taxonomia
-// i disseny). Mateixa forma que `stores/llocs.ts` perquè els dos puguin
-// compartir el mapa i la cerca ràpida a través de `useResultatsSectio`.
+// Store de la cerca d'Agenda (On? + Què? + Quan? en mode 'dates'; els altres
+// 3 modes del Quan? encara no filtren). Mateixa forma que `stores/llocs.ts`
+// perquè els dos puguin compartir el mapa i la cerca ràpida a través de
+// `useResultatsSectio`.
 export const useEsdevenimentsStore = defineStore('esdeveniments', () => {
   const resultats = ref<Esdeveniment[]>([])
   const carregant = ref(false)
@@ -37,8 +38,14 @@ export const useEsdevenimentsStore = defineStore('esdeveniments', () => {
   const total = computed(() => resultats.value.length)
 
   // municipis = codis del On? (buit ⇒ tot l'àmbit amb dades, s'omet del cos).
+  // subtemes = Què? (buit ⇒ sense filtre de categoria: a l'Agenda el Què? és
+  // opcional, a diferència de Llocs — vegeu memòria agenda-cultural-concepte).
   // rang = Quan? en mode 'dates' (únic mode que filtra, de moment).
-  async function cerca(municipis: string[], rang?: { dataInici: string; dataFi: string | null }) {
+  async function cerca(
+    municipis: string[],
+    rang?: { dataInici: string; dataFi: string | null },
+    subtemes: string[] = []
+  ) {
     carregant.value = true
     error.value = null
     try {
@@ -48,6 +55,7 @@ export const useEsdevenimentsStore = defineStore('esdeveniments', () => {
         body: JSON.stringify({
           ...(municipis.length > 0 ? { municipis } : {}),
           ...(rang ? { dataInici: rang.dataInici, dataFi: rang.dataFi } : {}),
+          ...(subtemes.length > 0 ? { subtemes } : {}),
         }),
       })
       if (!res.ok) throw new Error(`Error ${res.status}`)

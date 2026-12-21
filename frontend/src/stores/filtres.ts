@@ -9,7 +9,7 @@ import {
   type Ordinal,
   type SeleccioTemporal,
 } from '@/data/temporal'
-import { TEMES_PER_SECCIO, type SeccioCerca, type Tema } from '@/data/categories'
+import { TEMES_PER_SECCIO, codisSubtemes, type SeccioCerca, type Tema } from '@/data/categories'
 
 function seleccionsBuides(): Record<SeccioCerca, Set<string>> {
   return { llocs: new Set(), agenda: new Set() }
@@ -39,6 +39,18 @@ export const useFiltresStore = defineStore('filtres', () => {
   const teFiltresActius = computed(
     () => categoriesActives.value.size > 0 || teSeleccioTemporal.value
   )
+
+  // Codis a enviar a la cerca: els subtemes triats + el codi del TEMA sencer
+  // quan TOTS els seus subtemes estan triats (vegeu la convenció a
+  // data/categories.ts — permet que un esdeveniment etiquetat amb el tema
+  // sencer, sense subtema concret, aparegui igualment).
+  const codisPerCerca = computed(() => {
+    const codis = new Set(categoriesActives.value)
+    for (const tema of temes.value) {
+      if (estatTema(codisSubtemes(tema)) === 'total') codis.add(tema.codi)
+    }
+    return [...codis]
+  })
 
   function defineixSeccio(s: SeccioCerca) {
     seccio.value = s
@@ -118,6 +130,7 @@ export const useFiltresStore = defineStore('filtres', () => {
     seccio,
     temes,
     categoriesActives,
+    codisPerCerca,
     temporal,
     teSeleccioTemporal,
     teFiltresActius,
