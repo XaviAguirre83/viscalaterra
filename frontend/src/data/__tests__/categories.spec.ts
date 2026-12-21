@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import ca from '@/i18n/locales/ca.json'
 import es from '@/i18n/locales/es.json'
 import en from '@/i18n/locales/en.json'
-import { TEMES_AGENDA, TEMES_LLOCS, TEMES_PER_SECCIO, type Tema } from '../categories'
+import { TEMES_AGENDA, TEMES_LLOCS, TEMES_PER_SECCIO, infoSubtema, type Tema } from '../categories'
 
 const DICCIONARIS: Record<string, unknown> = { ca, es, en }
 const CATALEGS = [TEMES_LLOCS, TEMES_AGENDA]
@@ -55,6 +55,18 @@ describe('categories — catàlegs del Què?', () => {
         .map((c) => `${idioma}: ${c}`)
     )
     expect(senseText).toEqual([])
+  })
+
+  it('infoSubtema resol un subtema concret i un codi de tema sencer', () => {
+    expect(infoSubtema('torneig-escacs', 'agenda')).toEqual({
+      temaClau: 'que.agenda.esports.titol',
+      subtemaClau: 'que.agenda.esports.torneigEscacs',
+    })
+    expect(infoSubtema('esports', 'agenda')).toEqual({
+      temaClau: 'que.agenda.esports.titol',
+      subtemaClau: null,
+    })
+    expect(infoSubtema('no-existeix', 'agenda')).toBeNull()
   })
 
   it('les fires i els mercats són esdeveniments (Agenda), no llocs', () => {

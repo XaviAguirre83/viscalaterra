@@ -14,6 +14,9 @@ export interface Esdeveniment {
   provinciaNom: string | null
   fontNom: string | null
   fontUrl: string | null
+  // Codis del catàleg Què? (subtema, o codi de tema sencer: vegeu la
+  // convenció a data/categories.ts). Buit si encara no s'ha categoritzat.
+  subtemes: string[]
 }
 
 // Store de la cerca d'Agenda (On? + Què? + Quan? en mode 'dates'; els altres
