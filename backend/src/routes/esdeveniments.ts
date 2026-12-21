@@ -85,7 +85,12 @@ router.post('/cerca', async (req, res, next) => {
     const { rows } = await pool.query(
       `SELECT e.id, e.titol, e.data_inici, e.data_fi,
               e.municipi_codi, m.nom AS municipi_nom, m.comarca_codi, p.nom AS provincia_nom,
-              e.font_nom, e.font_url
+              e.font_nom, e.font_url,
+              COALESCE(
+                (SELECT array_agg(es2.subtema_codi ORDER BY es2.subtema_codi)
+                 FROM esdeveniments_subtemes es2 WHERE es2.esdeveniment_id = e.id),
+                '{}'
+              ) AS subtemes
        FROM esdeveniments e
        LEFT JOIN municipis m ON m.codi = e.municipi_codi
        LEFT JOIN provincies p ON p.codi = m.provincia_codi
@@ -115,6 +120,7 @@ router.post('/cerca', async (req, res, next) => {
       provinciaNom: r.provincia_nom as string | null,
       fontNom: r.font_nom as string | null,
       fontUrl: r.font_url as string | null,
+      subtemes: r.subtemes as string[],
     }))
 
     res.json({ total: esdeveniments.length, esdeveniments })

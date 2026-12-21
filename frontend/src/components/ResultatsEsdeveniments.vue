@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEsdevenimentsStore, type Esdeveniment } from '@/stores/esdeveniments'
 import { useRedimensionaResultats } from '@/composables/useRedimensionaResultats'
+import { infoSubtema } from '@/data/categories'
 
 // El separador arrossegable és comú amb ResultatsLlocs.vue (useRedimensionaResultats):
 // Llocs i Agenda es comporten igual en canviar de secció. El que canvia és el
@@ -53,6 +54,18 @@ function liniaMunicipi(e: Esdeveniment): string {
   if (!e.municipiNom) return t('cercaAgenda.senseMunicipi')
   const prov = e.provinciaNom ? ` (${e.provinciaNom})` : ''
   return `${e.municipiNom}${prov}`
+}
+
+// Etiquetes Tema › Subtema de cada esdeveniment (p. ex. per distingir d'un
+// cop d'ull «Esport popular Vielha» d'un «Torneig d'escacs»), sobretot útil
+// quan el Què? triat és un tema sencer amb diversos subtemes a dins.
+function etiquetesTema(e: Esdeveniment): string[] {
+  return e.subtemes
+    .map((codi) => infoSubtema(codi, 'agenda'))
+    .filter((info) => info !== null)
+    .map((info) =>
+      info.subtemaClau ? `${t(info.temaClau)} › ${t(info.subtemaClau)}` : t(info.temaClau)
+    )
 }
 </script>
 
@@ -128,6 +141,11 @@ function liniaMunicipi(e: Esdeveniment): string {
             <div class="resultats__capdamunt">
               <span class="resultats__nom">{{ e.titol }}</span>
             </div>
+            <p v-if="e.subtemes.length > 0" class="resultats__etiquetes">
+              <span v-for="et in etiquetesTema(e)" :key="et" class="resultats__etiqueta">{{
+                et
+              }}</span>
+            </p>
             <p class="resultats__ubicacio">
               <span class="resultats__linia">{{ liniaData(e) }}</span>
               <span class="resultats__linia">{{ liniaMunicipi(e) }}</span>
@@ -325,6 +343,24 @@ function liniaMunicipi(e: Esdeveniment): string {
   color: var(--color-text, #222);
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resultats__etiquetes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 3px 0 0;
+  padding-left: 2px;
+}
+
+.resultats__etiqueta {
+  padding: 1px 7px;
+  border-radius: var(--radi-pastilla, 999px);
+  background: var(--color-marca-clar, #eef3ee);
+  color: var(--color-marca, #2d6a2d);
+  font-size: var(--text-xs);
+  line-height: 1.5;
   white-space: nowrap;
 }
 

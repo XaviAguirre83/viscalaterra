@@ -289,3 +289,21 @@ export const TEMES_PER_SECCIO: Record<SeccioCerca, Tema[]> = {
   llocs: TEMES_LLOCS,
   agenda: TEMES_AGENDA,
 }
+
+export interface InfoSubtema {
+  temaClau: string
+  // null quan el codi és el d'un TEMA sencer (vegeu la convenció més amunt):
+  // l'esdeveniment no té subtema concret, només el tema.
+  subtemaClau: string | null
+}
+
+// Resol un codi (de subtema, o de tema sencer per la convenció de dalt) a les
+// claus i18n per mostrar-lo (p. ex. a la llista de resultats de l'Agenda).
+export function infoSubtema(codi: string, seccio: SeccioCerca): InfoSubtema | null {
+  for (const tema of TEMES_PER_SECCIO[seccio]) {
+    if (tema.codi === codi) return { temaClau: tema.clau, subtemaClau: null }
+    const subtema = tema.subtemes.find((s) => s.codi === codi)
+    if (subtema) return { temaClau: tema.clau, subtemaClau: subtema.clau }
+  }
+  return null
+}
