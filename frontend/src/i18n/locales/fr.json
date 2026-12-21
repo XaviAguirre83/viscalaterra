@@ -1,0 +1,502 @@
+{
+  "comu": {
+    "reintenta": "Réessayer",
+    "proximament": "bientôt",
+    "enConstruccio": "En construction",
+    "properament": "Cette section arrive très bientôt.",
+    "tanca": "Fermer"
+  },
+  "capcalera": {
+    "registra": "S'inscrire",
+    "entra": "Se connecter",
+    "idioma": "Changer de langue",
+    "connecta": "Connecte-toi !",
+    "elMeuEspai": "Mon espace",
+    "sortir": "Déconnexion"
+  },
+  "auth": {
+    "nom": "Nom",
+    "email": "E-mail",
+    "contrasenya": "Mot de passe",
+    "o": "ou",
+    "continuaAmbGoogle": "Continuer avec Google",
+    "googlePendent": "Connexion avec Google : configuration du Client ID en attente",
+    "errors": {
+      "generic": "Une erreur est survenue. Réessaie.",
+      "nom_obligatori": "Le nom est obligatoire",
+      "nom_llarg": "Le nom ne peut pas dépasser 80 caractères",
+      "email_no_valid": "L'adresse e-mail n'est pas valide",
+      "contrasenya_curta": "Le mot de passe doit comporter au moins 8 caractères",
+      "contrasenya_llarga": "Le mot de passe est trop long (72 caractères maximum ; les lettres accentuées et les emojis comptent pour plus d'un caractère)",
+      "email_duplicat": "Un compte existe déjà avec cet e-mail",
+      "registre_per_invitacio": "Pour l'instant, l'inscription se fait uniquement sur invitation",
+      "credencials_incorrectes": "E-mail ou mot de passe incorrects",
+      "google_no_configurat": "La connexion avec Google n'est pas configurée",
+      "google_falta_credential": "Aucun identifiant Google reçu",
+      "google_token_no_valid": "Le jeton Google n'est pas valide",
+      "google_no_verificat": "Le compte Google n'est pas vérifié",
+      "google_no_disponible": "Impossible de se connecter à Google. Réessaie.",
+      "no_autenticat": "Connexion requise",
+      "token_no_valid": "La session a expiré ; reconnecte-toi",
+      "usuari_no_trobat": "Utilisateur introuvable"
+    }
+  },
+  "espai": {
+    "navAria": "Sections de mon espace",
+    "seccions": {
+      "dades": "Données",
+      "seguretat": "Sécurité",
+      "puntuacions": "Scores",
+      "aportacions": "Contributions"
+    },
+    "dataAlta": "Date d'inscription"
+  },
+  "nav": {
+    "menuPrincipal": "Menu principal",
+    "seccions": {
+      "llocs": "Lieux",
+      "agenda": "Agenda",
+      "anuncis": "Tableau d'annonces",
+      "fetALaTerra": "Fait à 'la terra'",
+      "jocs": "Jeux",
+      "merchandising": "Merchandising",
+      "sobre": "À propos de nous",
+      "contacte": "Contact",
+      "suggeriments": "Boîte à suggestions",
+      "legal": "Légal"
+    },
+    "tabs": {
+      "on": "Où ?",
+      "que": "Quoi ?",
+      "quan": "Quand ?"
+    }
+  },
+  "nivells": {
+    "provincia": "Province",
+    "vegueria": "Vegueria",
+    "comarca": "Comarca",
+    "municipi": "Commune"
+  },
+  "fitxa": {
+    "webOficial": "Site officiel",
+    "viquipedia": "Wikipédia",
+    "senseInfo": "Pas encore d'information sur ce territoire."
+  },
+  "opcionsMapa": {
+    "titol": "Options de la carte",
+    "escut": "Afficher les blasons",
+    "bandera": "Afficher les drapeaux",
+    "nota": "Affichés au niveau territorial actif, uniquement là où ils existent."
+  },
+  "cerca": {
+    "placeholder": "Rechercher par nom…",
+    "boto": "Rechercher",
+    "aria": "Rechercher un territoire ou une catégorie par nom",
+    "capResultat": "Aucun résultat pour « {q} »",
+    "mesMunicipis": "Il y a {n} communes de plus. Affine la recherche pour les voir.",
+    "categoria": "Catégorie"
+  },
+  "cercaLlocs": {
+    "boto": "Rechercher",
+    "cercant": "Recherche en cours…",
+    "triaCategoria": "Choisis une catégorie (Quoi ?) pour rechercher",
+    "resultats": "aucun résultat | {n} résultat | {n} résultats",
+    "totaCatalunya": "dans toute la Catalogne",
+    "redimensiona": "Fais glisser pour changer la hauteur de la liste",
+    "error": "La recherche n'a pas pu aboutir",
+    "titol": "Résultats",
+    "capResultat": "Aucun résultat pour cette recherche",
+    "font": "Source",
+    "mostraAlMapa": "Afficher sur la carte",
+    "obreMaps": "Ouvrir dans Google Maps",
+    "obreWeb": "Ouvrir le site (nouvel onglet)"
+  },
+  "cercaAgenda": {
+    "resultats": "aucun événement | {n} événement | {n} événements",
+    "redimensiona": "Fais glisser pour changer la hauteur de la liste",
+    "titol": "Résultats",
+    "capResultat": "Aucun événement pour cette recherche",
+    "senseMunicipi": "Commune à déterminer"
+  },
+  "on": {
+    "carregant": "Chargement de la carte de la Catalogne…",
+    "seleccionats": "{n} commune sélectionnée | {n} communes sélectionnées",
+    "neteja": "Effacer la sélection",
+    "expandir": "Développer",
+    "replegar": "Réduire"
+  },
+  "que": {
+    "seleccionades": "{n} catégorie sélectionnée | {n} catégories sélectionnées",
+    "esports": {
+      "titol": "Sports",
+      "pingPong": "Table de ping-pong",
+      "calistenia": "Parc de callisthénie",
+      "skatepark": "Skatepark",
+      "futbol": "Terrain de football",
+      "basquet": "Terrain de basket",
+      "tennis": "Court de tennis",
+      "patinatge": "Piste de patinage",
+      "petanca": "Terrain de pétanque",
+      "gimnasAireLliure": "Gymnase en plein air",
+      "gimnasGeriatric": "Espace fitness seniors"
+    },
+    "nens": {
+      "titol": "Enfants",
+      "parcInfantil": "Aire de jeux",
+      "tobogans": "Toboggans",
+      "gronxadors": "Balançoires",
+      "sorral": "Bac à sable",
+      "jocsAigua": "Jeux d'eau",
+      "tirolina": "Tyrolienne"
+    },
+    "aireLliure": {
+      "titol": "Plein air",
+      "picnic": "Zone de pique-nique",
+      "barbacoa": "Zone de barbecue",
+      "font": "Source / fontaine",
+      "mirador": "Belvédère"
+    },
+    "patrimoni": {
+      "titol": "Patrimoine",
+      "castell": "Château",
+      "monument": "Monument",
+      "esglesia": "Église / ermitage",
+      "jaciment": "Site archéologique"
+    },
+    "natura": {
+      "titol": "Nature et aventure",
+      "senderisme": "Sentier de randonnée",
+      "btt": "Piste VTT",
+      "cim": "Sommet (100 sommets)",
+      "banyNatural": "Zone de baignade naturelle"
+    },
+    "equipamentsPublics": {
+      "titol": "Équipements publics",
+      "wc": "Toilettes publiques",
+      "fontsAigua": "Fontaine d'eau potable",
+      "dutxes": "Douches",
+      "zonesOmbra": "Zones ombragées",
+      "bancs": "Bancs"
+    },
+    "salut": {
+      "titol": "Santé",
+      "cap": "CAP — Centre de soins primaires",
+      "cuap": "CUAP — Centre d'urgences de soins primaires",
+      "hospital": "Hôpital",
+      "dea": "Défibrillateur (DEA)"
+    },
+    "emergencies": {
+      "titol": "Urgences",
+      "bombers": "Caserne de pompiers",
+      "mossos": "Commissariat des Mossos d'Esquadra",
+      "policiaLocal": "Commissariat de la police locale",
+      "policiaNacional": "Commissariat de la Policía Nacional (police d'État espagnole)",
+      "proteccioCivil": "Protection civile"
+    },
+    "administracio": {
+      "titol": "Administration",
+      "ajuntament": "Mairie",
+      "oac": "Bureau d'accueil du citoyen (OAC)",
+      "registreCivil": "Registre civil",
+      "correus": "Bureau de poste",
+      "oficinaTreball": "Agence pour l'emploi (SOC)",
+      "seguretatSocial": "Bureau de la Sécurité sociale",
+      "hisenda": "Service des impôts (Agencia Tributària)"
+    },
+    "justicia": {
+      "titol": "Justice",
+      "jutjatPau": "Tribunal de paix (Jutjat de Pau)",
+      "orientacioJuridica": "Service d'orientation juridique (SOJ)",
+      "mediacio": "Service de médiation (SOM)",
+      "civilInstruccio": "Section civile et d'instruction",
+      "civil": "Section civile",
+      "instruccio": "Section d'instruction",
+      "penal": "Section pénale",
+      "social": "Section sociale",
+      "familia": "Section famille, enfance et capacité",
+      "violenciaDona": "Section des violences faites aux femmes",
+      "contenciosa": "Section du contentieux administratif",
+      "mercantil": "Section commerciale",
+      "menors": "Section des mineurs",
+      "vigilanciaPenitenciaria": "Section de surveillance pénitentiaire",
+      "guardia": "Tribunal de garde",
+      "audienciaProvincial": "Cour provinciale (Audiència Provincial)",
+      "tsjc": "Cour supérieure de justice de Catalogne",
+      "fiscalia": "Parquet",
+      "centrePenitenciari": "Centre pénitentiaire"
+    },
+    "agenda": {
+      "esports": {
+        "titol": "Sports",
+        "partit": "Match",
+        "torneig": "Tournoi",
+        "torneigEscacs": "Tournoi d'échecs",
+        "cursaPopular": "Course populaire",
+        "caminadaPopular": "Marche populaire",
+        "patinatgeGel": "Patinage sur glace"
+      },
+      "culturaPopular": {
+        "titol": "Culture populaire",
+        "festa": "Fête",
+        "trobadaCastellera": "Rencontre de castellers (tours humaines)",
+        "correfoc": "Correfoc (course de feu)",
+        "sardanes": "Bal de sardanes",
+        "trobadaGegants": "Défilé de géants",
+        "acteReligios": "Acte religieux",
+        "focsArtificials": "Feu d'artifice",
+        "ballBastons": "Danse des bâtons (ball de bastons)",
+        "trabucaires": "Trabucaires (tromblons traditionnels)"
+      },
+      "espectacles": {
+        "titol": "Musique et spectacles",
+        "concert": "Concert",
+        "teatre": "Théâtre",
+        "dansa": "Danse",
+        "ball": "Bal",
+        "performance": "Performance",
+        "cinema": "Cinéma",
+        "cinemaFresca": "Cinéma en plein air"
+      },
+      "firesMercats": {
+        "titol": "Foires et marchés",
+        "firaGastronomica": "Foire gastronomique",
+        "mercatSetmanal": "Marché hebdomadaire",
+        "firaArtesania": "Foire artisanale",
+        "firaNadal": "Marché de Noël",
+        "firaMedieval": "Foire/marché médiéval"
+      },
+      "divulgacio": {
+        "titol": "Vulgarisation",
+        "exposicio": "Exposition",
+        "xerrada": "Conférence",
+        "visitaGuiada": "Visite guidée"
+      },
+      "nens": {
+        "titol": "Enfants",
+        "titelles": "Spectacle de marionnettes",
+        "pallassos": "Clowns",
+        "magia": "Spectacle de magie",
+        "circ": "Cirque",
+        "contacontes": "Heure du conte",
+        "teatreInfantil": "Théâtre pour enfants",
+        "animacioInfantil": "Animation pour enfants",
+        "tallerInfantil": "Atelier pour enfants",
+        "inflables": "Structures gonflables",
+        "festaEscuma": "Fête de la mousse",
+        "gincana": "Chasse au trésor"
+      },
+      "activitats": {
+        "titol": "Activités",
+        "benestar": "Bien-être",
+        "curs": "Cours",
+        "formacio": "Formation",
+        "taller": "Atelier"
+      },
+      "socialCulinari": {
+        "titol": "Social et culinaire",
+        "trobadaSocial": "Rencontre sociale",
+        "cataVins": "Dégustation de vins",
+        "cataOlis": "Dégustation d'huiles",
+        "cataVermut": "Dégustation de vermouth",
+        "paelladaPopular": "Paella populaire",
+        "calcotadaPopular": "Calçotada (grillade d'oignons doux)",
+        "botifarradaPopular": "Botifarrada (fête de la saucisse)",
+        "xocolatada": "Chocolat chaud partagé (xocolatada)"
+      }
+    }
+  },
+  "quan": {
+    "modes": {
+      "permanent": "Permanent",
+      "permanentDesc": "Toujours disponible, sans date de fin",
+      "dates": "Dates précises",
+      "datesDesc": "Un jour ou une plage de dates",
+      "setmanal": "Jours de la semaine",
+      "setmanalDesc": "Se répète chaque semaine",
+      "mensual": "Chaque mois",
+      "mensualDesc": "Premier ou dernier jour de la semaine du mois"
+    },
+    "dataInici": "Date de début",
+    "dataFi": "Date de fin",
+    "errorRang": "La date de fin doit être égale ou postérieure à la date de début",
+    "triaDies": "Choisis les jours",
+    "triaOrdinals": "Choisis la position dans le mois",
+    "resumMensual": "{ordinals} · {dies} de chaque mois",
+    "ordinals": {
+      "primer": "Premier",
+      "segon": "Deuxième",
+      "tercer": "Troisième",
+      "quart": "Quatrième",
+      "ultim": "Dernier"
+    },
+    "dies": {
+      "1": "Lundi",
+      "2": "Mardi",
+      "3": "Mercredi",
+      "4": "Jeudi",
+      "5": "Vendredi",
+      "6": "Samedi",
+      "7": "Dimanche"
+    },
+    "diesCurt": {
+      "1": "Lu",
+      "2": "Ma",
+      "3": "Me",
+      "4": "Je",
+      "5": "Ve",
+      "6": "Sa",
+      "7": "Di"
+    }
+  },
+  "jocs": {
+    "titol": "Jeux",
+    "subtitol": "Apprends le territoire en jouant",
+    "juga": "Jouer",
+    "properament": "Bientôt disponible",
+    "geofreak": {
+      "nom": "GeoFreak",
+      "desc": "Connais-tu bien la carte de la Catalogne ? Trouve les provinces, vegueries, comarques et communes."
+    },
+    "capitalComarca": {
+      "nom": "Capital<>Comarca",
+      "desc": "Associe chaque comarca à sa capitale, dans un sens ou dans l'autre."
+    },
+    "escutmaster": {
+      "nom": "EscutMaster",
+      "desc": "Reconnais-tu les blasons héraldiques des démarcations catalanes ?"
+    },
+    "banderamaster": {
+      "nom": "BanderaMaster",
+      "desc": "Identifie les drapeaux des comarques et des communes."
+    }
+  },
+  "partida": {
+    "titolModal": "Configure la partie",
+    "wizard": {
+      "jugadors": "Joueurs",
+      "enrere": "Retour",
+      "seguent": "Suivant"
+    },
+    "jugadorN": "Joueur {n}",
+    "torn": "Tour de {nom}",
+    "modalitat": "Mode de jeu",
+    "somhi": "C'est parti !",
+    "escriuNom": "Écris le nom…",
+    "a11y": {
+      "encert": "Correct !",
+      "error": "Incorrect, réessaie.",
+      "salt": "Incorrect. Ce tour est passé."
+    },
+    "pista": "Indice",
+    "passa": "Passer",
+    "intentsRonda": "Essais restants pour ce tour",
+    "ratxaAria": "Série de bonnes réponses consécutives",
+    "pistesAria": "Indices demandés",
+    "surt": "Quitter",
+    "sortida": {
+      "titol": "Quitter la partie ?",
+      "text": "Tu perdras ta progression dans cette partie.",
+      "continua": "Continuer à jouer",
+      "surt": "Quitter la partie"
+    },
+    "tornaConfig": "Changer la configuration",
+    "resultats": {
+      "titol": "Partie terminée !",
+      "punts": "points",
+      "temps": "Temps",
+      "encerts": "Réussites",
+      "errors": "Erreurs",
+      "pistes": "Indices",
+      "tornaJugar": "Rejouer",
+      "revisa": "Revoir la carte"
+    },
+    "revisio": {
+      "titol": "Révision de la carte",
+      "noms": "Noms",
+      "tornaResultats": "Retour aux résultats"
+    }
+  },
+  "geofreak": {
+    "wizard": {
+      "aleatori": "Au hasard"
+    },
+    "modalitats": {
+      "onEs": "Où est... ?",
+      "onEsDesc": "On te donne le nom, clique dessus sur la carte",
+      "comEsDiu": "Comment ça s'appelle... ?",
+      "comEsDiuDesc": "On illumine le territoire, écris son nom"
+    },
+    "nivell": "Niveau",
+    "nivells": {
+      "n0": "Provinces",
+      "n1": "Vegueries",
+      "n2": "Comarques d'une vegueria",
+      "n3": "Comarques d'une province",
+      "n4": "Toutes les comarques",
+      "n5": "Communes d'une comarca",
+      "n6": "Communes d'une vegueria",
+      "n7": "Communes d'une province",
+      "n8": "Toutes les communes de Catalogne"
+    },
+    "plural": {
+      "provincia": "provinces",
+      "vegueria": "vegueries",
+      "comarca": "comarques",
+      "municipi": "communes"
+    },
+    "jugantA": "Jouer aux {plural} {nomDe} ({tipus})",
+    "jugantTot": "Jouer aux {plural} de toute la Catalogne",
+    "triaContenidor": {
+      "vegueria": "Quelle vegueria ?",
+      "provincia": "Quelle province ?",
+      "comarca": "Quelle comarca ?"
+    },
+    "triaOpcio": "Choisis-en une…",
+    "preguntaOnEs": "Où est…"
+  },
+  "capitalComarca": {
+    "context": "Jouer aux capitales de comarca",
+    "modalitats": {
+      "quinaCapital": "Quelle est la capitale de... ?",
+      "quinaCapitalDesc": "On te donne la comarca, écris sa capitale",
+      "quinaComarca": "De quelle comarca est-ce la capitale... ?",
+      "quinaComarcaDesc": "On te donne la capitale, écris sa comarca"
+    },
+    "preguntaCapital": "Quelle est la capitale {nomDe} ?",
+    "preguntaComarca": "De quelle comarca {capital} est-il la capitale ?",
+    "escriuCapital": "Écris la capitale…",
+    "escriuComarca": "Écris la comarca…",
+    "nComarques": "{n} comarques"
+  },
+  "mapa": {
+    "carregant": "Chargement de la carte…",
+    "error": "Les données de la carte n'ont pas pu être chargées.",
+    "nivellAria": "Couches de la carte et niveau de sélection",
+    "seleccioPer": "Sélectionner sur la carte par {nivell}",
+    "amplia": "Agrandir l'image"
+  },
+  "orientacio": {
+    "gira": "Tourne ton appareil",
+    "subtitol": "Cette page ne s'affiche qu'en orientation verticale"
+  },
+  "peu": {
+    "aria": "Liens légaux"
+  },
+  "legal": {
+    "titol": "Mentions légales",
+    "intro": "Cette section regroupe les informations légales de viscalaterra.cat : qui est derrière le site, comment nous traitons tes données et les conditions d'utilisation de la plateforme.",
+    "navAria": "Textes légaux",
+    "nomesCatala": "Pour l'instant, ce texte n'est disponible qu'en catalan.",
+    "esborrany": "Brouillon : les points surlignés en jaune doivent encore être résolus avant sa publication.",
+    "descripcions": {
+      "avisLegal": "Qui est derrière viscalaterra.cat et à qui appartiennent les contenus qui y sont affichés.",
+      "privacitat": "Quelles données personnelles nous traitons, pour quoi faire, combien de temps nous les conservons et quels droits tu as.",
+      "cookies": "Quels cookies et quel stockage du navigateur utilise le site.",
+      "condicions": "Les règles d'utilisation du site et du compte utilisateur."
+    },
+    "avisLegal": "Avis légal",
+    "privacitat": "Politique de confidentialité",
+    "cookies": "Politique de cookies",
+    "condicions": "Conditions d'utilisation"
+  }
+}

@@ -32,3 +32,7 @@
 .fi-gb {
   background-image: url('@/assets/banderes/gb.svg');
 }
+
+.fi-fr {
+  background-image: url('@/assets/banderes/fr.svg');
+}
