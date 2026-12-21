@@ -125,6 +125,18 @@ describe('filtres — Què? per secció (Llocs / Agenda)', () => {
     expect([...f.categoriesActives]).toEqual(['concert', 'teatre'])
   })
 
+  it('codisPerCerca afegeix el codi del tema sencer quan TOTS els seus subtemes estan triats, però no en selecció parcial', () => {
+    const f = useFiltresStore()
+    f.defineixSeccio('agenda')
+    const divulgacio = TEMES_AGENDA.find((t) => t.codi === 'divulgacio')!
+    const [primer, ...resta] = divulgacio.subtemes.map((s) => s.codi)
+    f.toggleSubtema(primer, true)
+    expect(f.codisPerCerca).toEqual([primer])
+    resta.forEach((c) => f.toggleSubtema(c, true))
+    expect(f.codisPerCerca).toEqual(expect.arrayContaining([primer, ...resta, 'divulgacio']))
+    expect(f.codisPerCerca).toHaveLength(divulgacio.subtemes.length + 1)
+  })
+
   it('netejaCategories només buida la secció activa', () => {
     const f = useFiltresStore()
     f.toggleSubtema('cap', true)
