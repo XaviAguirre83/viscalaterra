@@ -19,6 +19,7 @@
 //
 // Ús:  npm run importa-agenda-vall-aran
 
+import { classificaAgenda, desaSubtemes } from './classifica-agenda'
 import { pool } from '../db'
 import { fetchAmbReintents } from './xarxa'
 
@@ -198,14 +199,15 @@ async function main() {
       if (!municipiCodi) senseMunicipi++
       const fontId = String(item.event_id ?? item.ID)
 
-      await client.query(
+      const { rows } = await client.query<{ id: number }>(
         `INSERT INTO esdeveniments
            (titol, data_inici, data_fi, municipi_codi, font, font_id, font_nom, font_url)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          ON CONFLICT (font, font_id) DO UPDATE SET
            titol = EXCLUDED.titol, data_inici = EXCLUDED.data_inici, data_fi = EXCLUDED.data_fi,
            municipi_codi = EXCLUDED.municipi_codi, font_url = EXCLUDED.font_url,
-           actualitzat_at = now()`,
+           actualitzat_at = now()
+         RETURNING id`,
         [
           titol,
           dataISO(item.event_start_unix),
@@ -217,6 +219,9 @@ async function main() {
           `https://www.visitvaldaran.com/?p=${fontId}`,
         ]
       )
+      // Classifica sempre per Què? (norma, 22-dic-2026): vegeu classifica-agenda.ts.
+      const id = rows[0]?.id
+      if (id) await desaSubtemes(client, id, classificaAgenda(titol))
       desats++
     }
     await client.query('COMMIT')
