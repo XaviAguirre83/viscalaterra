@@ -49,6 +49,7 @@
 // Ús:  npm run importa-agenda-pallars-sobira
 
 import type { PoolClient } from 'pg'
+import { classificaAgenda, desaSubtemes } from './classifica-agenda'
 import { pool } from '../db'
 import { fetchAmbReintents } from './xarxa'
 
@@ -612,15 +613,19 @@ async function trobaDuplicatMunicipal(
   return null
 }
 
+// Classifica sempre per Què? (norma, 22-dic-2026): cap esdeveniment es desa
+// sense passar per `classificaAgenda` — si no detecta cap subtema, es desa
+// igualment sense cap (millor cap etiqueta que una de forçada).
 async function desaEsdeveniment(client: PoolClient, ev: EsdevenimentCru): Promise<void> {
-  await client.query(
+  const { rows } = await client.query<{ id: number }>(
     `INSERT INTO esdeveniments
        (titol, data_inici, data_fi, municipi_codi, lloc_nom, font, font_id, font_nom, font_url)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      ON CONFLICT (font, font_id) DO UPDATE SET
        titol = EXCLUDED.titol, data_inici = EXCLUDED.data_inici, data_fi = EXCLUDED.data_fi,
        municipi_codi = EXCLUDED.municipi_codi, lloc_nom = EXCLUDED.lloc_nom,
-       font_nom = EXCLUDED.font_nom, font_url = EXCLUDED.font_url, actualitzat_at = now()`,
+       font_nom = EXCLUDED.font_nom, font_url = EXCLUDED.font_url, actualitzat_at = now()
+     RETURNING id`,
     [
       ev.titol,
       ev.dataInici,
@@ -633,6 +638,8 @@ async function desaEsdeveniment(client: PoolClient, ev: EsdevenimentCru): Promis
       ev.fontUrl,
     ]
   )
+  const id = rows[0]?.id
+  if (id) await desaSubtemes(client, id, classificaAgenda(ev.titol))
 }
 
 async function main() {
