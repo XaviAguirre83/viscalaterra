@@ -129,7 +129,9 @@ describe('filtres — Què? per secció (Llocs / Agenda)', () => {
     const f = useFiltresStore()
     f.defineixSeccio('agenda')
     const divulgacio = TEMES_AGENDA.find((t) => t.codi === 'divulgacio')!
-    const [primer, ...resta] = divulgacio.subtemes.map((s) => s.codi)
+    const codis = divulgacio.subtemes.map((s) => s.codi)
+    const primer = codis[0]!
+    const resta = codis.slice(1)
     f.toggleSubtema(primer, true)
     expect(f.codisPerCerca).toEqual([primer])
     resta.forEach((c) => f.toggleSubtema(c, true))
