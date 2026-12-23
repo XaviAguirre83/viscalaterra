@@ -53,6 +53,9 @@ services:
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      # Avisos dels importadors d'agenda (opcional: sense les dues, no s'envia res).
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
       COOKIE_SECURE: ${COOKIE_SECURE:-}
       # En local el registre és obert; REGISTRE=invitacio al .env per provar la
       # llista blanca (taula `convidats`).

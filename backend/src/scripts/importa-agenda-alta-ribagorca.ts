@@ -28,6 +28,7 @@
 // Ús:  npm run importa-agenda-alta-ribagorca
 
 import { classificaAgenda, desaSubtemes } from './classifica-agenda'
+import { avisaPendents, type PendentClassificar } from './notifica-telegram'
 import { pool } from '../db'
 import { fetchAmbReintents } from './xarxa'
 
@@ -183,6 +184,7 @@ async function main() {
   const items = await baixaEsdeveniments(nonce, eventAttributes)
   console.log(`  ✓ ${items.length} esdeveniments rebuts`)
 
+  const pendents: PendentClassificar[] = []
   const client = await pool.connect()
   try {
     const { rows: existents } = await client.query<{
@@ -224,7 +226,7 @@ async function main() {
       }
       if (!municipiCodi) senseMunicipi++
 
-      const { rows } = await client.query<{ id: number }>(
+      const { rows } = await client.query<{ id: number; nou: boolean }>(
         `INSERT INTO esdeveniments
            (titol, data_inici, data_fi, municipi_codi, font, font_id, font_nom, font_url)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -232,7 +234,7 @@ async function main() {
            titol = EXCLUDED.titol, data_inici = EXCLUDED.data_inici, data_fi = EXCLUDED.data_fi,
            municipi_codi = COALESCE(esdeveniments.municipi_codi, EXCLUDED.municipi_codi),
            font_url = EXCLUDED.font_url, actualitzat_at = now()
-         RETURNING id`,
+         RETURNING id, (xmax = 0) AS nou`,
         [
           titol,
           dataISO(item.start),
@@ -246,7 +248,9 @@ async function main() {
       )
       // Classifica sempre per Què? (norma, 22-dic-2026): vegeu classifica-agenda.ts.
       const id = rows[0]?.id
-      if (id) await desaSubtemes(client, id, classificaAgenda(titol))
+      const codis = classificaAgenda(titol)
+      if (id) await desaSubtemes(client, id, codis)
+      if (rows[0]?.nou && codis.length === 0) pendents.push({ titol, url: item.event_url })
       desats++
     }
     await client.query('COMMIT')
@@ -259,6 +263,7 @@ async function main() {
   } finally {
     client.release()
   }
+  await avisaPendents('Agenda Alta Ribagorça', pendents)
 }
 
 main()

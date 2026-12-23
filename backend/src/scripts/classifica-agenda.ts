@@ -18,8 +18,8 @@
 // és clarament totes dues coses (p. ex. un pessebre és «exposicio» I
 // «acte-religios» — convenció ja documentada a categories.ts).
 //
-// Comprova amb `npm run comprova-cataleg-subtemes` que cap d'aquests codis
-// ha quedat òrfe si es retoca el catàleg.
+// Si es retoca el catàleg, cal revisar aquests codis a mà:
+// `comprova-cataleg-subtemes` encara no mira aquest fitxer.
 
 function normalitza(s: string): string {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/['’·]/g, '').toLowerCase()
@@ -33,11 +33,11 @@ const PARAULES_CLAU: Record<string, string[]> = {
   taller: ['taller'],
 
   // cultura-popular
-  'acte-religios': ['missa', 'processo', 'patrona', 'patro', 'pessebre', 'via crucis'],
+  'acte-religios': ['missa', 'misa', 'processo', 'patrona', 'patro', 'pessebre', 'via crucis'],
   'ball-bastons': ['ball de bastons', 'bastoners'],
   sardanes: ['sardana'],
   correfoc: ['correfoc'],
-  festa: ['festa major', 'aplec', 'revetlla', 'festa popular'],
+  festa: ['festa major', 'hesta major', 'hesta de cap dan', 'aplec', 'revetlla', 'festa popular'],
   'focs-artificials': ['focs artificials', 'focs dartifici', 'castell de focs'],
   trabucaires: ['trabucaires', 'trabuc'],
   'trobada-castellera': ['castellera', 'castellers'],
@@ -74,7 +74,7 @@ const PARAULES_CLAU: Record<string, string[]> = {
 
   // espectacles
   ball: ['ball popular', 'havaneres', 'silent disco'],
-  cinema: ['cinema', 'documental', 'docs del mes', 'pellicula', 'curtmetratge'],
+  cinema: ['cinema', 'cine', 'documental', 'docs del mes', 'pellicula', 'curtmetratge'],
   'cinema-fresca': ['cinema a la fresca'],
   concert: ['concert', 'jazz'],
   dansa: ['dansa'],
@@ -123,10 +123,14 @@ const IMPLICACIONS: Record<string, string[]> = {
 
 // Amb límit a l'inici de paraula: sense això, 'curs' cacaria dins 'concurs'.
 // Sense límit al final perquè hi encaixin els plurals ('concert' dins
-// 'concerts').
+// 'concerts'), tret de les paraules curtes que són l'inici d'una altra
+// ('missa'/'missatge', 'patro'/'patronat'): aquestes, senceres (o en plural).
+const SENCERES = new Set(['missa', 'misa', 'cine', 'patro', 'patrona', 'circ'])
+
 function conteParaula(text: string, paraula: string): boolean {
   const escapada = paraula.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return new RegExp(`\\b${escapada}`).test(text)
+  const final = SENCERES.has(paraula) ? 's?\\b' : ''
+  return new RegExp(`\\b${escapada}${final}`).test(text)
 }
 
 interface ClientMinim {

@@ -50,6 +50,7 @@
 
 import type { PoolClient } from 'pg'
 import { classificaAgenda, desaSubtemes } from './classifica-agenda'
+import { avisaPendents, type PendentClassificar } from './notifica-telegram'
 import { pool } from '../db'
 import { fetchAmbReintents } from './xarxa'
 
@@ -616,8 +617,12 @@ async function trobaDuplicatMunicipal(
 // Classifica sempre per Què? (norma, 22-dic-2026): cap esdeveniment es desa
 // sense passar per `classificaAgenda` — si no detecta cap subtema, es desa
 // igualment sense cap (millor cap etiqueta que una de forçada).
-async function desaEsdeveniment(client: PoolClient, ev: EsdevenimentCru): Promise<void> {
-  const { rows } = await client.query<{ id: number }>(
+async function desaEsdeveniment(
+  client: PoolClient,
+  ev: EsdevenimentCru,
+  pendents: PendentClassificar[]
+): Promise<void> {
+  const { rows } = await client.query<{ id: number; nou: boolean }>(
     `INSERT INTO esdeveniments
        (titol, data_inici, data_fi, municipi_codi, lloc_nom, font, font_id, font_nom, font_url)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -625,7 +630,7 @@ async function desaEsdeveniment(client: PoolClient, ev: EsdevenimentCru): Promis
        titol = EXCLUDED.titol, data_inici = EXCLUDED.data_inici, data_fi = EXCLUDED.data_fi,
        municipi_codi = EXCLUDED.municipi_codi, lloc_nom = EXCLUDED.lloc_nom,
        font_nom = EXCLUDED.font_nom, font_url = EXCLUDED.font_url, actualitzat_at = now()
-     RETURNING id`,
+     RETURNING id, (xmax = 0) AS nou`,
     [
       ev.titol,
       ev.dataInici,
@@ -639,7 +644,9 @@ async function desaEsdeveniment(client: PoolClient, ev: EsdevenimentCru): Promis
     ]
   )
   const id = rows[0]?.id
-  if (id) await desaSubtemes(client, id, classificaAgenda(ev.titol))
+  const codis = classificaAgenda(ev.titol)
+  if (id) await desaSubtemes(client, id, codis)
+  if (rows[0]?.nou && codis.length === 0) pendents.push({ titol: ev.titol, url: ev.fontUrl })
 }
 
 async function main() {
@@ -670,6 +677,8 @@ async function main() {
     console.error(`  ✗ Vall de Cardós: ${(err as Error).message}`)
   }
 
+  // Només hi passen els d'una transacció ja confirmada.
+  const pendents: PendentClassificar[] = []
   const client = await pool.connect()
   try {
     // 1. Els municipals primer, en la seva pròpia transacció: són la font
@@ -677,8 +686,10 @@ async function main() {
     //    menys fiable de connexió) no els ha d'esborrar.
     try {
       await client.query('BEGIN')
-      for (const ev of municipals) await desaEsdeveniment(client, ev)
+      const nous: PendentClassificar[] = []
+      for (const ev of municipals) await desaEsdeveniment(client, ev, nous)
       await client.query('COMMIT')
+      pendents.push(...nous)
       console.log(`  ✓ ${municipals.length} municipals desats`)
     } catch (err) {
       await client.query('ROLLBACK')
@@ -709,6 +720,7 @@ async function main() {
       // desa com a fila pròpia.
       let fusionats = 0
       let nousComarcals = 0
+      const nous: PendentClassificar[] = []
       for (const ev of comarcals) {
         const duplicatId = await trobaDuplicatMunicipal(client, ev)
         if (duplicatId) {
@@ -720,11 +732,12 @@ async function main() {
           )
           fusionats++
         } else {
-          await desaEsdeveniment(client, ev)
+          await desaEsdeveniment(client, ev, nous)
           nousComarcals++
         }
       }
       await client.query('COMMIT')
+      pendents.push(...nous)
       console.log(
         `  ✓ ${nousComarcals} comarcals nous desats, ${fusionats} fusionats com a citació d'un municipal`
       )
@@ -735,6 +748,7 @@ async function main() {
   } finally {
     client.release()
   }
+  await avisaPendents('Agenda Pallars Sobirà', pendents)
 }
 
 main()

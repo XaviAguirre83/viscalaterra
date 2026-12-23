@@ -20,6 +20,7 @@
 // Ús:  npm run importa-agenda-vall-aran
 
 import { classificaAgenda, desaSubtemes } from './classifica-agenda'
+import { avisaPendents, type PendentClassificar } from './notifica-telegram'
 import { pool } from '../db'
 import { fetchAmbReintents } from './xarxa'
 
@@ -188,6 +189,7 @@ async function main() {
   const items = await baixaEsdeveniments()
   console.log(`  ✓ ${items.length} esdeveniments rebuts`)
 
+  const pendents: PendentClassificar[] = []
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
@@ -199,7 +201,7 @@ async function main() {
       if (!municipiCodi) senseMunicipi++
       const fontId = String(item.event_id ?? item.ID)
 
-      const { rows } = await client.query<{ id: number }>(
+      const { rows } = await client.query<{ id: number; nou: boolean }>(
         `INSERT INTO esdeveniments
            (titol, data_inici, data_fi, municipi_codi, font, font_id, font_nom, font_url)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -207,7 +209,7 @@ async function main() {
            titol = EXCLUDED.titol, data_inici = EXCLUDED.data_inici, data_fi = EXCLUDED.data_fi,
            municipi_codi = EXCLUDED.municipi_codi, font_url = EXCLUDED.font_url,
            actualitzat_at = now()
-         RETURNING id`,
+         RETURNING id, (xmax = 0) AS nou`,
         [
           titol,
           dataISO(item.event_start_unix),
@@ -221,7 +223,10 @@ async function main() {
       )
       // Classifica sempre per Què? (norma, 22-dic-2026): vegeu classifica-agenda.ts.
       const id = rows[0]?.id
-      if (id) await desaSubtemes(client, id, classificaAgenda(titol))
+      const codis = classificaAgenda(titol)
+      if (id) await desaSubtemes(client, id, codis)
+      if (rows[0]?.nou && codis.length === 0)
+        pendents.push({ titol, url: `https://www.visitvaldaran.com/?p=${fontId}` })
       desats++
     }
     await client.query('COMMIT')
@@ -232,6 +237,7 @@ async function main() {
   } finally {
     client.release()
   }
+  await avisaPendents("Agenda Val d'Aran", pendents)
 }
 
 main()
