@@ -29,6 +29,13 @@ const FONT_NOM = "Agenda Val d'Aran (Torisme Val d'Aran)"
 const AGENDA_URL = 'https://www.visitvaldaran.com/agenda-2-2-2/'
 const AJAX_URL = 'https://www.visitvaldaran.com/wp-admin/admin-ajax.php'
 
+// Dates que la font publica malament, comprovades a mà amb el cartell. Van
+// aquí perquè cada importació torna a escriure la data de la font.
+const CORRECCIONS: Record<string, { data: string; hora: string }> = {
+  // Hèsta de cap d'an (Les): la font diu 20-des 09:54; és la nit de cap d'any.
+  '80581': { data: '2027-01-01', hora: '01:00' },
+}
+
 interface EventOnItem {
   ID: number
   event_id: number
@@ -201,32 +208,34 @@ async function main() {
       if (!municipiCodi) senseMunicipi++
       const fontId = String(item.event_id ?? item.ID)
 
+      const correccio = CORRECCIONS[fontId]
       const { rows } = await client.query<{ id: number; nou: boolean }>(
         `INSERT INTO esdeveniments
-           (titol, data_inici, data_fi, municipi_codi, font, font_id, font_nom, font_url)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+           (titol, data_inici, data_fi, municipi_codi, font, font_id, font_nom, font_url, hora_inici)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          ON CONFLICT (font, font_id) DO UPDATE SET
            titol = EXCLUDED.titol, data_inici = EXCLUDED.data_inici, data_fi = EXCLUDED.data_fi,
            municipi_codi = EXCLUDED.municipi_codi, font_url = EXCLUDED.font_url,
-           actualitzat_at = now()
+           hora_inici = EXCLUDED.hora_inici, actualitzat_at = now()
          RETURNING id, (xmax = 0) AS nou`,
         [
           titol,
-          dataISO(item.event_start_unix),
-          dataISO(item.event_end_unix),
+          correccio?.data ?? dataISO(item.event_start_unix),
+          correccio?.data ?? dataISO(item.event_end_unix),
           municipiCodi,
           FONT,
           fontId,
           FONT_NOM,
           `https://www.visitvaldaran.com/?p=${fontId}`,
+          correccio?.hora ?? null,
         ]
       )
       // Classifica sempre per Què? (norma, 22-dic-2026): vegeu classifica-agenda.ts.
       const id = rows[0]?.id
       const codis = classificaAgenda(titol)
       if (id) await desaSubtemes(client, id, codis)
-      if (rows[0]?.nou && codis.length === 0)
-        pendents.push({ titol, url: `https://www.visitvaldaran.com/?p=${fontId}` })
+      if (id && rows[0]?.nou && codis.length === 0)
+        pendents.push({ id, titol, url: `https://www.visitvaldaran.com/?p=${fontId}` })
       desats++
     }
     await client.query('COMMIT')

@@ -10,6 +10,7 @@ import esdevenimentsRouter from './routes/esdeveniments'
 import authRouter from './routes/auth'
 import { pool } from './db'
 import { iniciaTasquesProgramades } from './scripts/programats'
+import { iniciaBotTelegram } from './scripts/bot-telegram'
 
 const app = express()
 const port = process.env.PORT ?? 3000
@@ -126,6 +127,7 @@ const server = app.listen(port, () => {
 // producció (en dev, amb tsx watch, dist/ no existeix o queda desactualitzat).
 if (process.env.NODE_ENV === 'production') {
   iniciaTasquesProgramades()
+  iniciaBotTelegram()
 }
 
 // Aturada neta: com a PID 1 dins Docker, Node ignora SIGTERM per defecte i
