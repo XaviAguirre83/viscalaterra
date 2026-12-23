@@ -225,8 +225,8 @@ async function main() {
       const id = rows[0]?.id
       const codis = classificaAgenda(titol)
       if (id) await desaSubtemes(client, id, codis)
-      if (rows[0]?.nou && codis.length === 0)
-        pendents.push({ titol, url: `https://www.visitvaldaran.com/?p=${fontId}` })
+      if (id && rows[0]?.nou && codis.length === 0)
+        pendents.push({ id, titol, url: `https://www.visitvaldaran.com/?p=${fontId}` })
       desats++
     }
     await client.query('COMMIT')

@@ -646,7 +646,8 @@ async function desaEsdeveniment(
   const id = rows[0]?.id
   const codis = classificaAgenda(ev.titol)
   if (id) await desaSubtemes(client, id, codis)
-  if (rows[0]?.nou && codis.length === 0) pendents.push({ titol: ev.titol, url: ev.fontUrl })
+  if (id && rows[0]?.nou && codis.length === 0)
+    pendents.push({ id, titol: ev.titol, url: ev.fontUrl })
 }
 
 async function main() {

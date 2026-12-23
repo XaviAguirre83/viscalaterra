@@ -1,55 +1,54 @@
 // Avís per Telegram dels esdeveniments NOUS que el classificador no ha sabut
-// etiquetar amb seguretat (classifica-agenda.ts torna []): s'envien en un sol
-// missatge per execució perquè es classifiquin a mà. Sense TELEGRAM_BOT_TOKEN i
-// TELEGRAM_CHAT_ID no s'envia res. Una fallada de l'enviament no fa fallar mai
-// la importació: els títols queden igualment al log.
+// etiquetar amb seguretat (classifica-agenda.ts torna []). Al servidor, un
+// missatge per esdeveniment amb botons per classificar-lo (els atén
+// bot-telegram.ts, dins del backend). Fora de producció, només un resum: els ids
+// són els de la BD local i el bot, que corre al servidor, en tocaria uns altres.
+// Sense TELEGRAM_BOT_TOKEN i TELEGRAM_CHAT_ID no s'envia res. Una fallada de
+// l'enviament no fa fallar mai la importació: els títols queden al log.
 
-import { fetchAmbReintents } from './xarxa'
+import { missatgePendent } from './botons-agenda'
+import { apiTelegram, configTelegram } from './telegram-api'
 
 export interface PendentClassificar {
+  id: number
   titol: string
   url: string
 }
 
-// Telegram rebutja els missatges de més de 4096 caràcters.
-const MAX_MISSATGE = 4000
-
-function trosseja(capcalera: string, linies: string[]): string[] {
-  const missatges: string[] = []
-  let actual = capcalera
-  for (const linia of linies) {
-    if (actual.length + linia.length + 2 > MAX_MISSATGE) {
-      missatges.push(actual)
-      actual = linia
-    } else {
-      actual += `\n\n${linia}`
-    }
-  }
-  missatges.push(actual)
-  return missatges
-}
+// Més missatges de cop serien una allau; la resta es demanen amb /pendents.
+const MAX_AMB_BOTONS = 20
 
 export async function avisaPendents(origen: string, pendents: PendentClassificar[]): Promise<void> {
   if (pendents.length === 0) return
   const linies = pendents.map((p) => `• ${p.titol}\n${p.url}`)
   console.log(`  · ${pendents.length} esdeveniments nous sense subtema:\n${linies.join('\n')}`)
 
-  const token = process.env.TELEGRAM_BOT_TOKEN
-  const chatId = process.env.TELEGRAM_CHAT_ID
-  if (!token || !chatId) {
+  const config = configTelegram()
+  if (!config) {
     console.log('  · Telegram no configurat: no s’envia cap avís')
     return
   }
 
+  const api = apiTelegram(config.token)
   const capcalera = `${origen}: ${pendents.length} esdeveniments sense classificar`
   try {
-    for (const text of trosseja(capcalera, linies)) {
-      const res = await fetchAmbReintents(`https://api.telegram.org/bot${token}/sendMessage`, 3, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: chatId, text }),
-      })
-      if (!res.ok) throw new Error(`Telegram respon ${res.status}`)
+    if (process.env.NODE_ENV === 'production') {
+      for (const p of pendents.slice(0, MAX_AMB_BOTONS)) {
+        await api('sendMessage', { chat_id: config.chatId, ...missatgePendent(p, origen) })
+        // Telegram limita a un missatge per segon i xat.
+        await new Promise((resol) => setTimeout(resol, 1100))
+      }
+      const resta = pendents.length - MAX_AMB_BOTONS
+      if (resta > 0) {
+        await api('sendMessage', {
+          chat_id: config.chatId,
+          text: `${origen}: en queden ${resta} més. Escriu /pendents per veure'ls.`,
+        })
+      }
+    } else {
+      // Telegram rebutja els missatges de més de 4096 caràcters.
+      const text = `${capcalera}\n\n${linies.join('\n\n')}`.slice(0, 4000)
+      await api('sendMessage', { chat_id: config.chatId, text })
     }
     console.log('  ✓ Avís enviat per Telegram')
   } catch (err) {
