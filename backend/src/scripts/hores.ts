@@ -29,6 +29,19 @@ export function horaDesDeUtc(valor: string | null | undefined): string | null {
   return Number.isNaN(data.getTime()) ? null : formatLocal.format(data)
 }
 
+// Data-hora en UTC → dia a Catalunya ('YYYY-MM-DD').
+const formatDia = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/Madrid',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+export function diaDesDeUtc(valor: string | null | undefined): string | null {
+  if (!valor) return null
+  const data = new Date(`${valor.replace(' ', 'T').replace(/Z$/, '')}Z`)
+  return Number.isNaN(data.getTime()) ? null : formatDia.format(data)
+}
+
 // Treu el farciment de les fonts: 00:00–23:59 vol dir «tot el dia», i un final
 // a les 23:59, 00:00 o 23:50 (EventON quan el final va amagat), «sense hora de
 // fi».

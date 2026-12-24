@@ -19,6 +19,7 @@
     "importa-agenda-pallars-sobira": "tsx src/scripts/importa-agenda-pallars-sobira.ts",
     "importa-agenda-pallars-jussa": "tsx src/scripts/importa-agenda-pallars-jussa.ts",
     "importa-agenda-alt-urgell": "tsx src/scripts/importa-agenda-alt-urgell.ts",
+    "importa-agenda-baix-camp": "tsx src/scripts/importa-agenda-baix-camp.ts",
     "classifica-esdeveniments-existents": "tsx src/scripts/classifica-esdeveniments-existents.ts",
     "convida": "tsx src/scripts/convida.ts",
     "comprova-cataleg-subtemes": "tsx src/scripts/comprova-cataleg-subtemes.ts"

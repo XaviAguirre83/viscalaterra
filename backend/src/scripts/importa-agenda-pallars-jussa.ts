@@ -29,11 +29,13 @@ import {
   baixaPlone,
   decodeEntitats,
   desaContrastatEntre,
+  intenta,
   netejaTitol,
   normalitza,
   type EsdevenimentCru,
   type MunicipiPlone,
 } from './agenda-comu'
+import { baixaGeneralitat, baixaTribe } from './agenda-connectors'
 import { horaDe, netejaHores } from './hores'
 import { avisaPendents, type PendentClassificar } from './notifica-telegram'
 import { pool } from '../db'
@@ -46,7 +48,6 @@ const FONTS = [FONT_MUNICIPAL, FONT_COMARCAL, FONT_GENERALITAT]
 const COMARCAL = 'https://pallarsjussa.info'
 const POBLA = 'https://www.lapobladesegur.cat'
 const TORRE = 'https://www.torredecapdella.org'
-const GENERALITAT = 'https://analisi.transparenciacatalunya.cat/resource/rhpv-yr4f.json'
 
 function plone(codi: string, nom: string, base: string): MunicipiPlone {
   return { codi, nom, base }
@@ -282,53 +283,6 @@ async function baixaComarcal(avui: string): Promise<EsdevenimentCru[]> {
 }
 
 // --------------------------------------------------------------------------
-// La Pobla de Segur (The Events Calendar)
-
-interface ActePobla {
-  id: number
-  title: string
-  url: string
-  start_date: string
-  end_date: string
-  all_day: boolean
-  venue: { venue?: string } | []
-}
-
-async function baixaPobla(avui: string): Promise<EsdevenimentCru[]> {
-  const resultats: EsdevenimentCru[] = []
-  let url: string | undefined =
-    `${POBLA}/wp-json/tribe/events/v1/events?per_page=50&ends_after=${avui}`
-  while (url) {
-    const dades = JSON.parse(await baixaText(url)) as {
-      events: ActePobla[]
-      next_rest_url?: string
-    }
-    for (const a of dades.events) {
-      const dataInici = a.start_date.slice(0, 10)
-      const dataFi = a.end_date.slice(0, 10)
-      resultats.push({
-        titol: netejaTitol(a.title),
-        dataInici,
-        dataFi,
-        ...netejaHores(
-          a.all_day ? null : horaDe(a.start_date),
-          a.all_day ? null : horaDe(a.end_date),
-          dataInici === dataFi
-        ),
-        lloc: !Array.isArray(a.venue) && a.venue.venue ? netejaTitol(a.venue.venue) : null,
-        municipiCodi: '251713',
-        font: FONT_MUNICIPAL,
-        fontId: `tec-${a.id}`,
-        fontNom: 'Ajuntament de la Pobla de Segur',
-        fontUrl: a.url,
-      })
-    }
-    url = dades.next_rest_url
-  }
-  return resultats
-}
-
-// --------------------------------------------------------------------------
 // La Torre de Cabdella: els actes futurs són entrades programades de WordPress
 // (la data de l'acte és la de l'entrada).
 
@@ -379,65 +333,6 @@ async function baixaTorre(): Promise<EsdevenimentCru[]> {
 }
 
 // --------------------------------------------------------------------------
-// Generalitat (Agenda Cultural de Catalunya)
-
-interface ActeGeneralitat {
-  codi: string
-  denominaci: string
-  data_inici: string
-  data_fi: string
-  horari?: string
-  espai?: string
-  comarca_i_municipi: string
-}
-
-// `horari` és text lliure: només val quan és una sola hora («20 h»).
-function horaGeneralitat(horari = ''): string | null {
-  const m = /^\s*(?:a (?:partir de )?les )?(\d{1,2})(?:[.:](\d{2}))?\s*h\.?(?:\s+durada.*)?$/i.exec(
-    horari
-  )
-  return m ? horaDe(`${(m[1] ?? '').padStart(2, '0')}:${m[2] ?? '00'}`) : null
-}
-
-async function baixaGeneralitat(avui: string): Promise<EsdevenimentCru[]> {
-  const consulta = new URLSearchParams({
-    $where: `data_fi >= '${avui}' AND comarca_i_municipi like '%/pallars-jussa/%'`,
-    $limit: '500',
-  })
-  const actes = JSON.parse(await baixaText(`${GENERALITAT}?${consulta}`)) as ActeGeneralitat[]
-  return actes.map((a) => {
-    const lloc = a.espai ? netejaTitol(a.espai) : null
-    return {
-      titol: netejaTitol(a.denominaci),
-      dataInici: a.data_inici.slice(0, 10),
-      dataFi: a.data_fi.slice(0, 10),
-      horaInici: horaGeneralitat(a.horari),
-      horaFi: null,
-      lloc,
-      municipiCodi:
-        municipiDe(a.comarca_i_municipi.split('/').pop() ?? '') ?? municipiDe(lloc ?? ''),
-      font: FONT_GENERALITAT,
-      fontId: `gencat-${a.codi}`,
-      fontNom: 'Agenda Cultural de Catalunya (Generalitat)',
-      fontUrl: `https://agenda.cultura.gencat.cat/ca/activitat.html/${a.codi}`,
-    }
-  })
-}
-
-// --------------------------------------------------------------------------
-
-// Una font que no respon queda al log i no atura les altres.
-async function intenta(
-  nom: string,
-  baixa: () => Promise<EsdevenimentCru[]>
-): Promise<EsdevenimentCru[] | null> {
-  try {
-    return await baixa()
-  } catch (err) {
-    console.error(`  ✗ ${nom}: ${(err as Error).message}`)
-    return null
-  }
-}
 
 // Cada font es contrasta amb les altres i es desa en una transacció pròpia.
 async function desaFont(
@@ -480,7 +375,19 @@ async function main() {
       m.nom,
       () => baixaPlone(m, FONT_MUNICIPAL),
     ]),
-    ['la Pobla de Segur', () => baixaPobla(avui)],
+    [
+      'la Pobla de Segur',
+      () =>
+        baixaTribe(
+          {
+            base: POBLA,
+            font: FONT_MUNICIPAL,
+            fontNom: 'Ajuntament de la Pobla de Segur',
+            municipi: () => '251713',
+          },
+          avui
+        ),
+    ],
     ['la Torre de Cabdella', baixaTorre],
   ]
   const municipals: EsdevenimentCru[] = []
@@ -491,7 +398,11 @@ async function main() {
     municipals.push(...vigents(actes))
   }
   const comarcals = (await intenta('Comarcal', () => baixaComarcal(avui))) ?? []
-  const generalitat = vigents((await intenta('Generalitat', () => baixaGeneralitat(avui))) ?? [])
+  const generalitat = vigents(
+    (await intenta('Generalitat', () =>
+      baixaGeneralitat({ comarca: 'pallars-jussa', font: FONT_GENERALITAT, avui, municipiDe })
+    )) ?? []
+  )
 
   const pendents: PendentClassificar[] = []
   const client = await pool.connect()
