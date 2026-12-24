@@ -1,5 +1,7 @@
-// Peces comunes dels importadors d'agenda per comarca (Pallars Sobirà i Pallars
-// Jussà): feeds iCal dels ajuntaments, deduplicació i desat.
+// Peces comunes dels importadors d'agenda per comarca: feeds iCal dels
+// ajuntaments, noms de poble, què no és un acte, deduplicació i desat. Els
+// connectors d'altres plataformes són a agenda-connectors.ts i els agregadors, a
+// agenda-agregadors.ts.
 
 import type { PoolClient } from 'pg'
 import { classificaAgenda, desaSubtemes } from './classifica-agenda'
@@ -17,6 +19,9 @@ export interface EsdevenimentCru extends Hores {
   fontId: string
   fontNom: string
   fontUrl: string
+  // Subtemes que dona la categoria de la mateixa font: només compten quan el
+  // classificador no en troba cap al títol.
+  subtemesFont?: string[]
 }
 
 export interface MunicipiPlone {
@@ -37,6 +42,31 @@ const ENTITATS_NOMENADES: Record<string, string> = {
   lt: '<',
   gt: '>',
   nbsp: ' ',
+  lsquo: '‘',
+  rsquo: '’',
+  ldquo: '“',
+  rdquo: '”',
+  laquo: '«',
+  raquo: '»',
+  ndash: '–',
+  mdash: '—',
+  hellip: '…',
+  middot: '·',
+  ordm: 'º',
+  ordf: 'ª',
+  deg: '°',
+  euro: '€',
+  iexcl: '¡',
+  iquest: '¿',
+}
+// Lletres amb accent («&ograve;», «&Ccedil;»): la lletra més el signe combinat.
+const ACCENTS: Record<string, string> = {
+  grave: '\u0300',
+  acute: '\u0301',
+  circ: '\u0302',
+  tilde: '\u0303',
+  uml: '\u0308',
+  cedil: '\u0327',
 }
 export function decodeEntitats(s: string): string {
   return s.replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (sencer, codi: string) => {
@@ -44,6 +74,10 @@ export function decodeEntitats(s: string): string {
       const punt =
         codi[1]?.toLowerCase() === 'x' ? parseInt(codi.slice(2), 16) : parseInt(codi.slice(1), 10)
       return Number.isFinite(punt) ? String.fromCodePoint(punt) : sencer
+    }
+    const lletra = /^([a-z])(grave|acute|circ|tilde|uml|cedil)$/i.exec(codi)
+    if (lletra) {
+      return `${lletra[1]}${ACCENTS[(lletra[2] ?? '').toLowerCase()]}`.normalize('NFC')
     }
     return ENTITATS_NOMENADES[codi.toLowerCase()] ?? sencer
   })
@@ -107,7 +141,7 @@ function dataICSaISO(valor: string): string | null {
 
 // Plone (o el WAF al davant) rebutja amb 403 les peticions sense un
 // User-Agent de navegador.
-const UA_NAVEGADOR =
+export const UA_NAVEGADOR =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36'
 
 export async function baixaPlone(m: MunicipiPlone, font: string): Promise<EsdevenimentCru[]> {
@@ -159,6 +193,61 @@ export function normalitza(s: string): string {
 
 export function espera(ms: number): Promise<void> {
   return new Promise((resol) => setTimeout(resol, ms))
+}
+
+// Una font que no respon queda al log i no atura les altres.
+export async function intenta<T>(nom: string, baixa: () => Promise<T>): Promise<T | null> {
+  try {
+    return await baixa()
+  } catch (err) {
+    // `fetch` amaga el motiu (certificat, DNS…) a `cause`.
+    const { message, cause } = err as Error & { cause?: { code?: string } }
+    console.error(`  ✗ ${nom}: ${message}${cause?.code ? ` (${cause.code})` : ''}`)
+    return null
+  }
+}
+
+// --------------------------------------------------------------------------
+// Noms de poble que arriben en un camp propi («VENDRELL, EL», «la Selva del
+// Camp», «l-aleixar»): es comparen sencers, sense article ni accents.
+
+export function clauPoble(nom: string): string {
+  const girat = nom.trim().replace(/^(.*),\s*(l['’]|el|la|els|les)$/i, '$2 $1')
+  const senseArticle = girat.replace(/^(?:(?:el|la|els|les|l)[\s-]+|l['’]\s*)/i, '')
+  // A les adreces, l'apòstrof és un guió: «l-infant» és «l'Infant».
+  return normalitza(senseArticle.replace(/-/g, ' ')).replace(/\b([ld]) /g, '$1')
+}
+
+// `pobles`: codi de municipi → noms separats per comes.
+export function pobleExacte(pobles: Record<string, string>): (nom: string) => string | null {
+  const codis = new Map(
+    Object.entries(pobles).flatMap(([codi, noms]) =>
+      noms.split(',').map((nom): [string, string] => [clauPoble(nom), codi])
+    )
+  )
+  return (nom) => codis.get(clauPoble(nom)) ?? null
+}
+
+// --------------------------------------------------------------------------
+// Què no és un acte: tràmits, serveis i agendes generals (títol sense accents ni
+// apòstrofs), i commemoracions de calendari sense lloc.
+
+const NO_ACTE = [
+  /^l?agenda\b/,
+  /guia de vot/,
+  /\bservei de\b/,
+  /^inscripcions obertes/,
+  /^banca mobil/,
+  /^cartellera\b/,
+  /^llibret\b/,
+  /^(evento de prueba|evento test)\b/,
+]
+const COMMEMORACIO = /^(dia (internacional|mundial|escolar)|aniversari de la mort)/
+
+export function esActe(a: { titol: string; lloc: string | null }): boolean {
+  const titol = normalitza(a.titol)
+  if (NO_ACTE.some((patro) => patro.test(titol))) return false
+  return !(COMMEMORACIO.test(titol) && !a.lloc)
 }
 
 // --------------------------------------------------------------------------
@@ -364,7 +453,8 @@ async function desaEsdeveniment(
     ]
   )
   const id = rows[0]?.id
-  const codis = classificaAgenda(ev.titol)
+  const delTitol = classificaAgenda(ev.titol)
+  const codis = delTitol.length ? delTitol : (ev.subtemesFont ?? [])
   if (id) await desaSubtemes(client, id, codis)
   if (id && rows[0]?.nou && codis.length === 0)
     pendents.push({ id, titol: ev.titol, url: ev.fontUrl })

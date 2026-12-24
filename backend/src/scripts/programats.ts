@@ -50,6 +50,11 @@ const TASQUES: TascaProgramada[] = [
     horari: '40 6 * * 1',
     fitxer: 'importa-agenda-alt-urgell.js',
   },
+  {
+    nom: 'agenda-baix-camp',
+    horari: '50 6 * * 1',
+    fitxer: 'importa-agenda-baix-camp.js',
+  },
 ]
 
 export function iniciaTasquesProgramades(): void {

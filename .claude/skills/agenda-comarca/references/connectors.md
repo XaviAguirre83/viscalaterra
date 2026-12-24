@@ -4,6 +4,16 @@ Els camins de fitxer són a `backend/src/scripts/`. Els importadors de la Val d'
 Ribagorça són anteriors a `agenda-comu.ts`: serveixen per veure el mecanisme, no per copiar-los
 sencers.
 
+El que ja és comú i només cal cridar:
+
+- `agenda-comu.ts`: iCal de Plone, noms de poble (`pobleExacte`), què no és un acte (`esActe`),
+  `intenta` i els repetits amb poques fonts (`desaContrastat`).
+- `agenda-connectors.ts`: `baixaTribe`, `eventsLd`, `baixaGeneralitat`, `baixaDiputacio` i
+  `baixaDiputacioNova`.
+- `agenda-agregadors.ts`: costadaurada.info, femturisme i surtdecasa (amb `datesEnCatala`).
+- `agenda-aparella.ts`: repetits quan hi ha moltes fonts. Cada comarca hi posa els seus topònims a
+  les paraules genèriques: sense això ajunta actes que no tenen res a veure.
+
 ## Plone (molts ajuntaments; a Lleida sovint `<nom>.ddl.net`)
 
 - `/actualitat/agenda/@@event_listing_ical?mode=future`. Ja ho fa `baixaPlone()`: només cal afegir
@@ -38,11 +48,36 @@ sencers.
   No filtra per data, així que no tornis a demanar les fitxes ja desades.
 - Alguns tallen la connexió si la User-Agent sembla un navegador.
 - Model: la comarcal d'`importa-agenda-pallars-sobira.ts`.
+- Abans de demanar fitxes, mira la pàgina d'agenda: hi ha webs que ja hi posen un JSON-LD per acte
+  (la Selva del Camp).
+- Vista de mosaic (`mecTileView`): POST a `admin-ajax.php` amb `action=mec_tile_load_month`,
+  `mec_year`, `mec_month` i la cadena `atts` de la pàgina, un mes per petició. El JSON-LD (nom i
+  dates) i les targetes (hora i lloc) van en el mateix ordre (Cambrils Turisme).
 
 ## The Events Calendar (`/wp-json/tribe/events/v1/events`)
 
 - `ends_after`, o `start_date` i `end_date`, amb paginació. El seu iCal només porta els 6 propers.
-- Models: la Pobla de Segur (Pallars Jussà) i Vall de Cardós (Pallars Sobirà).
+- Ja ho fa `baixaTribe`. Els `id` es repeteixen d'una web a l'altra: un `prefix` per web.
+
+## My Calendar (`/wp-json/my-calendar/v1/events?from=&to=`)
+
+- Actes agrupats per dia: desduplica per `occur_id`. Porta festius i calendaris de serveis.
+- Model: l'Albiol, a `importa-agenda-baix-camp.ts`.
+
+## Webs de la Diputació de Tarragona (Drupal; molts `<nom>.altanet.org`)
+
+- Versió vella: `/agenda` amb `date[value][date]` i `date_filter_1[value][date]` (`dd/mm/aaaa`); sense
+  el filtre només surten els actes del moment.
+- Versió nova (`node--type-event`): un llistat per categoria, del més nou al més vell, amb les dates
+  en UTC i el lloc només a la fitxa.
+
+## Dades obertes d'un ajuntament (Reus, CSV)
+
+- Porta categoria, que serveix de subtema quan el títol no diu què és (`subtemesFont`). Alguns rangs
+  són dies solts: compara'ls amb la fitxa.
+- El CSV porta files sense fitxa publicada (403): no s'agafen. En actes de diversos dies, la fi pot
+  ser la de la primera sessió: els que el llistat web mostra en marxa agafen les dates de la fitxa
+  (`baixaReus`, a `importa-agenda-baix-camp.ts`).
 
 ## LSVR (`/wp-json/wp/v2/lsvr_event`)
 
@@ -60,12 +95,22 @@ sencers.
 
 - `comarca_i_municipi like '%/<comarca>/%'` (la Val d'Aran és `lleida/aran`). L'hora és text lliure a
   `horari`.
-- Model: `baixaGeneralitat`, a `importa-agenda-pallars-jussa.ts`.
+- Model: `baixaGeneralitat`, a `agenda-connectors.ts`.
 
 ## HTML sense API
 
 - Drupal d'un Consell Comarcal (Alt Urgell), entrades programades de WordPress (la Torre de
   Cabdella). Són els més fràgils: avisa al log si no troben cap acte.
+
+## Trampes comunes
+
+- Un enllaç compartit per diverses dates fa que els repetits es confonguin (es reconeixen per
+  l'enllaç): afegeix-hi la data (`#2026-12-30`).
+- Hi ha ajuntaments que posen data, hora i lloc dins del títol (Vandellòs), i l'iCal els dona un
+  final equivocat.
+- Algun web petit té el certificat caducat o la cadena incompleta (Capafonts, Riudoms, Colldejou):
+  el navegador ho dissimula i Node el rebutja. Es queda a la llista i falla sol; la verificació TLS
+  no es desactiva.
 
 ## Municipi: de la dada més fiable a la menys
 
