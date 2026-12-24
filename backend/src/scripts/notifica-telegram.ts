@@ -19,9 +19,11 @@ export interface PendentClassificar {
 const MAX_AMB_BOTONS = 20
 
 export async function avisaPendents(origen: string, pendents: PendentClassificar[]): Promise<void> {
-  if (pendents.length === 0) return
-  const linies = pendents.map((p) => `• ${p.titol}\n${p.url}`)
-  console.log(`  · ${pendents.length} esdeveniments nous sense subtema:\n${linies.join('\n')}`)
+  // Un avís per acte: el bot classifica de cop totes les dates amb el mateix títol.
+  const actes = [...new Map(pendents.map((p) => [p.titol, p])).values()]
+  if (actes.length === 0) return
+  const linies = actes.map((p) => `• ${p.titol}\n${p.url}`)
+  console.log(`  · ${actes.length} esdeveniments nous sense subtema:\n${linies.join('\n')}`)
 
   const config = configTelegram()
   if (!config) {
@@ -30,15 +32,15 @@ export async function avisaPendents(origen: string, pendents: PendentClassificar
   }
 
   const api = apiTelegram(config.token)
-  const capcalera = `${origen}: ${pendents.length} esdeveniments sense classificar`
+  const capcalera = `${origen}: ${actes.length} esdeveniments sense classificar`
   try {
     if (process.env.NODE_ENV === 'production') {
-      for (const p of pendents.slice(0, MAX_AMB_BOTONS)) {
+      for (const p of actes.slice(0, MAX_AMB_BOTONS)) {
         await api('sendMessage', { chat_id: config.chatId, ...missatgePendent(p, origen) })
         // Telegram limita a un missatge per segon i xat.
         await new Promise((resol) => setTimeout(resol, 1100))
       }
-      const resta = pendents.length - MAX_AMB_BOTONS
+      const resta = actes.length - MAX_AMB_BOTONS
       if (resta > 0) {
         await api('sendMessage', {
           chat_id: config.chatId,

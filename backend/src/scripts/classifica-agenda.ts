@@ -127,10 +127,15 @@ const IMPLICACIONS: Record<string, string[]> = {
 // ('missa'/'missatge', 'patro'/'patronat'): aquestes, senceres (o en plural).
 const SENCERES = new Set(['missa', 'misa', 'cine', 'patro', 'patrona', 'circ'])
 
+// «la formació» sol ser un grup musical («Concert de la formació…»), no un curs.
+const SENSE_DAVANT: Record<string, string> = { formacio: 'la ' }
+
 function conteParaula(text: string, paraula: string): boolean {
   const escapada = paraula.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const davant = SENSE_DAVANT[paraula]
+  const abans = davant ? `(?<!\\b${davant})` : ''
   const final = SENCERES.has(paraula) ? 's?\\b' : ''
-  return new RegExp(`\\b${escapada}${final}`).test(text)
+  return new RegExp(`\\b${abans}${escapada}${final}`).test(text)
 }
 
 interface ClientMinim {

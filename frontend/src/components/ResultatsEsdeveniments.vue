@@ -28,10 +28,17 @@ const {
 )
 
 const formatData = new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' })
+// Les hores són opcionals. En un esdeveniment de diversos dies cada hora va al
+// costat de la seva data, perquè "10:00 – 13:00" no sembli l'horari diari.
 function liniaData(e: Esdeveniment): string {
   const inici = formatData.format(new Date(e.dataInici))
-  if (e.dataInici === e.dataFi) return inici
-  return `${inici} – ${formatData.format(new Date(e.dataFi))}`
+  if (e.dataInici === e.dataFi) {
+    const hores = [e.horaInici, e.horaFi].filter(Boolean).join(' – ')
+    return hores ? `${inici} · ${hores}` : inici
+  }
+  const fi = formatData.format(new Date(e.dataFi))
+  const ambHora = (data: string, hora: string | null) => (hora ? `${data} · ${hora}` : data)
+  return `${ambHora(inici, e.horaInici)} – ${ambHora(fi, e.horaFi)}`
 }
 
 // Agrupem per data d'inici (ja ve ordenat del backend): dins d'un mateix dia,

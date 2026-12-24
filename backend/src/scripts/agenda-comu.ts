@@ -1,0 +1,371 @@
+// Peces comunes dels importadors d'agenda per comarca (Pallars Sobirà i Pallars
+// Jussà): feeds iCal dels ajuntaments, deduplicació i desat.
+
+import type { PoolClient } from 'pg'
+import { classificaAgenda, desaSubtemes } from './classifica-agenda'
+import { horaDe, netejaHores, type Hores } from './hores'
+import type { PendentClassificar } from './notifica-telegram'
+import { fetchAmbReintents } from './xarxa'
+
+export interface EsdevenimentCru extends Hores {
+  titol: string
+  dataInici: string
+  dataFi: string
+  municipiCodi: string | null
+  lloc: string | null
+  font: string
+  fontId: string
+  fontNom: string
+  fontUrl: string
+}
+
+export interface MunicipiPlone {
+  codi: string
+  nom: string
+  base: string
+  // Adreça del feed quan no és la de Plone (p. ex. The Events Calendar).
+  ical?: string
+}
+
+// Desescapa les entitats HTML dels títols ('&#8211;', '&#039;'…). No hi ha cap
+// llibreria d'entitats al backend; n'hi ha prou amb les numèriques i un grapat
+// de les nomenades més comunes.
+const ENTITATS_NOMENADES: Record<string, string> = {
+  amp: '&',
+  quot: '"',
+  apos: "'",
+  lt: '<',
+  gt: '>',
+  nbsp: ' ',
+}
+export function decodeEntitats(s: string): string {
+  return s.replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (sencer, codi: string) => {
+    if (codi[0] === '#') {
+      const punt =
+        codi[1]?.toLowerCase() === 'x' ? parseInt(codi.slice(2), 16) : parseInt(codi.slice(1), 10)
+      return Number.isFinite(punt) ? String.fromCodePoint(punt) : sencer
+    }
+    return ENTITATS_NOMENADES[codi.toLowerCase()] ?? sencer
+  })
+}
+
+export function netejaTitol(titol: string): string {
+  return decodeEntitats(titol).replace(/\s+/g, ' ').trim()
+}
+
+// --------------------------------------------------------------------------
+// Mecanisme 1: Plone — feed iCal (RFC 5545 mínim: només els camps que fem
+// servir, sense RRULE ni VTIMEZONE).
+
+function desfaFolding(text: string): string[] {
+  const linies = text.split(/\r\n|\n|\r/)
+  const desfetes: string[] = []
+  for (const linia of linies) {
+    if ((linia.startsWith(' ') || linia.startsWith('\t')) && desfetes.length > 0) {
+      desfetes[desfetes.length - 1] += linia.slice(1)
+    } else {
+      desfetes.push(linia)
+    }
+  }
+  return desfetes
+}
+
+// iCal escapa amb una barra les comes, els punts i coma i els salts de línia.
+function textICS(valor: string): string {
+  return valor.replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1')
+}
+
+function parseICS(text: string): Record<string, string>[] {
+  const events: Record<string, string>[] = []
+  let actual: Record<string, string> | null = null
+  for (const linia of desfaFolding(text)) {
+    if (linia === 'BEGIN:VEVENT') {
+      actual = {}
+      continue
+    }
+    if (linia === 'END:VEVENT') {
+      if (actual) events.push(actual)
+      actual = null
+      continue
+    }
+    if (!actual) continue
+    const idx = linia.indexOf(':')
+    if (idx === -1) continue
+    const clau = linia.slice(0, idx).split(';')[0]
+    if (!clau) continue
+    actual[clau] = linia.slice(idx + 1)
+  }
+  return events
+}
+
+// Els valors de data d'iCal són 'YYYYMMDD' o 'YYYYMMDDTHHMMSS' (amb o sense
+// paràmetres de zona horària ja retallats per parseICS).
+function dataICSaISO(valor: string): string | null {
+  const m = /^(\d{4})(\d{2})(\d{2})/.exec(valor)
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : null
+}
+
+// Plone (o el WAF al davant) rebutja amb 403 les peticions sense un
+// User-Agent de navegador.
+const UA_NAVEGADOR =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36'
+
+export async function baixaPlone(m: MunicipiPlone, font: string): Promise<EsdevenimentCru[]> {
+  const url = m.ical ?? `${m.base}/actualitat/agenda/@@event_listing_ical?mode=future`
+  const res = await fetchAmbReintents(url, 3, { headers: { 'User-Agent': UA_NAVEGADOR } })
+  if (!res.ok) throw new Error(`Error ${res.status} baixant l'agenda de ${m.nom}`)
+  const text = await res.text()
+  // Un calendari privat respon 200 amb la pàgina d'inici de sessió: sense això
+  // passaria per un calendari buit.
+  if (!text.includes('BEGIN:VCALENDAR')) {
+    throw new Error(`L'agenda de ${m.nom} no torna un calendari (potser demana iniciar sessió)`)
+  }
+  const resultats: EsdevenimentCru[] = []
+  for (const vevent of parseICS(text)) {
+    if (!vevent.UID || !vevent.SUMMARY || !vevent.DTSTART) continue
+    const dataInici = dataICSaISO(vevent.DTSTART)
+    let dataFi = dataICSaISO(vevent.DTEND ?? vevent.DTSTART) ?? dataInici
+    // En un acte de dia sencer, el DTEND d'iCal és l'endemà de l'últim dia.
+    if (dataFi && dataInici && /^\d{8}$/.test(vevent.DTEND ?? '') && dataFi > dataInici) {
+      dataFi = new Date(Date.parse(dataFi) - 86_400_000).toISOString().slice(0, 10)
+    }
+    if (!dataInici || !dataFi) continue
+    resultats.push({
+      titol: netejaTitol(textICS(vevent.SUMMARY)),
+      dataInici,
+      dataFi: dataFi < dataInici ? dataInici : dataFi,
+      ...netejaHores(horaDe(vevent.DTSTART), horaDe(vevent.DTEND), dataFi <= dataInici),
+      municipiCodi: m.codi,
+      // LOCATION és opcional (hi ha Plone que no en porten cap).
+      lloc: vevent.LOCATION ? netejaTitol(textICS(vevent.LOCATION)) : null,
+      font,
+      fontId: `plone-${vevent.UID}`,
+      fontNom: `Ajuntament de ${m.nom}`,
+      fontUrl: vevent.URL ?? m.base,
+    })
+  }
+  return resultats
+}
+
+export function normalitza(s: string): string {
+  return s
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/['’]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+export function espera(ms: number): Promise<void> {
+  return new Promise((resol) => setTimeout(resol, ms))
+}
+
+// --------------------------------------------------------------------------
+// Actes repetits entre fonts d'una comarca. Són el mateix quan coincideixen
+// municipi + data_inici I, a més, comparteixen una paraula significativa del
+// títol (≥ 5 lletres, descartant números) o el lloc (vegeu llocConcret) a una
+// hora propera (vegeu horesProperes). No fem servir només el lloc perquè la font comarcal sovint només dona el poble
+// ("Sort") mentre que l'ajuntament dona l'edifici concret ("Casal Cívic i
+// Comunitari") — són de gra massa distint per exigir-ho.
+//
+// Criteri (24-des-2026): es contrasten les dades de les dues fonts i mana la
+// que dona la informació més completa (hora i lloc), sigui quin sigui el seu
+// nivell; l'altra queda com a citació. No es barregen camps d'una i l'altra.
+
+function paraulesSignificatives(s: string): Set<string> {
+  return new Set(
+    normalitza(s)
+      .split(/[^a-zàèéíòóúïüç]+/i)
+      .filter((paraula) => paraula.length >= 5)
+  )
+}
+
+function titolsSemblants(a: string, b: string): boolean {
+  const paraulesA = paraulesSignificatives(a)
+  for (const paraula of paraulesSignificatives(b)) {
+    if (paraulesA.has(paraula)) return true
+  }
+  return false
+}
+
+function llocsSemblants(a: string | null, b: string | null): boolean {
+  if (!a || !b) return false
+  const na = normalitza(a)
+  const nb = normalitza(b)
+  return na === nb || na.includes(nb) || nb.includes(na)
+}
+
+// Quan només coincideix el lloc, les hores d'inici han de ser properes: al mateix
+// equipament hi pot haver dos actes diferents el mateix dia.
+function horesProperes(a: string | null, b: string | null): boolean {
+  const minuts = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3))
+  return !a || !b || Math.abs(minuts(a) - minuts(b)) <= 60
+}
+
+interface ActeDesat extends Hores {
+  id: number
+  titol: string
+  dataFi: string
+  lloc: string | null
+  fontNom: string
+  fontUrl: string
+  municipi: string
+}
+
+// Un «lloc» que només repeteix el nom del municipi ("Sort") no diu on és l'acte:
+// no compta ni per a la completesa ni per aparellar.
+function llocConcret(lloc: string | null, municipi: string): string | null {
+  const senseArticle = (s: string) => normalitza(s.replace(/^(?:(?:el|la|els|les)\s+|l['’])/i, ''))
+  return lloc && senseArticle(lloc) !== senseArticle(municipi) ? lloc : null
+}
+
+// Quantes de les dades d'hora i lloc porta l'acte.
+function completesa(a: Hores & { lloc: string | null }, municipi: string): number {
+  return [a.horaInici, a.horaFi, llocConcret(a.lloc, municipi)].filter(Boolean).length
+}
+
+async function trobaDuplicat(
+  client: PoolClient,
+  ev: EsdevenimentCru,
+  altresFonts: string[]
+): Promise<ActeDesat | null> {
+  if (!ev.municipiCodi) return null
+  const { rows } = await client.query<ActeDesat>(
+    `SELECT e.id, e.titol, e.lloc_nom AS lloc, e.font_nom AS "fontNom",
+            e.font_url AS "fontUrl", m.nom AS municipi,
+            to_char(e.data_fi, 'YYYY-MM-DD') AS "dataFi",
+            to_char(e.hora_inici, 'HH24:MI') AS "horaInici",
+            to_char(e.hora_fi, 'HH24:MI') AS "horaFi"
+     FROM esdeveniments e
+     JOIN municipis m ON m.codi = e.municipi_codi
+     WHERE e.font = ANY($1::text[]) AND e.municipi_codi = $2 AND e.data_inici = $3
+     ORDER BY e.id`,
+    [altresFonts, ev.municipiCodi, ev.dataInici]
+  )
+  return (
+    rows.find(
+      (c) =>
+        titolsSemblants(c.titol, ev.titol) ||
+        (horesProperes(c.horaInici, ev.horaInici) &&
+          llocsSemblants(llocConcret(c.lloc, c.municipi), llocConcret(ev.lloc, c.municipi)))
+    ) ?? null
+  )
+}
+
+// El contrast: queda al registre quin acte s'ha ajuntat amb quin i les dades
+// que totes dues fonts donen però no coincideixen.
+function registraContrast(ev: EsdevenimentCru, altre: ActeDesat): void {
+  console.log(`  ⇄ «${ev.titol}» (${ev.fontNom}) = «${altre.titol}» (${altre.fontNom})`)
+  const camps = [
+    ['hora d’inici', ev.horaInici, altre.horaInici],
+    ['hora de fi', ev.horaFi, altre.horaFi],
+    ['data de fi', ev.dataFi, altre.dataFi],
+  ] as const
+  for (const [camp, nou, desat] of camps) {
+    if (nou && desat && nou !== desat) console.log(`    ⚠ ${camp} no coincideix: ${nou} / ${desat}`)
+  }
+}
+
+async function desaCitacio(
+  client: PoolClient,
+  esdevenimentId: number,
+  nom: string,
+  url: string
+): Promise<void> {
+  await client.query(
+    `INSERT INTO esdeveniments_fonts (esdeveniment_id, nom, url)
+     VALUES ($1, $2, $3)
+     ON CONFLICT (esdeveniment_id, url) DO NOTHING`,
+    [esdevenimentId, nom, url]
+  )
+}
+
+// Desa un acte contrastant-lo amb l'altra font de la comarca. Retorna 'repetit'
+// si ja hi era per l'altra font (mani qui mani).
+export function desaContrastat(
+  client: PoolClient,
+  ev: EsdevenimentCru,
+  altraFont: string,
+  pendents: PendentClassificar[]
+): Promise<'desat' | 'repetit'> {
+  return desaContrastatEntre(client, ev, [altraFont], pendents)
+}
+
+// El mateix quan la comarca té més d'una altra font.
+export async function desaContrastatEntre(
+  client: PoolClient,
+  ev: EsdevenimentCru,
+  altresFonts: string[],
+  pendents: PendentClassificar[]
+): Promise<'desat' | 'repetit'> {
+  // Si ja té fila pròpia només s'actualitza.
+  const propi = await client.query('SELECT 1 FROM esdeveniments WHERE font = $1 AND font_id = $2', [
+    ev.font,
+    ev.fontId,
+  ])
+  const altre = propi.rowCount ? null : await trobaDuplicat(client, ev, altresFonts)
+  if (!altre) {
+    await desaEsdeveniment(client, ev, pendents)
+    return 'desat'
+  }
+  registraContrast(ev, altre)
+  if (completesa(ev, altre.municipi) <= completesa(altre, altre.municipi)) {
+    await desaCitacio(client, altre.id, ev.fontNom, ev.fontUrl)
+    return 'repetit'
+  }
+  // Aquesta font és més completa: passa a ser la de la fila (que conserva l'id
+  // i la classificació) i la que hi havia queda com a citació.
+  await client.query('UPDATE esdeveniments SET font = $2, font_id = $3 WHERE id = $1', [
+    altre.id,
+    ev.font,
+    ev.fontId,
+  ])
+  await desaEsdeveniment(client, ev, pendents)
+  await client.query('DELETE FROM esdeveniments_fonts WHERE esdeveniment_id = $1 AND url = $2', [
+    altre.id,
+    ev.fontUrl,
+  ])
+  await desaCitacio(client, altre.id, altre.fontNom, altre.fontUrl)
+  return 'repetit'
+}
+
+// Classifica sempre per Què? (norma, 22-dic-2026): cap esdeveniment es desa
+// sense passar per `classificaAgenda` — si no detecta cap subtema, es desa
+// igualment sense cap (millor cap etiqueta que una de forçada).
+async function desaEsdeveniment(
+  client: PoolClient,
+  ev: EsdevenimentCru,
+  pendents: PendentClassificar[]
+): Promise<void> {
+  const { rows } = await client.query<{ id: number; nou: boolean }>(
+    `INSERT INTO esdeveniments
+       (titol, data_inici, data_fi, municipi_codi, lloc_nom, font, font_id, font_nom, font_url,
+        hora_inici, hora_fi)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+     ON CONFLICT (font, font_id) DO UPDATE SET
+       titol = EXCLUDED.titol, data_inici = EXCLUDED.data_inici, data_fi = EXCLUDED.data_fi,
+       municipi_codi = EXCLUDED.municipi_codi, lloc_nom = EXCLUDED.lloc_nom,
+       font_nom = EXCLUDED.font_nom, font_url = EXCLUDED.font_url,
+       hora_inici = EXCLUDED.hora_inici, hora_fi = EXCLUDED.hora_fi, actualitzat_at = now()
+     RETURNING id, (xmax = 0) AS nou`,
+    [
+      ev.titol,
+      ev.dataInici,
+      ev.dataFi,
+      ev.municipiCodi,
+      ev.lloc,
+      ev.font,
+      ev.fontId,
+      ev.fontNom,
+      ev.fontUrl,
+      ev.horaInici,
+      ev.horaFi,
+    ]
+  )
+  const id = rows[0]?.id
+  const codis = classificaAgenda(ev.titol)
+  if (id) await desaSubtemes(client, id, codis)
+  if (id && rows[0]?.nou && codis.length === 0)
+    pendents.push({ id, titol: ev.titol, url: ev.fontUrl })
+}

@@ -8,6 +8,9 @@ export interface Esdeveniment {
   titol: string
   dataInici: string
   dataFi: string
+  // 'HH:MM', opcionals: només informatives, mai es filtra per hora.
+  horaInici: string | null
+  horaFi: string | null
   municipiCodi: string | null
   municipiNom: string | null
   comarcaCodi: string | null

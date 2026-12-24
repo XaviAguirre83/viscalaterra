@@ -2,6 +2,9 @@
 // Long polling: el backend pregunta a Telegram, no cal obrir res cap enfora.
 // Només UN procés per bot pot preguntar: s'arrenca només en producció. Només
 // obeeix el xat TELEGRAM_CHAT_ID.
+//
+// Un acte amb diverses dates són diverses files amb la mateixa font i el mateix
+// títol: aquí compten com un de sol i es classifiquen d'un sol cop.
 
 import { pool } from '../db'
 import { missatgePendent, nomDe, teclatSubtemes, teclatTemes, temaDe } from './botons-agenda'
@@ -20,6 +23,11 @@ export interface Update {
 
 const PENDENTS_PER_TANDA = 5
 
+// Totes les dates de l'acte de la fila $1, ella inclosa.
+const DATES_DE_LACTE = `SELECT o.id FROM esdeveniments e
+  JOIN esdeveniments o ON o.font = e.font AND o.titol = e.titol
+  WHERE e.id = $1`
+
 async function subtemesDe(id: number): Promise<string[]> {
   const { rows } = await pool.query<{ subtema_codi: string }>(
     'SELECT subtema_codi FROM esdeveniments_subtemes WHERE esdeveniment_id = $1 ORDER BY 1',
@@ -36,11 +44,17 @@ async function enviaPendents(api: ApiTelegram, chatId: string, saltats: Set<numb
     url: string | null
     origen: string | null
   }>(
-    `SELECT e.id, e.titol, e.font_url AS url, e.font_nom AS origen
-     FROM esdeveniments e
-     WHERE e.data_fi >= CURRENT_DATE
-       AND NOT EXISTS (SELECT 1 FROM esdeveniments_subtemes s WHERE s.esdeveniment_id = e.id)
-     ORDER BY e.data_inici, e.id`
+    // Un per acte: la primera data vigent que encara no té classificació.
+    `SELECT id, titol, url, origen
+     FROM (
+       SELECT DISTINCT ON (e.font, e.titol)
+              e.id, e.titol, e.font_url AS url, e.font_nom AS origen, e.data_inici
+       FROM esdeveniments e
+       WHERE e.data_fi >= CURRENT_DATE
+         AND NOT EXISTS (SELECT 1 FROM esdeveniments_subtemes s WHERE s.esdeveniment_id = e.id)
+       ORDER BY e.font, e.titol, e.data_inici, e.id
+     ) actes
+     ORDER BY data_inici, id`
   )
   let tanda = rows.filter((r) => !saltats.has(r.id))
   if (tanda.length === 0) {
@@ -91,8 +105,9 @@ export async function tractaUpdate(
     await pool.query(
       accio === 'a'
         ? `INSERT INTO esdeveniments_subtemes (esdeveniment_id, subtema_codi)
-           VALUES ($1, $2) ON CONFLICT DO NOTHING`
-        : 'DELETE FROM esdeveniments_subtemes WHERE esdeveniment_id = $1 AND subtema_codi = $2',
+           SELECT d.id, $2::text FROM (${DATES_DE_LACTE}) d ON CONFLICT DO NOTHING`
+        : `DELETE FROM esdeveniments_subtemes
+           WHERE subtema_codi = $2 AND esdeveniment_id IN (${DATES_DE_LACTE})`,
       [id, codi]
     )
   }
