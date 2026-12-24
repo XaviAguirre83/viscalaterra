@@ -9,6 +9,7 @@ Configuració de Claude Code per a aquest projecte.
 | `settings.json`       | Sí    | Política compartida: permisos de només lectura, preguntes i prohibicions     |
 | `settings.local.json` | No    | Permisos personals: ordres que Claude pot executar sense demanar confirmació |
 | `hooks/`              | Sí    | Scripts que Claude Code executa sol en moments concrets (vegeu més avall)    |
+| `skills/`             | Part  | Procediments que Claude segueix quan toca (vegeu més avall)                  |
 | `README.md`           | Sí    | Aquest fitxer                                                                |
 
 `settings.local.json` l'ignora el `.gitignore` global de l'usuari (`~/.config/git/ignore`), així que cada màquina té el seu. S'omple sol quan es tria "Sí, i no tornis a preguntar" en un avís de permís.
@@ -40,6 +41,11 @@ JSON no admet comentaris, per això es documenten les regles aquí.
 | `python3 -m json.tool`          | Formatar JSON per llegir-lo millor                    |
 | `curl … overpass-api.de …`      | Consultes a OpenStreetMap per a les ingestes de dades |
 | `WebFetch(domain:datos.gob.es)` | Llegir el portal de dades obertes de l'Estat          |
+
+## Skills
+
+- `skills/agenda-comarca/` (a git): cobrir l'Agenda d'una comarca, dels pobles de cada municipi fins als actes a staging. S'invoca amb `/agenda-comarca <comarca>`.
+- La resta (enllaços a `.agents/`) són skills instal·lades de fora i no van a git.
 
 ## Hooks de `settings.json`
 

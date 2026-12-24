@@ -6,7 +6,8 @@
 // 'eventon_init_load'), amb els mateixos paràmetres que fa servir el calendari
 // de la pàgina — per això primer en descarreguem l'HTML, en traiem l'id del
 // calendari i la seva configuració (atribut data-sc), i després fem la mateixa
-// crida que faria el navegador. És un mecanisme intern, no un contracte
+// crida que faria el navegador, però amb el final del rang allargat: la pàgina
+// només demana el mes en curs. És un mecanisme intern, no un contracte
 // estable: si el plugin canvia de versió, caldrà revisar els patrons d'aquí.
 //
 // Font 100% oficial (Torisme Val d'Aran / Conselh Generau d'Aran): no demana
@@ -183,13 +184,21 @@ async function baixaConfigCalendari(): Promise<{ calId: string; global: string; 
   return { calId, global, sc }
 }
 
+// Fins on es demanen actes, comptant des d'avui.
+const DIES_ENDAVANT = 400
+
 async function baixaEsdeveniments(): Promise<EventOnItem[]> {
   const { calId, global, sc } = await baixaConfigCalendari()
-  const cos = new URLSearchParams({
-    action: 'eventon_init_load',
-    global,
-    [`cals[${calId}][sc]`]: sc,
-  })
+  // L'inici del rang es deixa com el dona la pàgina (dia 1 del mes en curs).
+  const opcions: Record<string, unknown> = {
+    ...(JSON.parse(decodeEntitats(sc)) as Record<string, unknown>),
+    focus_end_date_range: Math.floor(Date.now() / 1000) + DIES_ENDAVANT * 86_400,
+  }
+  const cos = new URLSearchParams({ action: 'eventon_init_load', global: decodeEntitats(global) })
+  // Camp per camp: com a text sencer el plugin ignora el rang.
+  for (const [clau, valor] of Object.entries(opcions)) {
+    cos.append(`cals[${calId}][sc][${clau}]`, String(valor))
+  }
   const res = await fetchAmbReintents(AJAX_URL, 3, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -209,7 +218,10 @@ function dataISO(unixSegons: string | number): string {
 async function main() {
   console.log("Baixant l'agenda de Torisme Val d'Aran…")
   const items = await baixaEsdeveniments()
-  console.log(`  ✓ ${items.length} esdeveniments rebuts`)
+  // La data més llunyana queda al registre: si s'atura a final de mes, el rang
+  // ha deixat de funcionar.
+  const fins = items.map((i) => dataISO(i.event_start_unix)).sort()
+  console.log(`  ✓ ${items.length} esdeveniments rebuts (fins al ${fins.at(-1) ?? '—'})`)
 
   const pendents: PendentClassificar[] = []
   const client = await pool.connect()
