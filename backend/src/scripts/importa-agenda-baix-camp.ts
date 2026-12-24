@@ -167,6 +167,10 @@ const DIPUTACIO_NOVA = [
   { codi: '431690', nom: 'Vilaplana', base: 'https://www.vilaplana.cat', cami: '/ca/agenda' },
 ]
 
+// Negocis privats que anuncien les seves festes en un calendari de turisme: a
+// l'Agenda només hi van els actes públics (ajuntament, entitats, mercats).
+const NEGOCIS_PRIVATS = /\bbeach point\b/i
+
 // Dates publicades malament, comprovades a la web de l'acte. Sense dies, no s'agafa.
 const CORRECCIONS: Record<string, { dies: string[]; horaInici?: string; horaFi?: string }> = {
   // «Recollida de cartes»: el CSV diu del 30/12 al 05/01, i la fitxa, 30/12 i 2-4/01.
@@ -464,7 +468,7 @@ async function baixaAlforja(): Promise<EsdevenimentCru[]> {
 // L'hora i el lloc són a la targeta; el nom i les dates, al JSON-LD (mateix ordre).
 
 const CAMBRILS_TURISME = 'https://cambrils-turisme.com'
-// Els mercats i karaokes setmanals omplirien l'any sencer.
+// Els mercats setmanals omplirien l'any sencer.
 const REPETIT = 5
 const DIES_REPETITS = 90
 
@@ -774,7 +778,7 @@ async function main() {
     const nets = rebuts
       .flatMap(corregeix)
       .map((a) => ({ ...a, lloc: a.lloc ? decodeEntitats(a.lloc) : null }))
-      .filter((a) => a.dataFi >= avui && esActe(a))
+      .filter((a) => a.dataFi >= avui && esActe(a) && !NEGOCIS_PRIVATS.test(a.lloc ?? ''))
       // Una mateixa font de vegades anuncia dues vegades el mateix acte.
       .filter((a) => {
         const clau = [normalitza(a.titol), a.municipiCodi, a.dataInici, a.horaInici].join('|')
