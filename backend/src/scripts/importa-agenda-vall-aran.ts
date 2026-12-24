@@ -13,7 +13,13 @@
 // certifiCAT ni revisió manual. Detall de la investigació: document «Agenda —
 // fonts i troballes».
 //
-// Idempotent per event_id d'EventON (UNIQUE (font, font_id) a `esdeveniments`).
+// Un acte que es repeteix porta el mateix event_id d'EventON a totes les dates,
+// numerades amb `ri`: es desa una fila per data, amb font_id «event_id» per a la
+// primera i «event_id-ri» per a les altres. Les dates sense classificar hereten
+// la classificació d'una altra data de l'acte, i l'avís de Telegram és un per
+// acte, no un per data.
+//
+// Idempotent per font_id (UNIQUE (font, font_id) a `esdeveniments`).
 // No esborra res: els esdeveniments passats es queden (la consulta de l'Agenda
 // els filtrarà per data, no aquest importador).
 //
@@ -30,7 +36,8 @@ const AGENDA_URL = 'https://www.visitvaldaran.com/agenda-2-2-2/'
 const AJAX_URL = 'https://www.visitvaldaran.com/wp-admin/admin-ajax.php'
 
 // Dates que la font publica malament, comprovades a mà amb el cartell. Van
-// aquí perquè cada importació torna a escriure la data de la font.
+// aquí perquè cada importació torna a escriure la data de la font. La clau és
+// el font_id.
 const CORRECCIONS: Record<string, { data: string; hora: string }> = {
   // Hèsta de cap d'an (Les): la font diu 20-des 09:54; és la nit de cap d'any.
   '80581': { data: '2027-01-01', hora: '01:00' },
@@ -39,6 +46,7 @@ const CORRECCIONS: Record<string, { data: string; hora: string }> = {
 interface EventOnItem {
   ID: number
   event_id: number
+  ri?: number | string
   event_title: string
   event_start_unix: string | number
   event_end_unix: string | number
@@ -70,13 +78,10 @@ function sensAccents(s: string): string {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()
 }
 
-// Mapa nucli de població → municipi, verificat contra la Viquipèdia (18-des-2026):
-// Naut Aran = Salardú (capital) + Arties, Gessa, Tredòs, Garòs, Unha, Bagergue
-// (5 EMD fusionades el 1970) + la zona de Baqueira-Beret; Es Bòrdes = Es Bòrdes
-// + Benòs, Begòs, Arró; Vielha e Mijaran = Vielha (capital) + Betren, Gausac,
-// Vilac, Aubèrt, Arròs, Escunhau, Betlan, Casarilh, Casau, Montcorbau (+ Mont i
-// Vila, massa genèrics per detectar-los sense ambigüitat — vegeu més avall).
-// Els altres 6 municipis no tenen nuclis secundaris coneguts: el seu propi nom.
+// Mapa nucli de població → municipi, segons el nomenclàtor d'entitats de
+// població (Dades Obertes, tssr-jqsj), més Baqueira i Montgarri (Naut Aran).
+// Era Bordeta (Arres i Vilamòs) i Pontaut (Bausen i Canejan) són de dos
+// municipis i no hi són. Arres de Jos i Arres de Sus ja els troba «Arres».
 const MUNICIPIS_CODI = {
   vielhaEMijaran: '252430',
   nautAran: '250254',
@@ -115,25 +120,35 @@ const MUNICIPIS_SEGURS: [string, string][] = [
   ['UNHA', MUNICIPIS_CODI.nautAran],
   ['BAGERGUE', MUNICIPIS_CODI.nautAran],
   ['BAQUEIRA', MUNICIPIS_CODI.nautAran],
+  ['MONTGARRI', MUNICIPIS_CODI.nautAran],
   ['ES BORDES', MUNICIPIS_CODI.esBordes],
   ['BENOS', MUNICIPIS_CODI.esBordes],
   ['BEGOS', MUNICIPIS_CODI.esBordes],
   ['ARRO', MUNICIPIS_CODI.esBordes],
   ['BAUSEN', MUNICIPIS_CODI.bausen],
+  ['PONT DE REI', MUNICIPIS_CODI.bausen],
   ['ARRES', MUNICIPIS_CODI.arres],
   ['BOSSOST', MUNICIPIS_CODI.bossost],
   ['CANEJAN', MUNICIPIS_CODI.canejan],
+  ['TORAN', MUNICIPIS_CODI.canejan], // Sant Joan de Toran i la vall de Toran
+  ['BORDIUS', MUNICIPIS_CODI.canejan],
+  ['CAMPESPIN', MUNICIPIS_CODI.canejan],
+  ['CASSENHAU', MUNICIPIS_CODI.canejan],
+  ['PORCINGLES', MUNICIPIS_CODI.canejan],
+  ['ERA MOLA', MUNICIPIS_CODI.canejan],
   ['VILAMOS', MUNICIPIS_CODI.vilamos],
 ]
 
-// Paraules massa genèriques en català («les» article, «mont»/«vila» noms
-// comuns) per buscar-les lliurement: només compten quan són la DARRERA
-// PARAULA del títol, que és el patró real d'aquesta font — amb guionet
-// ("... – LES") o sense ("NADAU EN LES", "... DERA PURISSIMA EN LES").
+// Paraules massa genèriques («les» article; «mont», «vila» i «pradet» noms
+// comuns; «Moron» també cognom) per buscar-les lliurement: només compten quan
+// són la DARRERA PARAULA del títol, que és el patró real d'aquesta font — amb
+// guionet ("... – LES") o sense ("NADAU EN LES", "... DERA PURISSIMA EN LES").
 const MUNICIPIS_NOMES_DARRER: [string, string][] = [
   ['LES', MUNICIPIS_CODI.les],
   ['MONT', MUNICIPIS_CODI.vielhaEMijaran],
   ['VILA', MUNICIPIS_CODI.vielhaEMijaran],
+  ['MORON', MUNICIPIS_CODI.canejan],
+  ['PRADET', MUNICIPIS_CODI.canejan],
 ]
 
 // null = no s'ha pogut identificar el municipi amb prou confiança (millor no
@@ -202,11 +217,19 @@ async function main() {
     await client.query('BEGIN')
     let desats = 0
     let senseMunicipi = 0
+    const { rows: previs } = await client.query<{ event_id: string }>(
+      `SELECT DISTINCT split_part(font_id, '-', 1) AS event_id FROM esdeveniments WHERE font = $1`,
+      [FONT]
+    )
+    const coneguts = new Set(previs.map((r) => r.event_id))
     for (const item of items) {
       const titol = decodeEntitats(item.event_title).replace(/\s+/g, ' ').trim()
       const municipiCodi = detectaMunicipi(titol)
       if (!municipiCodi) senseMunicipi++
-      const fontId = String(item.event_id ?? item.ID)
+      const eventId = String(item.event_id ?? item.ID)
+      const ri = Number(item.ri ?? 0)
+      const fontId = ri > 0 ? `${eventId}-${ri}` : eventId
+      const url = `https://www.visitvaldaran.com/?p=${eventId}`
 
       const correccio = CORRECCIONS[fontId]
       const { rows } = await client.query<{ id: number; nou: boolean }>(
@@ -226,16 +249,30 @@ async function main() {
           FONT,
           fontId,
           FONT_NOM,
-          `https://www.visitvaldaran.com/?p=${fontId}`,
+          url,
           correccio?.hora ?? null,
         ]
       )
       // Classifica sempre per Què? (norma, 22-dic-2026): vegeu classifica-agenda.ts.
       const id = rows[0]?.id
       const codis = classificaAgenda(titol)
-      if (id) await desaSubtemes(client, id, codis)
-      if (id && rows[0]?.nou && codis.length === 0)
-        pendents.push({ id, titol, url: `https://www.visitvaldaran.com/?p=${fontId}` })
+      if (id) {
+        await desaSubtemes(client, id, codis)
+        // Si no en té cap, agafa la d'una altra data de l'acte (també la posada a mà).
+        await client.query(
+          `INSERT INTO esdeveniments_subtemes (esdeveniment_id, subtema_codi)
+           SELECT DISTINCT $1::int, s.subtema_codi
+           FROM esdeveniments e
+           JOIN esdeveniments_subtemes s ON s.esdeveniment_id = e.id
+           WHERE e.font = $2 AND split_part(e.font_id, '-', 1) = $3
+             AND NOT EXISTS (SELECT 1 FROM esdeveniments_subtemes WHERE esdeveniment_id = $1::int)
+           ON CONFLICT DO NOTHING`,
+          [id, FONT, eventId]
+        )
+        if (rows[0]?.nou && codis.length === 0 && !coneguts.has(eventId))
+          pendents.push({ id, titol, url })
+      }
+      coneguts.add(eventId)
       desats++
     }
     await client.query('COMMIT')
