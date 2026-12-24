@@ -61,6 +61,8 @@ const CORRECCIONS: Record<string, { registre: string; web: string | null }> = {
     web: 'http://www.pontdarmentera.altanet.org',
   }, // el Pont d'Armentera
   '431397': { registre: 'http://www.stacqueralt.altanet.org', web: 'http://scq.cat' }, // Santa Coloma de Queralt
+  // El domini antic redirigeix a una web de publicitat brossa (24-12-2026).
+  '251155': { registre: 'https://www.isona.cat', web: 'https://www.isonaiconcadella.cat/' }, // Isona i Conca Dellà
   // Sense cap adreça que funcioni (Wikidata hi té la mateixa, o una de morta):
   '170144': { registre: 'http://ca.lavajol.cat', web: null }, // la Vajol
   '171122': { registre: 'http://webspobles2.ddgi.cat/ogassa', web: null }, // Ogassa
