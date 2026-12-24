@@ -38,7 +38,7 @@ const ENTITATS_NOMENADES: Record<string, string> = {
   gt: '>',
   nbsp: ' ',
 }
-function decodeEntitats(s: string): string {
+export function decodeEntitats(s: string): string {
   return s.replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (sencer, codi: string) => {
     if (codi[0] === '#') {
       const punt =
@@ -115,6 +115,11 @@ export async function baixaPlone(m: MunicipiPlone, font: string): Promise<Esdeve
   const res = await fetchAmbReintents(url, 3, { headers: { 'User-Agent': UA_NAVEGADOR } })
   if (!res.ok) throw new Error(`Error ${res.status} baixant l'agenda de ${m.nom}`)
   const text = await res.text()
+  // Un calendari privat respon 200 amb la pàgina d'inici de sessió: sense això
+  // passaria per un calendari buit.
+  if (!text.includes('BEGIN:VCALENDAR')) {
+    throw new Error(`L'agenda de ${m.nom} no torna un calendari (potser demana iniciar sessió)`)
+  }
   const resultats: EsdevenimentCru[] = []
   for (const vevent of parseICS(text)) {
     if (!vevent.UID || !vevent.SUMMARY || !vevent.DTSTART) continue
@@ -157,10 +162,10 @@ export function espera(ms: number): Promise<void> {
 }
 
 // --------------------------------------------------------------------------
-// Actes repetits entre la font comarcal i les municipals. Són el mateix quan
-// coincideixen municipi + data_inici I, a més, comparteixen una paraula
-// significativa del títol (≥ 5 lletres, descartant números) o el lloc (vegeu
-// llocConcret). No fem servir només el lloc perquè la font comarcal sovint només dona el poble
+// Actes repetits entre fonts d'una comarca. Són el mateix quan coincideixen
+// municipi + data_inici I, a més, comparteixen una paraula significativa del
+// títol (≥ 5 lletres, descartant números) o el lloc (vegeu llocConcret) a una
+// hora propera (vegeu horesProperes). No fem servir només el lloc perquè la font comarcal sovint només dona el poble
 // ("Sort") mentre que l'ajuntament dona l'edifici concret ("Casal Cívic i
 // Comunitari") — són de gra massa distint per exigir-ho.
 //
@@ -191,6 +196,13 @@ function llocsSemblants(a: string | null, b: string | null): boolean {
   return na === nb || na.includes(nb) || nb.includes(na)
 }
 
+// Quan només coincideix el lloc, les hores d'inici han de ser properes: al mateix
+// equipament hi pot haver dos actes diferents el mateix dia.
+function horesProperes(a: string | null, b: string | null): boolean {
+  const minuts = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3))
+  return !a || !b || Math.abs(minuts(a) - minuts(b)) <= 60
+}
+
 interface ActeDesat extends Hores {
   id: number
   titol: string
@@ -216,7 +228,7 @@ function completesa(a: Hores & { lloc: string | null }, municipi: string): numbe
 async function trobaDuplicat(
   client: PoolClient,
   ev: EsdevenimentCru,
-  altraFont: string
+  altresFonts: string[]
 ): Promise<ActeDesat | null> {
   if (!ev.municipiCodi) return null
   const { rows } = await client.query<ActeDesat>(
@@ -227,15 +239,16 @@ async function trobaDuplicat(
             to_char(e.hora_fi, 'HH24:MI') AS "horaFi"
      FROM esdeveniments e
      JOIN municipis m ON m.codi = e.municipi_codi
-     WHERE e.font = $1 AND e.municipi_codi = $2 AND e.data_inici = $3
+     WHERE e.font = ANY($1::text[]) AND e.municipi_codi = $2 AND e.data_inici = $3
      ORDER BY e.id`,
-    [altraFont, ev.municipiCodi, ev.dataInici]
+    [altresFonts, ev.municipiCodi, ev.dataInici]
   )
   return (
     rows.find(
       (c) =>
         titolsSemblants(c.titol, ev.titol) ||
-        llocsSemblants(llocConcret(c.lloc, c.municipi), llocConcret(ev.lloc, c.municipi))
+        (horesProperes(c.horaInici, ev.horaInici) &&
+          llocsSemblants(llocConcret(c.lloc, c.municipi), llocConcret(ev.lloc, c.municipi)))
     ) ?? null
   )
 }
@@ -270,10 +283,20 @@ async function desaCitacio(
 
 // Desa un acte contrastant-lo amb l'altra font de la comarca. Retorna 'repetit'
 // si ja hi era per l'altra font (mani qui mani).
-export async function desaContrastat(
+export function desaContrastat(
   client: PoolClient,
   ev: EsdevenimentCru,
   altraFont: string,
+  pendents: PendentClassificar[]
+): Promise<'desat' | 'repetit'> {
+  return desaContrastatEntre(client, ev, [altraFont], pendents)
+}
+
+// El mateix quan la comarca té més d'una altra font.
+export async function desaContrastatEntre(
+  client: PoolClient,
+  ev: EsdevenimentCru,
+  altresFonts: string[],
   pendents: PendentClassificar[]
 ): Promise<'desat' | 'repetit'> {
   // Si ja té fila pròpia només s'actualitza.
@@ -281,7 +304,7 @@ export async function desaContrastat(
     ev.font,
     ev.fontId,
   ])
-  const altre = propi.rowCount ? null : await trobaDuplicat(client, ev, altraFont)
+  const altre = propi.rowCount ? null : await trobaDuplicat(client, ev, altresFonts)
   if (!altre) {
     await desaEsdeveniment(client, ev, pendents)
     return 'desat'
