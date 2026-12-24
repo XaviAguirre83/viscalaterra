@@ -84,6 +84,8 @@ router.post('/cerca', async (req, res, next) => {
   try {
     const { rows } = await pool.query(
       `SELECT e.id, e.titol, e.data_inici, e.data_fi,
+              to_char(e.hora_inici, 'HH24:MI') AS hora_inici,
+              to_char(e.hora_fi, 'HH24:MI') AS hora_fi,
               e.municipi_codi, m.nom AS municipi_nom, m.comarca_codi, p.nom AS provincia_nom,
               e.font_nom, e.font_url,
               COALESCE(
@@ -105,7 +107,7 @@ router.post('/cerca', async (req, res, next) => {
              WHERE es.esdeveniment_id = e.id AND es.subtema_codi = ANY($4::text[])
            )
          )
-       ORDER BY e.data_inici, m.nom NULLS LAST, e.titol`,
+       ORDER BY e.data_inici, m.nom NULLS LAST, e.hora_inici NULLS LAST, e.titol`,
       [municipis, dataInici, dataFi, subtemes]
     )
 
@@ -114,6 +116,8 @@ router.post('/cerca', async (req, res, next) => {
       titol: r.titol as string,
       dataInici: r.data_inici as string,
       dataFi: r.data_fi as string,
+      horaInici: r.hora_inici as string | null,
+      horaFi: r.hora_fi as string | null,
       municipiCodi: (r.municipi_codi as string | null)?.trim() ?? null,
       municipiNom: r.municipi_nom as string | null,
       comarcaCodi: (r.comarca_codi as string | null)?.trim() ?? null,

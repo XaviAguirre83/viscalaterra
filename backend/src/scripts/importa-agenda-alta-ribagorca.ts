@@ -28,6 +28,7 @@
 // Ús:  npm run importa-agenda-alta-ribagorca
 
 import { classificaAgenda, desaSubtemes } from './classifica-agenda'
+import { horaDe, netejaHores } from './hores'
 import { avisaPendents, type PendentClassificar } from './notifica-telegram'
 import { pool } from '../db'
 import { fetchAmbReintents } from './xarxa'
@@ -50,6 +51,8 @@ interface EventPrimeItem {
   title: string
   start: string
   end: string
+  start_time?: string
+  end_time?: string
   event_url: string
 }
 
@@ -226,14 +229,21 @@ async function main() {
       }
       if (!municipiCodi) senseMunicipi++
 
+      const hores = netejaHores(
+        horaDe(item.start_time),
+        horaDe(item.end_time),
+        dataISO(item.start) === dataISO(item.end)
+      )
       const { rows } = await client.query<{ id: number; nou: boolean }>(
         `INSERT INTO esdeveniments
-           (titol, data_inici, data_fi, municipi_codi, font, font_id, font_nom, font_url)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+           (titol, data_inici, data_fi, municipi_codi, font, font_id, font_nom, font_url,
+            hora_inici, hora_fi)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
          ON CONFLICT (font, font_id) DO UPDATE SET
            titol = EXCLUDED.titol, data_inici = EXCLUDED.data_inici, data_fi = EXCLUDED.data_fi,
            municipi_codi = COALESCE(esdeveniments.municipi_codi, EXCLUDED.municipi_codi),
-           font_url = EXCLUDED.font_url, actualitzat_at = now()
+           font_url = EXCLUDED.font_url, hora_inici = EXCLUDED.hora_inici,
+           hora_fi = EXCLUDED.hora_fi, actualitzat_at = now()
          RETURNING id, (xmax = 0) AS nou`,
         [
           titol,
@@ -244,6 +254,8 @@ async function main() {
           fontId,
           FONT_NOM,
           item.event_url,
+          hores.horaInici,
+          hores.horaFi,
         ]
       )
       // Classifica sempre per Què? (norma, 22-dic-2026): vegeu classifica-agenda.ts.
