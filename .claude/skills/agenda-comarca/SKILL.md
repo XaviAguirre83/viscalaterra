@@ -105,8 +105,10 @@ altre importador, mou-la a un fitxer comú en lloc de copiar-la.
   importació setmanal la trepitja.
 - No tot és un acte: tràmits, serveis, «Dia internacional de…» sense lloc i informació permanent
   (això va a Llocs).
-- **Només actes públics** (ajuntament, entitats, mercats): els d'un negoci privat (el karaoke o les
-  nits de ball d'un bar) queden fora, encara que els anunciï turisme. Mira la sala i l'organitzador.
+- **Només actes públics** (ajuntament, entitats, mercats): els d'un negoci o empresa privada (el
+  karaoke d'un bar, els tastos d'un celler, les projeccions d'un cinema, les visites d'un monument
+  que explota una societat) queden fora, encara que els anunciï turisme o l'ajuntament. Mira la sala
+  i l'organitzador.
 
 També: capçalera del fitxer amb els mecanismes i les trampes, script a `backend/package.json` i tasca
 a `programats.ts` (dilluns, el següent forat de 10 minuts).
