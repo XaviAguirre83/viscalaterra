@@ -219,10 +219,13 @@ export function useMotorJoc(opcions: OpcionsMotorJoc) {
   // Tanca el torn: pausa el rellotge del jugador i, en multijugador, passa
   // al següent (cíclic). Si ja no queden objectius, la partida s'acaba.
   function tancaTorn() {
-    const ara = Date.now()
+    // Es pot respondre en pausa (p. ex. si el mòbil es gira mentre la peça de
+    // «On és...?» és enlaire): el rellotge és on era en pausar-se.
+    const ara = pausada.value ? pausaIniciMs.value : Date.now()
     actualitzaJugadorActual((j) => ({ ...j, tempsMs: j.tempsMs + (ara - marcaTornMs.value) }))
     if (partida.value && partidaCompletada(partida.value)) {
       tempsFiMs.value = ara
+      pausada.value = false
       fase.value = 'resultats'
       return
     }

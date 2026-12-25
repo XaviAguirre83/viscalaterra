@@ -478,14 +478,33 @@ autocomplete sobre el mapa). Sobre el mapa: barra de progrés, cronòmetre + pro
 confirmació, i també sortir de la pàgina (el logo, els menús o l'enrere del
 navegador): mentrestant la partida queda en pausa i, si es continua, segueix igual.
 
-**Feedback i estètica**: encert → flaix verd + halo blanc que es fon cap al color
-final; error → flaix vermell que s'esvaeix; anunci gran del nou objectiu al centre;
-confeti i recompte animat de punts al final. Tot respecta `prefers-reduced-motion`.
-Els noms es construeixen amb article català correcte ("del Maresme", "de l'Anoia",
-"d'Osona" — mòdul `data/articles.ts`).
+**La peça que es gira** (2026-12-25, substitueix els flaixos verd i vermell a
+«On és...?»): el territori que es toca s'aixeca del mapa com la peça d'un
+trencaclosques, creix, es gira i ensenya el nom, que duu escrit al darrere. Si és
+el que es buscava, brilla amb una aura i, en tornar al seu lloc, els territoris
+del voltant fan un saltet, com una ona. Si no ho és, la peça «diu que no» i hi
+torna.
+
+- **L'error ensenya el nom del territori tocat**: així també se n'aprèn. No delata
+  la resposta de la ronda, i l'intent ja s'ha gastat.
+- **Mirar-la no costa temps**: amb la peça enlaire el cronòmetre és parat. La
+  resposta compta quan aterra; fins llavors no canvien ni els comptadors ni la
+  pregunta.
+- **Ritme**: 1,8 segons, o 1,2 en partides de més de 60 territoris (amb tots els
+  municipis són centenars de respostes). Tocar el mapa, o moure'l, l'escurça i no
+  respon res: si no, un doble toc contestaria la pregunta següent sense haver-la
+  vist.
+
+**Feedback i estètica**: a «Com es diu...?», encert → flaix verd + halo blanc que
+es fon cap al color final, i error → sacseig de la caixa (a «On és...?», la peça
+que es gira); anunci gran del nou objectiu al centre; confeti i recompte animat
+de punts al final. Tot respecta `prefers-reduced-motion` (la peça no es gira: el
+nom surt quiet sobre el territori). Els noms es construeixen amb article català
+correcte ("del Maresme", "de l'Anoia", "d'Osona" — mòdul `data/articles.ts`).
 
 **Pausa**: mentre l'app està bloquejada en landscape al mòbil (overlay "Gira el
-dispositiu"), la partida es pausa i el cronòmetre no corre.
+dispositiu"), la partida es pausa i el cronòmetre no corre. Tampoc no corre amb una
+peça enlaire.
 
 **Final de partida**: modal de resultats. En solitari: punts (amb recompte animat),
 temps, encerts, errors i pistes. En multijugador: **classificació** ordenada per

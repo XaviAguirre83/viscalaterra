@@ -385,7 +385,8 @@
     "a11y": {
       "encert": "Correct!",
       "error": "Incorrect, try again.",
-      "salt": "Incorrect. This round is skipped."
+      "salt": "Incorrect. This round is skipped.",
+      "tocat": "You tapped: {nom}."
     },
     "pista": "Hint",
     "passa": "Skip",

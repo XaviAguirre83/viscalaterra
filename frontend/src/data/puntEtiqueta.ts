@@ -105,7 +105,7 @@ export function simplifica(anell: Punt[], tolerancia: number): Punt[] {
 
 // Tots els anells; els forats que es queden en no res (menys de 3 vèrtexs)
 // desapareixen, i si l'exterior es degenerés es manté l'original.
-function simplificaPoligon(poligon: Poligon, tolerancia: number): Poligon {
+export function simplificaPoligon(poligon: Poligon, tolerancia: number): Poligon {
   const exterior = simplifica(poligon[0]!, tolerancia)
   const forats = poligon
     .slice(1)

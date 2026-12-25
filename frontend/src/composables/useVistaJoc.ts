@@ -13,6 +13,9 @@ export interface OpcionsVistaJoc {
   // El jugador respon escrivint (hi ha caixa de resposta a enfocar).
   ambResposta: () => boolean
   focusResposta: () => void
+  // Si hi ha una resposta donada que encara s'està mostrant (la peça enlaire de
+  // «On és...?»), la tanca de cop: es crida abans de sortir de la partida.
+  acabaResposta?: () => void
   // Torna al wizard (des de Surt o des dels resultats).
   obreConfiguracio: () => void
 }
@@ -39,12 +42,26 @@ export function useVistaJoc(joc: MotorJocStore, opcions: OpcionsVistaJoc) {
       ? window.matchMedia('(orientation: landscape) and (max-height: 600px)')
       : null
 
-  // També es pausa mentre es demana confirmació per sortir de la partida.
+  // També es pausa mentre es demana confirmació per sortir de la partida…
   const confirmantSortida = ref(false)
+  // …i mentre es mostra una resposta (la peça que es gira a «On és...?»): mirar
+  // l'animació no ha de costar temps.
+  const mostrantResposta = ref(false)
 
   function aplicaPausa() {
-    if (mqLandscape?.matches || confirmantSortida.value) joc.pausa()
-    else joc.repren()
+    if (mqLandscape?.matches || confirmantSortida.value || mostrantResposta.value) {
+      joc.pausa()
+      return
+    }
+    joc.repren()
+    // Els instants de referència s'han desplaçat: sense posar-hi també l'hora,
+    // el rellotge aniria enrere fins al proper tic.
+    araMs.value = Date.now()
+  }
+
+  function defineixMostrantResposta(mostrant: boolean) {
+    mostrantResposta.value = mostrant
+    aplicaPausa()
   }
 
   // Amplada de pantalla: el HUD canvia de forma (i el mapa hi deixa marges).
@@ -141,10 +158,12 @@ export function useVistaJoc(joc: MotorJocStore, opcions: OpcionsVistaJoc) {
     anunciResultat.value = ''
     void nextTick(() => (anunciResultat.value = text))
   }
-  function anunciaResultat(resultat: ResultatRonda) {
-    if (resultat === 'encert') anunciaA11y(t('partida.a11y.encert'))
-    else if (resultat === 'salt') anunciaA11y(t('partida.a11y.salt'))
-    else if (resultat === 'error') anunciaA11y(t('partida.a11y.error'))
+  // `tocat`: el nom del territori que s'ha tocat per error (la peça el mostra).
+  function anunciaResultat(resultat: ResultatRonda, tocat?: string) {
+    if (resultat === 'ignorat') return
+    const frases = [t(`partida.a11y.${resultat}`)]
+    if (tocat) frases.push(t('partida.a11y.tocat', { nom: tocat }))
+    anunciaA11y(frases.join(' '))
   }
 
   // ── Sortida ──────────────────────────────────────────────────────────────
@@ -159,6 +178,9 @@ export function useVistaJoc(joc: MotorJocStore, opcions: OpcionsVistaJoc) {
   // confirmació (un clic per error llençava la partida); sense res jugat, surt
   // directament.
   function demanaSortida() {
+    opcions.acabaResposta?.()
+    // Aquella resposta podia ser l'última: ja hi ha els resultats.
+    if (joc.fase !== 'partida') return
     if (!teProgres()) {
       opcions.obreConfiguracio()
       return
@@ -175,6 +197,7 @@ export function useVistaJoc(joc: MotorJocStore, opcions: OpcionsVistaJoc) {
   let destiPendent: string | null = null
   let sortidaAutoritzada = false
   onBeforeRouteLeave((to) => {
+    opcions.acabaResposta?.()
     if (sortidaAutoritzada || joc.fase !== 'partida' || !teProgres()) return true
     destiPendent = to.fullPath
     confirmantSortida.value = true
@@ -260,6 +283,8 @@ export function useVistaJoc(joc: MotorJocStore, opcions: OpcionsVistaJoc) {
 
   return {
     confirmantSortida,
+    mostrantResposta,
+    defineixMostrantResposta,
     esMobil,
     esAmple,
     pasWizard,
