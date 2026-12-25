@@ -385,7 +385,8 @@
     "a11y": {
       "encert": "Correcte!",
       "error": "Incorrecte, torna-ho a provar.",
-      "salt": "Incorrecte. Aquesta ronda se salta."
+      "salt": "Incorrecte. Aquesta ronda se salta.",
+      "tocat": "Has tocat: {nom}."
     },
     "pista": "Pista",
     "passa": "Passa",

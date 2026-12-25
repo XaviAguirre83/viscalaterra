@@ -30,12 +30,14 @@ let joc: ReturnType<typeof jocDeProva>
 let vista: ReturnType<typeof useVistaJoc>
 let router: Router
 const obreConfiguracio = vi.fn<() => void>()
+const acabaResposta = vi.fn<() => void>()
 
 const VistaJoc = defineComponent({
   setup() {
     vista = useVistaJoc(joc as unknown as MotorJocStore, {
       ambResposta: () => false,
       focusResposta: () => {},
+      acabaResposta,
       obreConfiguracio,
     })
     return () => h('div', 'joc')
@@ -61,6 +63,7 @@ const ruta = () => router.currentRoute.value.path
 
 beforeEach(() => {
   obreConfiguracio.mockClear()
+  acabaResposta.mockReset()
   // jsdom no té matchMedia: ni horitzontal ni mòbil.
   window.matchMedia = vi.fn<typeof window.matchMedia>().mockReturnValue({
     matches: false,
@@ -124,5 +127,70 @@ describe('useVistaJoc — sortir de la vista en plena partida', () => {
     vista.confirmaSortida()
     expect(obreConfiguracio).toHaveBeenCalledTimes(1)
     expect(ruta()).toBe('/joc')
+  })
+})
+
+// La peça enlaire de «On és...?»: la resposta ja està donada, però encara no compta.
+describe('useVistaJoc — mentre es mostra una resposta', () => {
+  it('el rellotge és parat, i torna a córrer en acabar', async () => {
+    await muntaAlJoc()
+    vista.defineixMostrantResposta(true)
+    expect(joc.pausa).toHaveBeenCalledTimes(1)
+    expect(joc.repren).not.toHaveBeenCalled()
+    vista.defineixMostrantResposta(false)
+    expect(joc.repren).toHaveBeenCalledTimes(1)
+  })
+
+  it('en acabar, segueix parat si encara es demana la confirmació de sortida', async () => {
+    await muntaAlJoc()
+    vista.defineixMostrantResposta(true)
+    vista.demanaSortida()
+    vista.defineixMostrantResposta(false)
+    expect(joc.repren).not.toHaveBeenCalled()
+  })
+
+  it('«Surt» i navegar fora la tanquen abans de mirar si hi ha progrés', async () => {
+    // Encara no hi havia res jugat: la resposta que es mostrava és la primera.
+    const compta = () => {
+      joc.partida.encertades = ['a']
+    }
+    await muntaAlJoc('partida', 0)
+    acabaResposta.mockImplementation(compta)
+    vista.demanaSortida()
+    expect(acabaResposta).toHaveBeenCalledTimes(1)
+    expect(vista.confirmantSortida.value).toBe(true)
+    expect(obreConfiguracio).not.toHaveBeenCalled()
+
+    await muntaAlJoc('partida', 0)
+    await router.push('/llocs')
+    await flushPromises()
+    expect(ruta()).toBe('/joc')
+    expect(vista.confirmantSortida.value).toBe(true)
+  })
+
+  it('si era l’última, «Surt» deixa veure els resultats i navegar fora no pregunta', async () => {
+    const acaba = () => {
+      joc.fase = 'resultats'
+    }
+    await muntaAlJoc()
+    acabaResposta.mockImplementation(acaba)
+    vista.demanaSortida()
+    expect(vista.confirmantSortida.value).toBe(false)
+    expect(obreConfiguracio).not.toHaveBeenCalled()
+
+    await muntaAlJoc()
+    await router.push('/llocs')
+    await flushPromises()
+    expect(ruta()).toBe('/llocs')
+  })
+
+  it('l’error s’anuncia amb el nom del territori tocat', async () => {
+    await muntaAlJoc()
+    vista.anunciaResultat('error', 'Osona')
+    await flushPromises()
+    expect(vista.anunciResultat.value).toBe('Incorrecte, torna-ho a provar. Has tocat: Osona.')
+    vista.anunciaResultat('encert')
+    await flushPromises()
+    expect(vista.anunciResultat.value).toBe('Correcte!')
   })
 })

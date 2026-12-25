@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useGeofreakStore } from '../geofreak'
 
@@ -283,5 +283,55 @@ describe('geofreak — rondes de partida', () => {
     g.reinicia()
     expect(g.configuracio.modalitat).toBeNull()
     expect(g.configuracio.nivell).toBeNull()
+  })
+})
+
+// A «On és...?» la partida es pausa mentre la peça tocada és enlaire. Si el mòbil
+// es gira en ple vol, la resposta arriba amb la partida encara en pausa.
+describe('geofreak — respondre en pausa', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('el temps pausat no compta, ni abans ni després de respondre', () => {
+    const g = configuraNivell0()
+    g.defineixJugadors([
+      { nom: 'Anna', color: '#111111' },
+      { nom: 'Biel', color: '#222222' },
+    ])
+    g.comencaPartida(['a', 'b', 'c'])
+    vi.advanceTimersByTime(3000)
+    g.pausa()
+    vi.advanceTimersByTime(2000)
+    g.respon(g.partida!.objectiu!)
+    // El torn de l'Anna va durar el que havia corregut el rellotge.
+    expect(g.estatJugadors[0]!.tempsMs).toBe(3000)
+
+    vi.advanceTimersByTime(5000)
+    g.repren()
+    // El d'en Biel comença en reprendre.
+    expect(g.tempsJugadorMs(1, Date.now())).toBe(0)
+    vi.advanceTimersByTime(1000)
+    expect(g.tempsJugadorMs(1, Date.now())).toBe(1000)
+  })
+
+  it('si era l’última, la partida acaba amb el temps que hi havia i ja no és en pausa', () => {
+    const g = configuraNivell0()
+    g.comencaPartida(['a'])
+    vi.advanceTimersByTime(4000)
+    g.pausa()
+    vi.advanceTimersByTime(2000)
+    g.respon('a')
+    expect(g.fase).toBe('resultats')
+    expect(g.pausada).toBe(false)
+    expect(g.tempsFiMs - g.tempsIniciMs).toBe(4000)
+    expect(g.resultats[0]!.segons).toBe(4)
+    // El mòbil es torna a posar dret: el temps final no es mou.
+    vi.advanceTimersByTime(3000)
+    g.repren()
+    expect(g.tempsFiMs - g.tempsIniciMs).toBe(4000)
   })
 })

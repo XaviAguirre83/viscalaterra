@@ -10,6 +10,8 @@ const props = defineProps<{
   torn: string
   color: string
   lloc: string
+  // Treu l'anunci en curs (ja s'està mostrant la resposta, i el taparia).
+  amaga?: boolean
 }>()
 
 // Els textos es fixen en el moment del canvi: l'anunci en curs no canvia.
@@ -33,6 +35,11 @@ function neteja() {
   tornMostrat.value = ''
   llocMostrat.value = ''
 }
+
+watch(
+  () => props.amaga,
+  (amaga) => amaga && neteja()
+)
 </script>
 
 <template>

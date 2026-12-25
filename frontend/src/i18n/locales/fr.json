@@ -385,7 +385,8 @@
     "a11y": {
       "encert": "Correct !",
       "error": "Incorrect, réessaie.",
-      "salt": "Incorrect. Ce tour est passé."
+      "salt": "Incorrect. Ce tour est passé.",
+      "tocat": "Tu as touché : {nom}."
     },
     "pista": "Indice",
     "passa": "Passer",

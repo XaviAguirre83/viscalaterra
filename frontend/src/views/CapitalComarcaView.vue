@@ -230,7 +230,7 @@ const pistaDisponible = computed(() => !joc.pista && vives.value.length > 1)
 // s'aprèn on és). Error: sacseig de la caixa.
 function respon(codi: string) {
   const resultat = joc.respon(codi)
-  if (resultat === 'encert') mapaRef.value?.flaixJoc(codi, 'encert')
+  if (resultat === 'encert') mapaRef.value?.flaixJoc(codi)
   else if (resultat === 'error' || resultat === 'salt') caixaRef.value?.sacseja()
   anunciaResultat(resultat)
 }
