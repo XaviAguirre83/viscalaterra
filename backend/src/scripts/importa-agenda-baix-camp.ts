@@ -167,9 +167,10 @@ const DIPUTACIO_NOVA = [
   { codi: '431690', nom: 'Vilaplana', base: 'https://www.vilaplana.cat', cami: '/ca/agenda' },
 ]
 
-// Negocis privats que anuncien les seves festes en un calendari de turisme: a
-// l'Agenda només hi van els actes públics (ajuntament, entitats, mercats).
-const NEGOCIS_PRIVATS = /\bbeach point\b/i
+// Actes de negocis i empreses privades (un pub, un cinema, un monument que
+// explota una societat): a l'Agenda només hi van els públics (ajuntament,
+// entitats, mercats), encara que els anunciï turisme.
+const NEGOCIS_PRIVATS = /\bbeach point\b|^casa nav[aà]s\b|^cinema rambla de l.art\b/i
 
 // Dates publicades malament, comprovades a la web de l'acte. Sense dies, no s'agafa.
 const CORRECCIONS: Record<string, { dies: string[]; horaInici?: string; horaFi?: string }> = {

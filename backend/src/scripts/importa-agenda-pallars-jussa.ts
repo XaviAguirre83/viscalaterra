@@ -364,6 +364,10 @@ async function desaFont(
   }
 }
 
+// Negocis privats (un celler que anuncia els seus tastos): a l'Agenda només hi
+// van els actes públics.
+const NEGOCIS_PRIVATS = /^celler solana\b/i
+
 async function main() {
   console.log("Baixant l'agenda del Pallars Jussà…")
   const avui = new Date().toISOString().slice(0, 10)
@@ -407,9 +411,11 @@ async function main() {
   const pendents: PendentClassificar[] = []
   const client = await pool.connect()
   try {
-    await desaFont(client, FONT_MUNICIPAL, municipals, pendents)
-    await desaFont(client, FONT_COMARCAL, comarcals, pendents)
-    await desaFont(client, FONT_GENERALITAT, generalitat, pendents)
+    const publics = (actes: EsdevenimentCru[]) =>
+      actes.filter((e) => !NEGOCIS_PRIVATS.test(e.lloc ?? ''))
+    await desaFont(client, FONT_MUNICIPAL, publics(municipals), pendents)
+    await desaFont(client, FONT_COMARCAL, publics(comarcals), pendents)
+    await desaFont(client, FONT_GENERALITAT, publics(generalitat), pendents)
 
     // Una data nova d'un acte comarcal ja classificat (també a mà) n'hereta les
     // etiquetes i no es torna a avisar.
