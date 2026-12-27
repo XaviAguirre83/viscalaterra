@@ -6,14 +6,18 @@
 //  - Generalitat: Agenda Cultural de Catalunya (dades obertes).
 //  - Webs municipals de la Diputació de Tarragona, en les dues versions: la
 //    vella (`/agenda` amb filtre de dates) i la nova (un llistat per categoria).
+//  - Webs municipals de la Diputació de Girona (WordPress): la categoria «Agenda».
 
 import {
+  esRecinte,
   espera,
   netejaTitol,
   UA_NAVEGADOR,
   type EsdevenimentCru,
   type MunicipiPlone,
 } from './agenda-comu'
+import type { Acte } from './agenda-aparella'
+import { datesProperes, type DataText } from './dates-catala'
 import { diaDesDeUtc, horaDe, horaDesDeUtc, netejaHores } from './hores'
 import { fetchAmbReintents } from './xarxa'
 
@@ -29,7 +33,20 @@ export async function baixaText(url: string, init?: RequestInit): Promise<string
   return res.text()
 }
 
-export const textPla = (html: string) => netejaTitol(html.replace(/<[^>]+>/g, ' '))
+// Una fitxa que falla no ha de fer perdre la resta de la font.
+export async function baixaFitxa(url: string): Promise<string | null> {
+  try {
+    return await baixaText(url, NAVEGADOR)
+  } catch (err) {
+    console.warn(`  · no s'ha pogut llegir ${url}: ${(err as Error).message}`)
+    return null
+  } finally {
+    await espera(150)
+  }
+}
+
+export const textPla = (html: string) =>
+  netejaTitol(html.replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<[^>]+>/g, ' '))
 
 export function unAnyDespres(avui: string): string {
   return `${Number(avui.slice(0, 4)) + 1}${avui.slice(4)}`
@@ -51,6 +68,8 @@ export interface FontTribe {
   prefix?: string
   // null: sense municipi segur; undefined: és fora de la comarca i no es desa.
   municipi: (lloc: LlocTribe) => string | null | undefined
+  // Subtemes de cada categoria de la web (només compten si el títol no en dona).
+  subtemes?: Record<string, string[]>
 }
 
 interface ActeTribe {
@@ -61,12 +80,20 @@ interface ActeTribe {
   end_date: string
   all_day: boolean
   venue: LlocTribe | []
+  categories?: { slug: string }[]
 }
+
+// L'id d'una repetició no és el d'una entrada, sinó un de provisional a partir de
+// 10 milions: s'identifica pel final de l'enllaç («mercat-setmanal/2027-01-03»).
+const idTribe = (a: ActeTribe) =>
+  a.id < 10_000_000 ? a.id : new URL(a.url).pathname.split('/').filter(Boolean).slice(1).join('-')
 
 export async function baixaTribe(f: FontTribe, avui: string): Promise<EsdevenimentCru[]> {
   const resultats: EsdevenimentCru[] = []
+  // `ends_after` compta des de l'endemà: amb la data d'avui es perdrien els d'avui.
+  const ahir = new Date(Date.parse(avui) - 86_400_000).toISOString().slice(0, 10)
   let url: string | undefined =
-    `${f.base}/wp-json/tribe/events/v1/events?per_page=50&ends_after=${avui}`
+    `${f.base}/wp-json/tribe/events/v1/events?per_page=50&ends_after=${ahir}`
   while (url) {
     const dades = JSON.parse(await baixaText(url)) as {
       events: ActeTribe[]
@@ -90,9 +117,10 @@ export async function baixaTribe(f: FontTribe, avui: string): Promise<Esdevenime
         lloc: lloc.venue ? netejaTitol(lloc.venue) : null,
         municipiCodi,
         font: f.font,
-        fontId: `${f.prefix ?? 'tec'}-${a.id}`,
+        fontId: `${f.prefix ?? 'tec'}-${idTribe(a)}`,
         fontNom: f.fontNom,
         fontUrl: a.url,
+        subtemesFont: [...new Set((a.categories ?? []).flatMap((c) => f.subtemes?.[c.slug] ?? []))],
       })
     }
     url = dades.next_rest_url
@@ -298,6 +326,79 @@ export async function baixaDiputacioNova(
       }
       if (vigents === 0 || !html.includes('pager__item--next')) break
     }
+  }
+  return resultats
+}
+
+// --------------------------------------------------------------------------
+// Diputació de Girona (tema «ajuntaments_ddgi»). La categoria «Agenda» barreja
+// actes i avisos: només s'agafa el que porta data, que pot ser «27/12/2026»,
+// «21/12/2026 - 23/12/2026», «- 17/05/2026» o un text («Divendres, 18 de desembre a
+// les 19.00h»).
+// L'hora i el lloc, si hi són, van a l'extracte. Totes aquestes webs són al mateix
+// servidor, que deixa de respondre si rep moltes peticions seguides.
+
+const ESPERA_GIRONA = 5_000
+
+type DataGirona = DataText & { iniciDesconegut?: boolean }
+
+function datesGirona(text: string, avui: string): DataGirona[] {
+  const dates = /^(?:(\d\d)\/(\d\d)\/(\d{4}))?(?:(?:^| )- (\d\d)\/(\d\d)\/(\d{4}))?$/.exec(text)
+  if (!dates || !text) return datesProperes(text, avui)
+  const [, dia1, mes1, any1, dia2, mes2, any2] = dates
+  const dataFi = dia2 ? `${any2}-${mes2}-${dia2}` : `${any1}-${mes1}-${dia1}`
+  // «- 17/05/2026»: només diu fins quan.
+  if (!dia1) {
+    return [{ dataInici: avui < dataFi ? avui : dataFi, dataFi, hora: null, iniciDesconegut: true }]
+  }
+  const dataInici = `${any1}-${mes1}-${dia1}`
+  // Tot un mes sencer és el cartell del mes, no un acte.
+  const mesSencer = dia1 === '01' && mes1 === mes2 && Number(dia2) >= 28
+  return mesSencer || dataFi < dataInici ? [] : [{ dataInici, dataFi, hora: null }]
+}
+
+export async function baixaDiputacioGirona(
+  m: MunicipiPlone,
+  font: string,
+  avui: string,
+  cami = '/agenda/'
+): Promise<Acte[]> {
+  const html = await baixaText(`${m.base}${cami}`, NAVEGADOR).finally(() => espera(ESPERA_GIRONA))
+  if (!html.includes('ajuntaments_ddgi')) throw new Error('la web ha canviat de plataforma')
+  const resultats: Acte[] = []
+  for (const fitxa of html.split(/(?=<(?:article|li) id="post-\d)/).slice(1)) {
+    const id = /id="post-(\d+)"/.exec(fitxa)?.[1]
+    const [, url, brut = ''] =
+      /<h[23][^>]*>\s*<a href="?([^\s">]+)"?[^>]*>([\s\S]*?)<\/a>/.exec(fitxa) ?? []
+    const quan = /<(?:span class="post_date"|h6)>([\s\S]*?)<\/(?:span|h6)>/.exec(fitxa)?.[1]
+    if (!id || !url || !quan) continue
+    const extracte = textPla(/<p\b[^>]*>([\s\S]*?)<\/p>/.exec(fitxa)?.[1] ?? '')
+    const hores = new Set(
+      [...extracte.matchAll(/(?<!fins )\b(?:hora:?|a les) (\d{1,2})(?:[.:](\d\d))? ?h\b/gi)].map(
+        ([, h = '', min = '00']) => horaDe(`${h.padStart(2, '0')}:${min}`)
+      )
+    )
+    const [unica = null] = hores.size === 1 ? hores : []
+    const lloc =
+      /(?:\blloc:|📍)\s*(?:als? |a les |a la |a l['’])?([^.!|[\p{Extended_Pictographic}]+)/iu
+        .exec(extracte)?.[1]
+        ?.trim()
+    datesGirona(textPla(quan), avui).forEach((d, i) => {
+      resultats.push({
+        // «Quina a Das 29/12/26»: la data del final sobra.
+        titol: textPla(brut).replace(/[\s-]*\b\d{1,2}[./]\d{1,2}[./]\d{2,4}$/, ''),
+        dataInici: d.dataInici,
+        dataFi: d.dataFi,
+        ...netejaHores(d.dataInici === d.dataFi ? (d.hora ?? unica) : null, null, true),
+        lloc: lloc && esRecinte(lloc) ? lloc : null,
+        municipiCodi: m.codi,
+        font,
+        fontId: `ddgi-${m.codi}-${id}${i > 0 ? `-${i + 1}` : ''}`,
+        fontNom: nomAjuntament(m.nom),
+        fontUrl: i > 0 ? `${url}#${d.dataInici}` : url,
+        iniciDesconegut: d.iniciDesconegut,
+      })
+    })
   }
   return resultats
 }

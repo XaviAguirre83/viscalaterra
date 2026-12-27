@@ -6,11 +6,17 @@ sencers.
 
 El que ja és comú i només cal cridar:
 
+- `agenda-importa.ts`: l'importador sencer quan hi ha moltes fonts (baixa, neteja, aparella, desa i
+  avisa). La comarca només hi posa la llista de fonts, els pobles i els criteris. Models: la Cerdanya
+  i el Baix Camp.
 - `agenda-comu.ts`: iCal de Plone, noms de poble (`pobleExacte`), què no és un acte (`esActe`),
-  `intenta` i els repetits amb poques fonts (`desaContrastat`).
+  `intenta`, el que es repeteix cada setmana (`limitaRepetits`: només els propers 90 dies) i els
+  repetits amb poques fonts (`desaContrastat`).
 - `agenda-connectors.ts`: `baixaTribe`, `eventsLd`, `baixaGeneralitat`, `baixaDiputacio` i
-  `baixaDiputacioNova`.
-- `agenda-agregadors.ts`: costadaurada.info, femturisme i surtdecasa (amb `datesEnCatala`).
+  `baixaDiputacioNova` (Tarragona) i `baixaDiputacioGirona`.
+- `agenda-agregadors.ts`: costadaurada.info, femturisme, surtdecasa, pirineja i Pànxing.
+- `dates-catala.ts`: dates i hores escrites en text («Dies 29 de desembre i 4 de gener», «De 18.30 a
+  20 h»), amb any o sense.
 - `agenda-aparella.ts`: repetits quan hi ha moltes fonts. Cada comarca hi posa els seus topònims a
   les paraules genèriques: sense això ajunta actes que no tenen res a veure.
 
@@ -58,6 +64,9 @@ El que ja és comú i només cal cridar:
 
 - `ends_after`, o `start_date` i `end_date`, amb paginació. El seu iCal només porta els 6 propers.
 - Ja ho fa `baixaTribe`. Els `id` es repeteixen d'una web a l'altra: un `prefix` per web.
+- `ends_after=<dia>` compta des de l'endemà: per tenir els d'avui cal la data d'ahir.
+- Les repeticions tenen `id` provisionals (≥ 10.000.000) que canvien: s'identifiquen per l'enllaç.
+- El poble és a la `city` del recinte, i les categories fan de subtema quan el títol no diu què és.
 
 ## My Calendar (`/wp-json/my-calendar/v1/events?from=&to=`)
 
@@ -70,6 +79,14 @@ El que ja és comú i només cal cridar:
   el filtre només surten els actes del moment.
 - Versió nova (`node--type-event`): un llistat per categoria, del més nou al més vell, amb les dates
   en UTC i el lloc només a la fitxa.
+
+## Webs de la Diputació de Girona (WordPress; `ajuntaments_ddgi` a l'HTML)
+
+- Ja ho fa `baixaDiputacioGirona`: la categoria «Agenda» (`/agenda/` o `/category/agenda/`), amb la
+  data en un camp (`dd/mm/aaaa`, un o dos dies) o en text. L'hora i el lloc, si hi són, a l'extracte.
+- Barreja avisos i serveis, i un rang d'un mes sencer és el cartell del mes: no és cap acte.
+- Són totes al mateix servidor, que talla les connexions després d'unes desenes de peticions
+  seguides: demana-hi poc i a poc a poc, també quan facis proves.
 
 ## Dades obertes d'un ajuntament (Reus, CSV)
 
@@ -87,9 +104,23 @@ El que ja és comú i només cal cridar:
 ## Fitxes amb JSON-LD (`schema.org/Event`)
 
 - RàdioSeu, pirineja.cat i agenda.segre.com (llistat al sitemap).
-- A pirineja l'`endDate` no és la de fi; a RàdioSeu «23:55» vol dir fins al final del dia; de vegades
-  el JSON no és vàlid.
+- A pirineja l'`endDate` no és la de fi, i l'hora de la capçalera sovint és la de publicació: només
+  val si el resum la repeteix (`baixaPirineja`). A RàdioSeu «23:55» vol dir fins al final del dia. De
+  vegades el JSON no és vàlid.
+- A femturisme, un acte que es repeteix té un `Event` per data.
 - Model: `importa-agenda-alt-urgell.ts`.
+
+## Programes en text
+
+- surtdecasa.cat: el camp «Programa» d'una fitxa de festes porta cada acte, amb el dia, l'hora i el
+  lloc. `baixaSurtdecasa` en treu un acte per línia, a més del de la fitxa.
+- Pànxing: l'agenda del mes d'una comarca en una sola pàgina (`baixaPanxing`). Es renova amb cada
+  número de la revista.
+- puigcerda.cat: el programa del mes, amb una capçalera per dia i un paràgraf per acte
+  (`baixaPuigcerda`, a `importa-agenda-cerdanya.ts`).
+- El dia de la setmana serveix per comprovar la data: si no quadra, la font s'equivoca i l'acte no
+  s'agafa.
+- «31 de desembre, 00.30 h» és la matinada del dia 1 (`agenda-importa.ts` ja ho arregla).
 
 ## Dades obertes de la Generalitat (`rhpv-yr4f`)
 

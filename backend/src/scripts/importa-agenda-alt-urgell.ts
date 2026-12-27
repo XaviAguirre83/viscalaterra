@@ -19,16 +19,10 @@
 //
 // Ús:  npm run importa-agenda-alt-urgell
 
-import {
-  baixaPlone,
-  esActe,
-  espera,
-  netejaTitol,
-  normalitza,
-  type MunicipiPlone,
-} from './agenda-comu'
+import { baixaPlone, esActe, netejaTitol, normalitza, type MunicipiPlone } from './agenda-comu'
 import { aparellador, GENERIQUES_COMUNES, type Acte } from './agenda-aparella'
-import { eventsLd } from './agenda-connectors'
+import { baixaPirineja } from './agenda-agregadors'
+import { baixaFitxa, baixaText, eventsLd, NAVEGADOR, textPla } from './agenda-connectors'
 import { horaDe, netejaHores } from './hores'
 import { avisaPendents, type PendentClassificar } from './notifica-telegram'
 import { pool } from '../db'
@@ -41,37 +35,10 @@ const FONTS = [FONT_MUNICIPAL, FONT_COMARCAL]
 const LASEU = 'https://laseu.cat'
 const RADIOSEU = 'https://www.radioseu.cat'
 const CONSELL = 'https://www.alturgell.cat'
-const PIRINEJA = 'https://www.pirineja.cat'
 const SEU = '252038'
 
 // Algunes d'aquestes webs rebutgen les peticions sense User-Agent de navegador.
-const INIT = {
-  headers: {
-    'User-Agent':
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36',
-  },
-}
-
-async function baixa(url: string): Promise<string> {
-  const res = await fetchAmbReintents(url, 3, INIT)
-  if (!res.ok) throw new Error(`Error ${res.status} baixant ${url}`)
-  return res.text()
-}
-
-// Una fitxa que falla no ha de fer perdre la resta de la font.
-async function baixaFitxa(url: string): Promise<string | null> {
-  try {
-    return await baixa(url)
-  } catch (err) {
-    console.warn(`  · no s'ha pogut llegir ${url}: ${(err as Error).message}`)
-    return null
-  } finally {
-    await espera(150)
-  }
-}
-
-const textPla = (html: string) =>
-  netejaTitol(html.replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<[^>]+>/g, ' '))
+const baixa = (url: string) => baixaText(url, NAVEGADOR)
 
 const isoMenys = (dies: number) => new Date(Date.now() - dies * 86_400_000).toISOString()
 
@@ -151,7 +118,7 @@ async function baixaLaSeu(avui: string): Promise<Acte[]> {
     const res = await fetchAmbReintents(
       `${LASEU}/wp-json/wp/v2/event?per_page=100&page=${pagina}&after=${des}&_fields=id,link,title`,
       3,
-      INIT
+      NAVEGADOR
     )
     if (!res.ok) throw new Error(`Error ${res.status} baixant el llistat de laseu.cat`)
     posts.push(...((await res.json()) as PostLaSeu[]))
@@ -193,7 +160,7 @@ async function baixaRadioSeu(avui: string): Promise<Acte[]> {
     const res = await fetchAmbReintents(
       `${RADIOSEU}/agenda/${pagina > 1 ? `page/${pagina}/` : ''}`,
       3,
-      INIT
+      NAVEGADOR
     )
     if (res.status === 404 && pagina > 1) break
     if (!res.ok) throw new Error(`Error ${res.status} baixant l'agenda de RàdioSeu`)
@@ -283,83 +250,15 @@ async function baixaConsell(avui: string): Promise<Acte[]> {
   return resultats
 }
 
-const MESOS = 'gen feb mar abr mai jun jul ago set oct nov des'.split(' ')
-const mes = (nom: string) => MESOS.indexOf(normalitza(nom).slice(0, 3).replace(/^ag$/, 'ago')) + 1
-const iso = (any: number, m: number, dia: number) =>
-  `${any}-${String(m).padStart(2, '0')}-${String(dia).padStart(2, '0')}`
-
-// «30 de des. 2026» → '2026-12-30'.
-function dataPirineja(text: string): string | null {
-  const m = /(\d{1,2}) (?:de |d[’'])([a-zç]+)\.? (\d{4})/i.exec(text)
-  const numero = m ? mes(m[2] ?? '') : 0
-  return m && numero ? iso(Number(m[3]), numero, Number(m[1])) : null
-}
-
-// Inici d'un acte de diversos dies escrit al títol o al resum: «De divendres 4 a dimecres
-// 30 de desembre», «Del 14 de gener al 3 de juny», «Dissabte 15 i diumenge 16 de
-// maig». null si només diu fins quan; `fi` si és d'un sol dia.
-function iniciPirineja(resum: string, fi: string): string | null {
-  const text = normalitza(resum)
-  if (/\bfins\b/.test(text)) return null
-  const setmana = '(?:(?:dilluns|dimarts|dimecres|dijous|divendres|dissabte|diumenge) )?'
-  const nomMes =
-    '(gener|febrer|marc|abril|maig|juny|juliol|agost|setembre|octubre|novembre|desembre)'
-  const rang = new RegExp(
-    `\\b(?:de|del) ${setmana}(\\d{1,2})(?: (?:de |d)${nomMes})? (?:a|al) ${setmana}(\\d{1,2}) (?:de |d)${nomMes}`
-  ).exec(text)
-  const llista = new RegExp(
-    `\\b(?:dilluns|dimarts|dimecres|dijous|divendres|dissabte|diumenge) (\\d{1,2})(?:,| i) .*?\\d{1,2} (?:de |d)${nomMes}`
-  ).exec(text)
-  const dia = Number(rang?.[1] ?? llista?.[1])
-  const numero = mes(rang?.[2] ?? rang?.[4] ?? llista?.[2] ?? '')
-  if (!dia || !numero) return fi
-  const anyFi = Number(fi.slice(0, 4))
-  const inici = iso(numero > Number(fi.slice(5, 7)) ? anyFi - 1 : anyFi, numero, dia)
-  return inici < fi ? inici : fi
-}
-
-async function baixaPirineja(avui: string): Promise<Acte[]> {
-  const llista = await baixa(`${PIRINEJA}/events/alt-urgell/`)
-  const camins = new Set(
-    [
-      ...llista.matchAll(
-        /href="(?:https:\/\/www\.pirineja\.cat)?(\/event\/alt-urgell\/[^"#?]+\.html)"/g
-      ),
-    ].map((m) => m[1] ?? '')
-  )
-  const resultats: Acte[] = []
-  for (const cami of camins) {
-    const html = await baixaFitxa(`${PIRINEJA}${cami}`)
-    if (!html) continue
-    const cap = html.slice(html.indexOf('<h1'))
-    const camp = (classe: string) =>
-      textPla(new RegExp(`<span class="${classe}">([\\s\\S]*?)</span>`).exec(cap)?.[1] ?? '')
-    const dataFi = dataPirineja(camp('event-date-start'))
-    if (!dataFi || dataFi < avui) continue
-    // El JSON-LD d'aquesta web no sempre és vàlid: el resum es llegeix a part.
-    const resum = /"@type": "Event",[\s\S]*?"description":\s*"([^"]*)"/.exec(html)?.[1] ?? ''
-    const titol = textPla(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(cap)?.[1] ?? '')
-    const inici = iniciPirineja(`${titol}. ${resum}`, dataFi)
-    const dataInici = inici ?? (avui < dataFi ? avui : dataFi)
-    const lloc = camp('event-location-place').replace(/\s*-\s*La Seu d['’]Urgell$/i, '') || null
-    // En un acte de diversos dies l'hora de la capçalera no vol dir res.
-    const hora = dataInici === dataFi ? horaDe(camp('event-time-start').replace(/ h$/, '')) : null
-    resultats.push({
-      titol,
-      dataInici,
-      dataFi,
-      ...netejaHores(hora, null, dataInici === dataFi),
-      municipiCodi: municipiDe(lloc ?? '') ?? municipiDe(titol),
-      lloc,
-      font: FONT_COMARCAL,
-      fontId: `pj-${/\/(\d+)\.html$/.exec(cami)?.[1]}`,
-      fontNom: 'Pirineja.cat',
-      fontUrl: `${PIRINEJA}${cami}`,
-      iniciDesconegut: inici === null,
-    })
-  }
-  return resultats
-}
+// «Biblioteca Sant Agustí - La Seu d'Urgell»: el poble ja surt com a municipi.
+const pirineja = (avui: string) =>
+  baixaPirineja({
+    comarca: 'alt-urgell',
+    font: FONT_COMARCAL,
+    avui,
+    municipiDe,
+    netejaLloc: (lloc) => lloc.replace(/\s*-\s*La Seu d['’]Urgell$/i, ''),
+  })
 
 function plone(codi: string, nom: string, base: string): MunicipiPlone {
   return { codi, nom, base }
@@ -424,7 +323,7 @@ async function main() {
     ['laseu.cat', baixaLaSeu],
     ['RàdioSeu', baixaRadioSeu],
     ['Consell Comarcal', baixaConsell],
-    ['pirineja.cat', baixaPirineja],
+    ['pirineja.cat', pirineja],
     ['16 ajuntaments', baixaAjuntaments],
   ] as const
 

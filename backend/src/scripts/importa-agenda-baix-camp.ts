@@ -26,17 +26,15 @@
 
 import {
   baixaPlone,
-  decodeEntitats,
-  esActe,
   espera,
-  intenta,
+  limitaRepetits,
   netejaTitol,
   normalitza,
   pobleExacte,
   type EsdevenimentCru,
   type MunicipiPlone,
 } from './agenda-comu'
-import { aparellador, GENERIQUES_COMUNES } from './agenda-aparella'
+import { GENERIQUES_COMUNES, type CriterisAparellament } from './agenda-aparella'
 import {
   baixaDiputacio,
   baixaDiputacioNova,
@@ -49,15 +47,10 @@ import {
   textPla,
   unAnyDespres,
 } from './agenda-connectors'
-import {
-  baixaCostaDaurada,
-  baixaFemturisme,
-  baixaSurtdecasa,
-  datesEnCatala,
-  MESOS,
-} from './agenda-agregadors'
+import { baixaCostaDaurada, baixaFemturisme, baixaSurtdecasa } from './agenda-agregadors'
+import { importaAgenda, type Correccions } from './agenda-importa'
+import { datesEnCatala, MESOS } from './dates-catala'
 import { horaDe, horaDesDeUtc, diaDesDeUtc, netejaHores } from './hores'
-import { avisaPendents, type PendentClassificar } from './notifica-telegram'
 import { fetchAmbReintents } from './xarxa'
 import { pool } from '../db'
 
@@ -172,8 +165,7 @@ const DIPUTACIO_NOVA = [
 // entitats, mercats), encara que els anunciï turisme.
 const NEGOCIS_PRIVATS = /\bbeach point\b|^casa nav[aà]s\b|^cinema rambla de l.art\b/i
 
-// Dates publicades malament, comprovades a la web de l'acte. Sense dies, no s'agafa.
-const CORRECCIONS: Record<string, { dies: string[]; horaInici?: string; horaFi?: string }> = {
+const CORRECCIONS: Correccions = {
   // «Recollida de cartes»: el CSV diu del 30/12 al 05/01, i la fitxa, 30/12 i 2-4/01.
   'reus-3040294': {
     dies: ['2026-12-30', '2027-01-02', '2027-01-03', '2027-01-04'],
@@ -182,20 +174,6 @@ const CORRECCIONS: Record<string, { dies: string[]; horaInici?: string; horaFi?:
   },
   // «Els objectes del Mas»: les metadades diuen fins al 31/12, i la fitxa, fins al 04/10.
   'mrm-61397': { dies: [] },
-}
-
-function corregeix(a: EsdevenimentCru): EsdevenimentCru[] {
-  const c = CORRECCIONS[a.fontId]
-  if (!c) return [a]
-  return c.dies.map((dia) => ({
-    ...a,
-    dataInici: dia,
-    dataFi: dia,
-    horaInici: c.horaInici ?? null,
-    horaFi: c.horaFi ?? null,
-    fontId: `${a.fontId}-${dia}`,
-    fontUrl: `${a.fontUrl}#${dia}`,
-  }))
 }
 
 // --------------------------------------------------------------------------
@@ -469,9 +447,6 @@ async function baixaAlforja(): Promise<EsdevenimentCru[]> {
 // L'hora i el lloc són a la targeta; el nom i les dates, al JSON-LD (mateix ordre).
 
 const CAMBRILS_TURISME = 'https://cambrils-turisme.com'
-// Els mercats setmanals omplirien l'any sencer.
-const REPETIT = 5
-const DIES_REPETITS = 90
 
 async function baixaCambrilsTurisme(avui: string): Promise<EsdevenimentCru[]> {
   const pagina = await baixaText(`${CAMBRILS_TURISME}/agenda/`, NAVEGADOR)
@@ -525,14 +500,7 @@ async function baixaCambrilsTurisme(avui: string): Promise<EsdevenimentCru[]> {
   }
   if (!actes.size) throw new Error('cap acte en dotze mesos (ha canviat el calendari?)')
 
-  const vegades = new Map<string, number>()
-  for (const a of actes.values()) {
-    vegades.set(normalitza(a.titol), (vegades.get(normalitza(a.titol)) ?? 0) + 1)
-  }
-  const limit = new Date(Date.parse(avui) + DIES_REPETITS * 86_400_000).toISOString().slice(0, 10)
-  return [...actes.values()].filter(
-    (a) => (vegades.get(normalitza(a.titol)) ?? 0) < REPETIT || a.dataInici <= limit
-  )
+  return limitaRepetits([...actes.values()], avui)
 }
 
 // --------------------------------------------------------------------------
@@ -677,7 +645,7 @@ async function baixaCanalReus(avui: string): Promise<EsdevenimentCru[]> {
 // Aparellament entre fonts (agenda-aparella.ts). Aquí hi ha molts actes per dia:
 // les paraules que no identifiquen un acte no serveixen per ajuntar-ne dos.
 
-const { desa } = aparellador({
+const CRITERIS: CriterisAparellament = {
   fonts: FONTS,
   generiques: new Set([
     ...GENERIQUES_COMUNES,
@@ -693,7 +661,7 @@ const { desa } = aparellador({
   ]),
   comarca: 'baixcamp',
   titolInclos: true,
-})
+}
 
 // El feed de Cambrils posa «00:00–02:30» als espectacles sense hora.
 async function baixaCambrils(): Promise<EsdevenimentCru[]> {
@@ -769,70 +737,14 @@ function fonts(avui: string): [string, () => Promise<EsdevenimentCru[]>][] {
 async function main() {
   console.log("Baixant l'agenda del Baix Camp…")
   const avui = new Date().toISOString().slice(0, 10)
-
-  // Les descàrregues van fora de la transacció: triguen uns quants minuts.
-  const lots: [string, EsdevenimentCru[]][] = []
-  for (const [nom, baixa] of fonts(avui)) {
-    const rebuts = await intenta(nom, baixa)
-    if (!rebuts) continue
-    const vistos = new Set<string>()
-    const nets = rebuts
-      .flatMap(corregeix)
-      .map((a) => ({ ...a, lloc: a.lloc ? decodeEntitats(a.lloc) : null }))
-      .filter((a) => a.dataFi >= avui && esActe(a) && !NEGOCIS_PRIVATS.test(a.lloc ?? ''))
-      // Una mateixa font de vegades anuncia dues vegades el mateix acte.
-      .filter((a) => {
-        const clau = [normalitza(a.titol), a.municipiCodi, a.dataInici, a.horaInici].join('|')
-        if (vistos.has(clau)) return false
-        vistos.add(clau)
-        return true
-      })
-    console.log(`  · ${nom}: ${nets.length} actes vigents de ${rebuts.length}`)
-    lots.push([nom, nets])
-  }
-
-  const pendents: PendentClassificar[] = []
-  const { rows } = await pool.query<{ titol: string }>(
-    'SELECT DISTINCT titol FROM esdeveniments WHERE font = ANY($1)',
-    [FONTS]
-  )
-  const coneguts = new Set(rows.map((r) => r.titol))
-
-  for (const [nom, actes] of lots) {
-    if (!actes.length) continue
-    const client = await pool.connect()
-    try {
-      await client.query('BEGIN')
-      let repetits = 0
-      for (const a of actes) {
-        if ((await desa(client, a, pendents)) === 'repetit') repetits++
-      }
-      await client.query('COMMIT')
-      const sense = actes.filter((a) => !a.municipiCodi).length
-      console.log(
-        `  ✓ ${nom}: ${actes.length} actes (${repetits} repetits, ${sense} sense municipi)`
-      )
-    } catch (err) {
-      await client.query('ROLLBACK')
-      console.error(`  ✗ ${nom}: ${(err as Error).message}`)
-      process.exitCode = 1
-    } finally {
-      client.release()
-    }
-  }
-
-  // La fila pot haver passat a una font més completa: l'avís porta el que hi ha
-  // ara. D'un títol que ja hi era no es torna a avisar.
-  const { rows: finals } = await pool.query<PendentClassificar>(
-    `SELECT id, titol, font_url AS url FROM esdeveniments e WHERE id = ANY($1)
-     AND NOT EXISTS (SELECT 1 FROM esdeveniments_subtemes WHERE esdeveniment_id = e.id)
-     ORDER BY data_inici, id`,
-    [pendents.map((p) => p.id)]
-  )
-  await avisaPendents(
-    'Agenda Baix Camp',
-    finals.filter((p) => !coneguts.has(p.titol))
-  )
+  await importaAgenda({
+    nom: 'Baix Camp',
+    avui,
+    fonts: fonts(avui),
+    criteris: CRITERIS,
+    correccions: CORRECCIONS,
+    descarta: (a) => NEGOCIS_PRIVATS.test(a.lloc ?? ''),
+  })
 }
 
 main()
