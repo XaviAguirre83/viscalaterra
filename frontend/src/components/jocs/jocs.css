@@ -1,4 +1,4 @@
-/* Peces visuals comunes de les vistes dels jocs (GeoFreak, Capital<>Comarca…):
+/* Peces visuals comunes de les vistes dels jocs (GeoFreak, Comarques i capitals…):
    el marc de la vista, els modals, els botons, les targetes d'opció i els camps
    del wizard. Són globals (prefix joc-) perquè travessen components: el modal
    el fan servir el wizard, la sortida i els resultats, i les targetes, els

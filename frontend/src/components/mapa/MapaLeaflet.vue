@@ -139,7 +139,7 @@ function posicioEtiqueta(poligon: L.Polygon): PosicioEtiqueta {
 }
 
 // Contingut d'una etiqueta: el nom i, si n'hi ha, una segona línia (p. ex. la
-// capital, a Capital<>Comarca). Com a nodes de text, no HTML: ve de dades
+// capital, a Comarques i capitals). Com a nodes de text, no HTML: ve de dades
 // externes.
 function contingutEtiqueta(nom: string, detall?: string): HTMLElement {
   const el = document.createElement('span')
@@ -2867,7 +2867,7 @@ watch(
   display: none;
 }
 
-/* Segona línia (p. ex. la capital a Capital<>Comarca) */
+/* Segona línia (p. ex. la capital a Comarques i capitals) */
 .joc-etiqueta__detall {
   display: block;
   font-size: 0.88em;

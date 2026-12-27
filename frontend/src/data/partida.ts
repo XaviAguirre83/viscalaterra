@@ -1,11 +1,11 @@
-// Rondes d'una partida dels jocs (GeoFreak, Capital<>Comarca…): quin objectiu
+// Rondes d'una partida dels jocs (GeoFreak, Comarques i capitals…): quin objectiu
 // toca, què passa amb cada resposta, la pista i la puntuació.
 //
 // Tot el mòdul és pur (sense Vue ni estat), com `data/temporal.ts`: la lògica
 // és fàcilment testejable i el motor de partida (`composables/useMotorJoc.ts`)
 // només hi afegeix reactivitat, torns i rellotges. Cada joc hi posa el
 // significat dels codis: a GeoFreak són demarcacions del mapa; a
-// Capital<>Comarca, comarques (es pregunti la capital o la comarca).
+// Comarques i capitals, comarques (es pregunti la capital o la comarca).
 
 // ── Rondes ─────────────────────────────────────────────────────────────────
 //

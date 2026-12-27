@@ -13,7 +13,7 @@ import type { JugadorConfig } from '@/data/jugadors'
 
 export type { JugadorConfig }
 
-// Motor de partida comú als jocs (GeoFreak, Capital<>Comarca…). Cada joc en
+// Motor de partida comú als jocs (GeoFreak, Comarques i capitals…). Cada joc en
 // fa el seu store de Pinia: la configuració pròpia (modalitat, nivell…) +
 // aquest motor, que no sap de què va el joc — només de codis que s'han
 // d'encertar (lògica de rondes a @/data/partida).

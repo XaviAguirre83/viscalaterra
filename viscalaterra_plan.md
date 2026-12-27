@@ -70,7 +70,7 @@ Desplegable des del botó ☰, en tres grups separats per una línia:
 - **Agenda** (`/agenda`) — esdeveniments (temporal). Filtres On?/Què?/Quan?.
 - **Taulell d'anuncis** (`/anuncis`) — tauler veïnal _(en construcció)_.
 - **Fet a la terra** (`/fet-a-la-terra`) — cercador de productes manufacturats a Catalunya; a futur, espai de venda per a petits productors locals _(en construcció)_.
-- **Jocs** (`/jocs`) — jocs sobre el coneixement del territori (Geodèria, Capital<>Comarca…).
+- **Jocs** (`/jocs`) — jocs sobre el coneixement del territori (Geodèria, Comarques i capitals…).
 
 **Botiga**
 
@@ -451,7 +451,7 @@ Joc d'identificació territorial. Ruta: `/jocs/geoderia`. La pàgina `/jocs` act
 - **Una oportunitat per torn en multijugador** (2026-11-24): amb més d'un jugador, el primer error ja tanca el torn (l'objectiu torna a la cua i juga el següent); els 3 intents només es mantenen amb un sol jugador. Al HUD, els puntets d'intents només es veuen amb un sol jugador.
 - **Rondes per passades** (2026-11-24): un objectiu fallat o passat no torna a sortir fins que no han sortit tots els altres pendents (p. ex. a «On és...?» amb els municipis del Maresme, si es falla Teià, no torna fins que no hagin sortit tots els que queden). Abans podia tornar a la ronda següent per atzar.
 - **Nom de les encertades al mapa** (2026-11-24): en passar el ratolí per sobre d'una demarcació ja encertada (o tocar-la al mòbil) n'apareix el nom, centrat sobre el territori. Només de les encertades (no delata cap resposta) i una sola etiqueta alhora: fixes per a totes no es llegirien amb centenars de municipis.
-- **Revisió del mapa en acabar** (2026-11-24): als resultats, «Revisa el mapa» amaga el modal i deixa el mapa complet a la vista amb els noms de tots els territoris fixos (per memoritzar-los o situar-se), sense solapar-se: tenen preferència els més grans i en apropar-s'hi n'apareixen més. Un interruptor «Noms» els amaga (per posar-se a prova) i «Torna als resultats» (o Esc) hi torna sense repetir la celebració. En multijugador, llegenda de colors (qui ha conquerit què); a Capital<>Comarca, cada nom porta la capital a sota. Cada nom va centrat al seu territori (pot sobresortir-ne, però mai es desplaça per fer-lo cabre: si no hi cap, no es pinta fins que t'hi apropes). El «centre» és el punt de dins que millor combina allunyar-se de les vores i acostar-se al centre de masses: el centroide sol quedava desplaçat (una punta l'estira) i el pol d'inaccessibilitat sol, en una franja com el Maresme, se n'anava a l'extrem ample.
+- **Revisió del mapa en acabar** (2026-11-24): als resultats, «Revisa el mapa» amaga el modal i deixa el mapa complet a la vista amb els noms de tots els territoris fixos (per memoritzar-los o situar-se), sense solapar-se: tenen preferència els més grans i en apropar-s'hi n'apareixen més. Un interruptor «Noms» els amaga (per posar-se a prova) i «Torna als resultats» (o Esc) hi torna sense repetir la celebració. En multijugador, llegenda de colors (qui ha conquerit què); a Comarques i capitals, cada nom porta la capital a sota. Cada nom va centrat al seu territori (pot sobresortir-ne, però mai es desplaça per fer-lo cabre: si no hi cap, no es pinta fins que t'hi apropes). El «centre» és el punt de dins que millor combina allunyar-se de les vores i acostar-se al centre de masses: el centroide sol quedava desplaçat (una punta l'estira) i el pol d'inaccessibilitat sol, en una franja com el Maresme, se n'anava a l'extrem ample.
 - Cronòmetre de temps total.
 - Una demarcació encertada queda marcada permanentment al mapa i no torna a sortir.
 - El zoom és lliure en qualsevol modalitat i nivell.
@@ -511,7 +511,7 @@ tots, el mapa complet resplendeix i surten els resultats.
 - **Es pot saltar** tocant el mapa, amb el botó «Mostra els resultats» o amb Esc. Els
   tocs del primer segon i mig no compten: venen d'escurçar l'última peça.
 - **El mapa es veu sencer**: si s'havia apropat, abans torna a la vista inicial.
-- És a tots els jocs i modalitats. A Capital<>Comarca, cada nom porta la capital a
+- És a tots els jocs i modalitats. A Comarques i capitals, cada nom porta la capital a
   sota; en multijugador, cada peça té el color de qui l'ha conquerida.
 
 **Feedback i estètica**: a «Com es diu...?», encert → flaix verd + halo blanc que
@@ -618,11 +618,13 @@ Jocs d'identificació d'escuts heràldics i banderes de les demarcacions catalan
 
 **Requisit previ d'assets**: cal disposar de les imatges (SVG preferiblement) de tots els escuts i banderes de províncies, comarques i municipis. És feina de recollida de dades independent del desenvolupament del joc.
 
-### Capital<>Comarca (segon joc)
+### Comarques i capitals (segon joc)
 
 Joc d'associació entre comarques i les seves capitals. Ruta: `/jocs/capital-comarca`; al menú de jocs, just després de Geodèria.
 
 > **Nom i mecànica** (2026-11-21): abans "Capitals de comarca". Rebatejat **Capital<>Comarca** perquè es juga en tots dos sentits. Es respon sempre escrivint: la idea inicial de clicar al mapa (fer hover pels municipis de la comarca fins a trobar-ne la capital, amb zoom automàtic a la comarca) queda descartada.
+>
+> **Nom** (2026-12-27): **Capital<>Comarca** → **Comarques i capitals**, que es llegeix natural. L'adreça i els noms interns del codi (`capitalComarca`) no canvien.
 
 Sempre les 43 comarques — **no hi ha nivells de dificultat**, ja que no hi ha marge on variar-la significativament. La dificultat ve donada únicament per la modalitat. Rànking separat per modalitat; la puntuació és la fórmula comuna dels jocs sense multiplicador de nivell (temps i ràtio d'encerts).
 

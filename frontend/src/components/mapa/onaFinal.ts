@@ -21,7 +21,7 @@ import {
 
 export interface TerritoriMapa {
   nom: string
-  // Segona línia, si n'hi ha (la capital, a Capital<>Comarca).
+  // Segona línia, si n'hi ha (la capital, a Comarques i capitals).
   detall?: string
   // On va el nom, en px del contenidor del mapa.
   centre: Punt

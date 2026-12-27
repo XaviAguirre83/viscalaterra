@@ -36,7 +36,7 @@ export interface ModeJocMapa {
   // el mapa (sense solapar-se). Absent o false = només en hover o en tocar-les.
   nomsFixos?: boolean
   // Segona línia de l'etiqueta d'una encertada, per codi (p. ex. la capital a
-  // Capital<>Comarca). Absent o null = només el nom.
+  // Comarques i capitals). Absent o null = només el nom.
   detallsEtiqueta?: Record<string, string> | null
   // Franges del viewport (px) que el HUD de la partida tapa a dalt, a baix i
   // a l'esquerra: el territori de joc s'enquadra a l'espai que queda lliure,

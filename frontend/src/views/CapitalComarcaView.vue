@@ -32,7 +32,7 @@ import { useVistaJoc } from '@/composables/useVistaJoc'
 import type { ModeJocMapa } from '@/stores/mapa'
 import '@/components/jocs/jocs.css'
 
-// Capital<>Comarca (spec: viscalaterra_plan.md § Capital<>Comarca). Dues
+// Comarques i capitals (spec: viscalaterra_plan.md § Comarques i capitals). Dues
 // modalitats: «Quina és la capital de...?» (es mostra la comarca, s'escriu la
 // capital) i «De quina comarca és capital...?» (al revés). Sempre les 43
 // comarques i sempre responent per escrit: al mapa no es clica. El mapa queda
