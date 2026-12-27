@@ -35,7 +35,7 @@ import {
   type Tros,
 } from './pintura'
 
-// Dibuix de la peça que es gira («On és...?»); la geometria és a @/data/peca3d. Al
+// Dibuix de la peça que es gira en respondre; la geometria és a @/data/peca3d. Al
 // mateix canvas s'hi pinta l'ona final (./onaFinal).
 //
 // Es pinta en un <canvas> propi, posat sobre el mapa, que només existeix mentre
@@ -59,6 +59,8 @@ export interface OpcionsGir {
   estilDespres: PathOptions
   // Durada relativa: 1, normal; menys, més ràpid.
   ritme: number
+  // Quant s'espera abans d'enlairar-se (s).
+  retard?: number
   // Encerts seguits: l'aura i l'ona creixen amb la ratxa.
   ratxa: number
   marges: Vista['marges']
@@ -81,6 +83,8 @@ export interface GirPeca {
   comenca: (opcions: OpcionsGir) => boolean
   // Si n'hi ha una enlaire, la fa aterrar ara mateix. Retorna si n'hi havia.
   acaba: () => boolean
+  // El mateix, si no és un rebot de la resposta (vegeu ANTIREBOT).
+  escurca: () => void
   // L'ona final. Retorna false si no es pot (i llavors no crida enAcabar).
   onaFinal: (opcions: OpcionsOna) => boolean
   // La fa acabar abans d'hora.
@@ -107,9 +111,9 @@ const MAX_PIXELS = 4e6
 // El que és difós (l'ombra, l'aura) es pinta en un canvas petit, amb aquests
 // píxels reals per px, i s'amplia: no es nota i costa molt menys.
 const RESOLUCIO_DIFOS = 0.5
-// Antirebot (ms): just després d'enlairar-se o d'aterrar, els tocs no compten.
-// Són el segon d'un doble toc, o arriben tard per escurçar l'animació, i
-// respondrien una pregunta que encara no s'ha vist.
+// Antirebot (ms): just després d'enlairar-se o d'aterrar, els tocs (o la tecla de
+// retorn) no compten. Són el segon d'un doble toc, o arriben tard per escurçar
+// l'animació, i respondrien una pregunta que encara no s'ha vist.
 const ANTIREBOT = 300
 // L'ona final, en acabar o en saltar-se-la, s'esvaeix en aquesta estona (s) i deixa
 // el mapa com el fons dels resultats (.joc-modal-fons): el canvi no es nota.
@@ -205,8 +209,11 @@ export function creaGirPeca(contenidor: HTMLElement): GirPeca {
   let canvas: HTMLCanvasElement | null = null
   let g: Llenc | null = null
   // Còpia de les rajoles (i el color de darrere): la textura de les peces.
-  let fons: HTMLCanvasElement | null = null
+  let fons: Llenc | null = null
   let colorFons = ''
+  // Les que el mapa ja té carregades (en viu), i quantes n'hi havia en copiar-les.
+  const carregades = contenidor.getElementsByClassName('leaflet-tile-loaded')
+  let copiades = 0
   // El canvas petit (vegeu RESOLUCIO_DIFOS).
   let difos: Llenc | null = null
   let amplada = 0
@@ -250,15 +257,14 @@ export function creaGirPeca(contenidor: HTMLElement): GirPeca {
       // Un doble clic faria zoom.
       canvas.addEventListener('dblclick', (e) => e.stopPropagation())
     }
-    fons ??= document.createElement('canvas')
     g = prepara(canvas)
+    fons = prepara(fons?.canvas ?? document.createElement('canvas'))
     difos = prepara(difos?.canvas ?? document.createElement('canvas'), RESOLUCIO_DIFOS)
-    const k = prepara(fons)
-    if (!g || !difos || !k) {
+    if (!g || !fons || !difos) {
       desmunta()
       return false
     }
-    copiaRajoles(k)
+    copiaRajoles(fons)
     // La tipografia dels titulars del web.
     lletra = getComputedStyle(contenidor).getPropertyValue('--font-display').trim() || lletra
     return true
@@ -277,7 +283,7 @@ export function creaGirPeca(contenidor: HTMLElement): GirPeca {
     canvas?.remove()
     // El Safari de l'iPhone triga a alliberar la memòria d'un canvas que ja no es
     // fa servir (i en té un límit); a mida zero, l'allibera de seguida.
-    for (const c of [canvas, fons, difos?.canvas, ...extres]) if (c) c.width = c.height = 0
+    for (const c of [canvas, fons?.canvas, difos?.canvas, ...extres]) if (c) c.width = c.height = 0
     canvas = fons = g = difos = null
     extres = []
   }
@@ -286,6 +292,8 @@ export function creaGirPeca(contenidor: HTMLElement): GirPeca {
   // pinta al damunt). El canvas queda «brut» (són imatges d'un altre domini),
   // però només s'hi copia: mai se'n llegeixen els píxels.
   function copiaRajoles(k: Llenc) {
+    k.clearRect(0, 0, amplada, alcada)
+    copiades = carregades.length
     colorFons = getComputedStyle(contenidor).backgroundColor
     const origen = contenidor.getBoundingClientRect()
     // Vores a píxel sencer: si no, es veurien escletxes entre rajoles.
@@ -314,7 +322,7 @@ export function creaGirPeca(contenidor: HTMLElement): GirPeca {
     const w0 = Math.min(amplada, x + w) - x0
     const h0 = Math.min(alcada, y + h) - y0
     if (!fons || w0 <= 0 || h0 <= 0) return
-    k.drawImage(fons, x0 * dpr, y0 * dpr, w0 * dpr, h0 * dpr, x0, y0, w0, h0)
+    k.drawImage(fons.canvas, x0 * dpr, y0 * dpr, w0 * dpr, h0 * dpr, x0, y0, w0, h0)
   }
 
   function farceix(k: Llenc, estil: PathOptions, cami?: Path2D) {
@@ -691,6 +699,9 @@ export function creaGirPeca(contenidor: HTMLElement): GirPeca {
       return
     }
     canvas.style.pointerEvents = ambTocs ? 'auto' : 'none'
+    // Si el mapa s'acabava de moure (en triar una opció de la pista, per exemple),
+    // encara n'arriben.
+    if (fons && carregades.length !== copiades) copiaRajoles(fons)
     g.clearRect(0, 0, amplada, alcada)
     if (ona) pintaOna(g, ona.efecte, ona.fi)
     for (const e of efectes) e.pinta(g, e.t)
@@ -728,7 +739,7 @@ export function creaGirPeca(contenidor: HTMLElement): GirPeca {
         : llocPeca(peca, escala, nom, vista),
       escala,
       quieta,
-      t: 0,
+      t: -(opcions.retard ?? 0) / opcions.ritme,
       // Es preparen ara: en aterrar, el mapa i la vista ja tenen prou feina.
       efectes:
         opcions.encert && !quieta
@@ -772,10 +783,14 @@ export function creaGirPeca(contenidor: HTMLElement): GirPeca {
     fotograma = requestAnimationFrame(pas)
   }
 
+  function escurca() {
+    if (performance.now() >= sordFins) aterra()
+  }
+
   // Tocar el mapa amb una peça enlaire només escurça l'animació: no respon res.
   function enClic(e: Event) {
     e.stopPropagation()
-    if (performance.now() >= sordFins) aterra()
+    escurca()
   }
 
   function atura() {
@@ -789,5 +804,5 @@ export function creaGirPeca(contenidor: HTMLElement): GirPeca {
     desmunta()
   }
 
-  return { comenca, acaba: aterra, onaFinal, saltaOna, atura, destrueix }
+  return { comenca, acaba: aterra, escurca, onaFinal, saltaOna, atura, destrueix }
 }

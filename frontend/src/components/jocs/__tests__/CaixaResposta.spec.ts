@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, vi } from 'vitest'
+import { afterEach, describe, it, expect, beforeAll, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import CaixaResposta from '../CaixaResposta.vue'
 import type { Candidat } from '@/data/partida'
@@ -12,9 +12,15 @@ const CANDIDATS: Candidat[] = [
   { codi: '07', nom: 'Manresa' },
 ]
 
-function muntar(opcionsPista: Candidat[] | null = null) {
+function muntar(opcionsPista: Candidat[] | null = null, deixaVeureMapa = false) {
   return mount(CaixaResposta, {
-    props: { candidats: CANDIDATS, opcionsPista, placeholder: 'Escriu…', etiqueta: 'Resposta' },
+    props: {
+      candidats: CANDIDATS,
+      opcionsPista,
+      placeholder: 'Escriu…',
+      etiqueta: 'Resposta',
+      deixaVeureMapa,
+    },
     attachTo: document.body,
   })
 }
@@ -97,5 +103,72 @@ describe('CaixaResposta.vue', () => {
     await opcions[1]!.trigger('mousedown')
     expect(w.emitted('respon')).toEqual([['24']])
     w.unmount()
+  })
+
+  it('Enter sense res escrit avisa; amb la tecla mantinguda, ni avisa ni respon', async () => {
+    const w = muntar()
+    const input = w.find('input')
+    await input.trigger('keydown', { key: 'Enter', repeat: true })
+    expect(w.emitted('salta')).toBeUndefined()
+    await input.trigger('keydown', { key: 'Enter' })
+    expect(w.emitted('salta')).toHaveLength(1)
+    await input.setValue('vic')
+    await input.trigger('keydown', { key: 'Enter', repeat: true })
+    expect(w.emitted('respon')).toBeUndefined()
+    w.unmount()
+  })
+})
+
+describe('CaixaResposta.vue — el teclat del mòbil', () => {
+  // `teclat`: l'alçada (px) que en tapa el teclat en pantalla.
+  function posaPantalla(tactil: boolean, teclat: number) {
+    vi.stubGlobal('matchMedia', (consulta: string) => ({
+      matches: tactil && consulta === '(pointer: coarse)',
+    }))
+    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(700)
+    vi.stubGlobal('visualViewport', { height: 700 - teclat, scale: 1 })
+  }
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  // Respon i diu si la caixa hi conserva el focus.
+  async function respon(deixaVeureMapa: boolean) {
+    const w = muntar(null, deixaVeureMapa)
+    const input = w.find<HTMLInputElement>('input')
+    input.element.focus()
+    await input.setValue('vic')
+    await input.trigger('keydown', { key: 'Enter' })
+    expect(w.emitted('respon')).toEqual([['24']])
+    const enfocada = document.activeElement === input.element
+    w.unmount()
+    return enfocada
+  }
+
+  it('si s’ha de veure el mapa, s’amaga en respondre', async () => {
+    posaPantalla(true, 300)
+    expect(await respon(true)).toBe(false)
+    expect(await respon(false)).toBe(true)
+  })
+
+  it('amb ratolí, o amb un teclat de debò, el focus no es mou de la caixa', async () => {
+    posaPantalla(false, 0)
+    expect(await respon(true)).toBe(true)
+    posaPantalla(true, 55)
+    expect(await respon(true)).toBe(true)
+  })
+
+  it('i només surt en tocar la caixa', () => {
+    const enfocada = (tactil: boolean) => {
+      posaPantalla(tactil, 0)
+      const w = muntar(null, true)
+      w.vm.focus()
+      const actiu = document.activeElement === w.find('input').element
+      w.unmount()
+      return actiu
+    }
+    expect(enfocada(true)).toBe(false)
+    expect(enfocada(false)).toBe(true)
   })
 })

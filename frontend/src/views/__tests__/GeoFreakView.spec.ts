@@ -7,10 +7,12 @@ import { createI18n } from 'vue-i18n'
 import ca from '@/i18n/locales/ca.json'
 import { useGeofreakStore } from '@/stores/geofreak'
 import { useTerritorisStore } from '@/stores/territoris'
+import type { ModalitatJoc } from '@/data/geofreak'
 import GeoFreakView from '../GeoFreakView.vue'
 
-// «On és...?»: el que passa entre tocar un territori i que la resposta compti.
-// El mapa és simulat: la peça es queda enlaire fins que la prova la fa aterrar.
+// El que passa entre respondre (tocant un territori o escrivint-ne el nom) i que la
+// resposta compti. El mapa és simulat: la peça es queda enlaire fins que la prova la
+// fa aterrar.
 const mapa = vi.hoisted(() => {
   let enAterrar: (() => void) | null = null
   const acabaGir = vi.fn<() => boolean>(() => {
@@ -32,7 +34,14 @@ const mapa = vi.hoisted(() => {
     return true
   })
   const saltaOna = vi.fn<() => void>(() => enAcabar?.())
-  return { giraPeca, acabaGir, onaFinal, saltaOna, oblida: () => (enAterrar = enAcabar = null) }
+  return {
+    exposat: { giraPeca, acabaGir, escurcaGir: acabaGir, onaFinal, saltaOna },
+    giraPeca,
+    acabaGir,
+    onaFinal,
+    saltaOna,
+    oblida: () => (enAterrar = enAcabar = null),
+  }
 })
 
 vi.mock('@/components/mapa/MapaLeaflet.vue', async () => {
@@ -43,9 +52,8 @@ vi.mock('@/components/mapa/MapaLeaflet.vue', async () => {
       props: { modeJoc: { type: Object, default: null } },
       emits: ['clicJoc'],
       setup(_, { expose }) {
-        const { giraPeca, acabaGir, onaFinal, saltaOna } = mapa
-        expose({ giraPeca, acabaGir, onaFinal, saltaOna, flaixJoc: vi.fn<() => void>() })
-        return () => crea('div', { class: 'mapa' })
+        expose(mapa.exposat)
+        return () => crea('div', { class: 'leaflet-container', tabindex: 0 })
       },
     }),
   }
@@ -75,6 +83,7 @@ async function munta() {
   })
   await router.push('/jocs/geoderia')
   w = mount(RouterView, {
+    attachTo: document.body,
     global: {
       plugins: [router, i18n],
       stubs: {
@@ -91,10 +100,14 @@ async function munta() {
   await flushPromises()
 }
 
-// Partida de «On és...?» amb les quatre províncies, ja començada.
-async function comenca(jugadors = [{ nom: '', color: '' }], objectius = codis) {
+// Partida amb les quatre províncies, ja començada.
+async function comenca(
+  jugadors = [{ nom: '', color: '' }],
+  objectius = codis,
+  modalitat: ModalitatJoc = 'onEs'
+) {
   await munta()
-  geofreak.defineixModalitat('onEs')
+  geofreak.defineixModalitat(modalitat)
   geofreak.defineixNivell(objectius === codis ? 0 : 8)
   geofreak.defineixJugadors(jugadors)
   geofreak.comencaPartida(objectius)
@@ -104,6 +117,18 @@ async function comenca(jugadors = [{ nom: '', color: '' }], objectius = codis) {
 async function toca(codi: string) {
   w.findComponent({ name: 'MapaLeaflet' }).vm.$emit('clicJoc', codi, nomDe.get(codi))
   await flushPromises()
+}
+// «Com es diu...?»: s'escriu el nom i s'envia amb la tecla de retorn.
+const comencaEscrivint = (jugadors?: { nom: string; color: string }[], objectius?: string[]) =>
+  comenca(jugadors, objectius, 'comEsDiu')
+const caixa = () => w.find<HTMLInputElement>('.joc-pregunta input')
+async function retorn() {
+  await caixa().trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+}
+async function escriu(codi: string) {
+  await caixa().setValue(nomDe.get(codi))
+  await retorn()
 }
 async function aterra() {
   mapa.acabaGir()
@@ -119,8 +144,21 @@ const objectiu = () => geofreak.partida!.objectiu!
 const unaAltra = () => codis.find((c) => c !== objectiu())!
 const pregunta = () => w.find('nav strong').text()
 const anunci = () => w.find('p.joc-sr-only').text()
+const girada = () => mapa.giraPeca.mock.lastCall![0]
 const opcionsGir = () => mapa.giraPeca.mock.lastCall![1]
 const resultats = () => w.findComponent({ name: 'ModalResultats' }).exists()
+
+// La pantalla: cap de les consultes de mida o de tipus es compleix, tret de `compleix`.
+function posaPantalla(compleix = '') {
+  window.matchMedia = vi.fn<typeof window.matchMedia>().mockImplementation(
+    (consulta) =>
+      ({
+        matches: consulta === compleix,
+        addEventListener: vi.fn<MediaQueryList['addEventListener']>(),
+        removeEventListener: vi.fn<MediaQueryList['removeEventListener']>(),
+      }) as unknown as MediaQueryList
+  )
+}
 
 enableAutoUnmount(afterEach)
 
@@ -131,11 +169,7 @@ beforeEach(() => {
   mapa.oblida()
   mapa.giraPeca.mockClear()
   mapa.onaFinal.mockClear()
-  window.matchMedia = vi.fn<typeof window.matchMedia>().mockReturnValue({
-    matches: false,
-    addEventListener: vi.fn<MediaQueryList['addEventListener']>(),
-    removeEventListener: vi.fn<MediaQueryList['removeEventListener']>(),
-  } as unknown as MediaQueryList)
+  posaPantalla()
 })
 
 describe('GeoFreakView — respondre tocant el mapa', () => {
@@ -226,6 +260,128 @@ describe('GeoFreakView — respondre tocant el mapa', () => {
     expect(geofreak.fase).toBe('partida')
     await aterra()
     expect(geofreak.fase).toBe('resultats')
+  })
+})
+
+describe('GeoFreakView — respondre escrivint', () => {
+  it('en encertar, gira la peça que es preguntava, i compta quan aterra', async () => {
+    await comencaEscrivint()
+    const codi = objectiu()
+    await escriu(codi)
+    expect(girada()).toBe(codi)
+    expect(opcionsGir()).toMatchObject({ nom: nomDe.get(codi), encert: true, retard: 0 })
+    expect(geofreak.pausada).toBe(true)
+    expect(geofreak.partida!.encertades).toEqual([])
+    await aterra()
+    expect(geofreak.pausada).toBe(false)
+    expect(geofreak.partida!.encertades).toEqual([codi])
+    expect(anunci()).toBe('Correcte!')
+  })
+
+  it('en fallar, gira la que s’ha escrit, i la pregunta segueix sent la mateixa', async () => {
+    await comencaEscrivint()
+    const [pregunta, escrita] = [objectiu(), unaAltra()]
+    await escriu(escrita)
+    expect(girada()).toBe(escrita)
+    expect(opcionsGir()).toMatchObject({ nom: nomDe.get(escrita), encert: false })
+    await aterra()
+    expect(geofreak.partida!.errors).toBe(1)
+    expect(objectiu()).toBe(pregunta)
+    // (Qui l'ha escrit ja sap què ha respost.)
+    expect(anunci()).not.toContain('Has tocat')
+  })
+
+  it('després d’un error es pot tornar a respondre sense esperar que aterri', async () => {
+    await comencaEscrivint()
+    const pregunta = objectiu()
+    await escriu(unaAltra())
+    await escriu(pregunta)
+    expect(geofreak.partida!.errors).toBe(1)
+    expect(girada()).toBe(pregunta)
+    await aterra()
+    expect(geofreak.partida!.encertades).toEqual([pregunta])
+  })
+
+  it('una resposta per a una pregunta que ja ha passat no compta', async () => {
+    await comencaEscrivint()
+    const pregunta = objectiu()
+    await escriu(pregunta)
+    await escriu(codis.find((c) => c !== pregunta)!)
+    expect(geofreak.partida!.encertades).toEqual([pregunta])
+    expect(geofreak.partida!.errors).toBe(0)
+    expect(mapa.giraPeca).toHaveBeenCalledTimes(1)
+  })
+
+  it('el que s’escriu amb la peça enlaire es conserva si la pregunta és la mateixa, i si no, s’esborra', async () => {
+    await comencaEscrivint()
+    await escriu(unaAltra())
+    await caixa().setValue('gi')
+    await aterra()
+    expect(caixa().element.value).toBe('gi')
+
+    await escriu(objectiu())
+    await caixa().setValue('gi')
+    await aterra()
+    expect(caixa().element.value).toBe('')
+  })
+
+  it('la tecla de retorn, sense res escrit, escurça l’animació', async () => {
+    await comencaEscrivint()
+    const codi = objectiu()
+    await escriu(codi)
+    await retorn()
+    expect(geofreak.partida!.encertades).toEqual([codi])
+    expect(mapa.giraPeca).toHaveBeenCalledTimes(1)
+  })
+
+  it('amb la pista, les opcions es tanquen i el mapa es reenquadra abans que la peça s’enlairi', async () => {
+    await comencaEscrivint()
+    const marge = (): number =>
+      w.findComponent({ name: 'MapaLeaflet' }).props('modeJoc').marges.dalt
+    const sensePista = marge()
+    await prem('Pista')
+    expect(marge()).toBeGreaterThan(sensePista)
+    let enEnlairarSe = NaN
+    mapa.giraPeca.mockImplementationOnce(() => {
+      enEnlairarSe = marge()
+      return true
+    })
+    await w.find('.joc-opcions button').trigger('mousedown')
+    await flushPromises()
+    expect(enEnlairarSe).toBe(sensePista)
+    expect(w.find('.joc-opcions').exists()).toBe(false)
+  })
+
+  it('si la peça no es pot girar, compta de seguida i, si és un error, sacseja la caixa', async () => {
+    await comencaEscrivint()
+    mapa.giraPeca.mockReturnValueOnce(false)
+    await escriu(unaAltra())
+    expect(geofreak.partida!.errors).toBe(1)
+    expect(geofreak.pausada).toBe(false)
+    await vi.waitFor(() => expect(caixa().classes()).toContain('joc-resposta--sacseig'))
+  })
+
+  it('tocar el mapa per escurçar-la no treu el focus de la caixa', async () => {
+    await comencaEscrivint()
+    await escriu(objectiu())
+    w.find<HTMLElement>('.leaflet-container').element.focus()
+    await aterra()
+    expect(document.activeElement).toBe(caixa().element)
+  })
+
+  it('en pantalla tàctil, el teclat no surt sol; en respondre s’amaga, i la peça s’hi espera', async () => {
+    posaPantalla('(pointer: coarse)')
+    await comencaEscrivint()
+    expect(document.activeElement).not.toBe(caixa().element)
+
+    caixa().element.focus()
+    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(700)
+    vi.stubGlobal('visualViewport', { height: 400, scale: 1 })
+    await escriu(objectiu())
+    expect(document.activeElement).not.toBe(caixa().element)
+    expect(opcionsGir()).toMatchObject({ retard: 0.3 })
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
   })
 })
 

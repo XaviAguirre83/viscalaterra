@@ -979,10 +979,10 @@ function estilHoverPerFeature(
 
 // ── Feedback visual del joc ────────────────────────────────────────────────
 //
-// Encert d'una resposta escrita (animació sobre el canvas, per rAF): verd intens
-// amb un halo blanc al contorn; halo, verd i gruix es fonen progressivament cap
-// a l'estil definitiu d'encertada (color de tema). Les respostes que es donen
-// tocant el mapa giren la peça (giraPeca, més avall).
+// Encert a Comarques i capitals (animació sobre el canvas, per rAF): verd intens
+// amb un halo blanc al contorn; halo, verd i gruix es fonen progressivament cap a
+// l'estil definitiu d'encertada (color de tema). A Geodèria, la peça es gira
+// (giraPeca, més avall).
 
 const VERD_ENCERT = '#27a35f'
 
@@ -1098,11 +1098,11 @@ function flaixJoc(codi: string) {
   animacionsFlaix.set(codi, requestAnimationFrame(pas))
 }
 
-// ── La peça que es gira («On és...?») ──────────────────────────────────────
-// En tocar un territori, s'aixeca del mapa com una peça de trencaclosques, es
-// gira i ensenya el nom; si és l'encertat, torna al seu lloc amb una aura i les
-// veïnes salten. El dibuix és a ./girPeca.ts; aquí es passen els territoris a
-// píxels i es diu amb quin estil es pinta cadascun.
+// ── La peça que es gira ────────────────────────────────────────────────────
+// El territori que s'ha respost, tocant-lo o escrivint-ne el nom, s'aixeca del
+// mapa com una peça de trencaclosques, es gira i ensenya el nom; si és l'encertat,
+// torna al seu lloc amb una aura i les veïnes salten. El dibuix és a ./girPeca.ts;
+// aquí es passen els territoris a píxels i es diu amb quin estil es pinta cadascun.
 
 let gir: GirPeca | null = null
 // Quantes veïnes salten, com a molt (les més properes que es veuen).
@@ -1116,6 +1116,8 @@ interface OpcionsGiraPeca {
   // Durada relativa (1 = normal; menys, més ràpid) i encerts seguits.
   ritme: number
   ratxa: number
+  // Quant s'espera abans d'enlairar-se (s).
+  retard: number
   // La peça ja és al seu lloc: ara compta la resposta.
   enAterrar: () => void
 }
@@ -1187,6 +1189,11 @@ function giraPeca(codi: string, { color, encert, ...opcions }: OpcionsGiraPeca):
 // Si hi ha una peça enlaire, la fa aterrar de cop. Retorna si n'hi havia.
 function acabaGir(): boolean {
   return gir?.acaba() ?? false
+}
+
+// Com tocar el mapa: la fa aterrar, si no és un rebot de la mateixa resposta.
+function escurcaGir() {
+  gir?.escurca()
 }
 
 // ── L'ona final ────────────────────────────────────────────────────────────
@@ -1294,7 +1301,7 @@ function saltaOna() {
   acabaOna?.()
 }
 
-defineExpose({ flaixJoc, giraPeca, acabaGir, onaFinal, saltaOna })
+defineExpose({ flaixJoc, giraPeca, acabaGir, escurcaGir, onaFinal, saltaOna })
 
 // ── Gestió de clic ─────────────────────────────────────────────────────────
 

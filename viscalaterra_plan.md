@@ -480,15 +480,16 @@ autocomplete sobre el mapa). Sobre el mapa: barra de progrés, cronòmetre + pro
 confirmació, i també sortir de la pàgina (el logo, els menús o l'enrere del
 navegador): mentrestant la partida queda en pausa i, si es continua, segueix igual.
 
-**La peça que es gira** (2026-12-25, substitueix els flaixos verd i vermell a
-«On és...?»): el territori que es toca s'aixeca del mapa com la peça d'un
-trencaclosques, creix, es gira i ensenya el nom, que duu escrit al darrere. Si és
-el que es buscava, brilla amb una aura i, en tornar al seu lloc, els territoris
-del voltant fan un saltet, com una ona (amb l'última no: ve l'ona final). Si no ho
-és, la peça «diu que no» i hi torna.
+**La peça que es gira** (2026-12-25 a «On és...?», 2026-12-27 a «Com es diu...?»;
+substitueix els flaixos verd i vermell): el territori que es toca, o que s'escriu,
+s'aixeca del mapa com la peça d'un trencaclosques, creix, es gira i ensenya el nom,
+que duu escrit al darrere. Si és el que es buscava, brilla amb una aura i, en tornar
+al seu lloc, els territoris del voltant fan un saltet, com una ona (amb l'última no:
+ve l'ona final). Si no ho és, la peça «diu que no» i hi torna.
 
-- **L'error ensenya el nom del territori tocat**: així també se n'aprèn. No delata
-  la resposta de la ronda, i l'intent ja s'ha gastat.
+- **L'error gira el territori que s'ha respost**: així també se n'aprèn (com es diu
+  el que s'ha tocat, o on és el que s'ha escrit). No delata la resposta de la ronda, i
+  l'intent ja s'ha gastat.
 - **Mirar-la no costa temps**: amb la peça enlaire el cronòmetre és parat. La
   resposta compta quan aterra; fins llavors no canvien ni els comptadors ni la
   pregunta.
@@ -496,6 +497,12 @@ del voltant fan un saltet, com una ona (amb l'última no: ve l'ona final). Si no
   municipis són centenars de respostes). Tocar el mapa, o moure'l, l'escurça i no
   respon res: si no, un doble toc contestaria la pregunta següent sense haver-la
   vist.
+- **Escrivint** («Com es diu...?»): també l'escurça la tecla de retorn sense res
+  escrit. Després d'un error es pot tornar a respondre sense esperar-la; si la pregunta
+  ha canviat, no: aquella resposta era per a l'anterior.
+- **El teclat del mòbil s'amaga en respondre** («Com es diu...?»): tapa mig mapa, i no
+  es veurien ni la peça ni el territori següent. Torna en tocar la caixa, i tampoc no
+  surt sol en començar. Amb ordinador, la caixa té sempre el focus.
 
 **L'ona final** (2026-12-27): en completar la partida, abans dels resultats, el mapa
 s'apaga i una ona que surt de l'última peça encertada el torna a encendre: cada
@@ -514,13 +521,12 @@ tots, el mapa complet resplendeix i surten els resultats.
 - És a tots els jocs i modalitats. A Comarques i capitals, cada nom porta la capital a
   sota; en multijugador, cada peça té el color de qui l'ha conquerida.
 
-**Feedback i estètica**: a «Com es diu...?», encert → flaix verd + halo blanc que
-es fon cap al color final, i error → sacseig de la caixa (a «On és...?», la peça
-que es gira); anunci gran del nou objectiu al centre; ona final, confeti i recompte
-animat de punts en acabar. Tot respecta `prefers-reduced-motion` (la peça no es
-gira: el nom surt quiet sobre el territori; i no hi ha ona final). Els noms es
-construeixen amb article català correcte ("del Maresme", "de l'Anoia", "d'Osona" —
-mòdul `data/articles.ts`).
+**Feedback i estètica**: la peça que es gira; a «Com es diu...?», sacseig de la caixa
+si el que s'ha escrit no és cap territori (no compta com a error); anunci gran del nou
+objectiu al centre; ona final, confeti i recompte animat de punts en acabar. Tot
+respecta `prefers-reduced-motion` (la peça no es gira: el nom surt quiet sobre el
+territori; i no hi ha ona final). Els noms es construeixen amb article català correcte
+("del Maresme", "de l'Anoia", "d'Osona" — mòdul `data/articles.ts`).
 
 **Pausa**: mentre l'app està bloquejada en landscape al mòbil (overlay "Gira el
 dispositiu"), la partida es pausa i el cronòmetre no corre. Tampoc no corre amb una

@@ -1,10 +1,11 @@
 // La peça que es gira (mòdul pur, sense canvas ni Leaflet).
 //
-// A «On és...?», el territori que es toca s'aixeca del mapa com la peça d'un
-// trencaclosques, es gira i ensenya el nom que duu escrit al darrere. Aquí hi
-// ha la geometria: un prisma amb el contorn del territori, girat en 3D i
-// projectat amb perspectiva; a quina mida i on s'ensenya; com s'hi encaixa el
-// nom, i què fa a cada instant. El dibuix és a components/mapa/girPeca.ts.
+// A Geodèria, el territori que es respon (tocant-lo o escrivint-ne el nom)
+// s'aixeca del mapa com la peça d'un trencaclosques, es gira i ensenya el nom que
+// duu escrit al darrere. Aquí hi ha la geometria: un prisma amb el contorn del
+// territori, girat en 3D i projectat amb perspectiva; a quina mida i on s'ensenya;
+// com s'hi encaixa el nom, i què fa a cada instant. El dibuix és a
+// components/mapa/girPeca.ts.
 //
 // Coordenades en píxels del mapa: x cap a la dreta, y cap avall i z cap a qui
 // mira. Els temps, en segons.

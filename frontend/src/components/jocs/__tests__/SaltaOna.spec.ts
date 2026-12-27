@@ -50,12 +50,15 @@ describe('SaltaOna', () => {
     expect(salta).toHaveBeenCalledTimes(1)
   })
 
-  it('la tecla de retorn de l’última resposta, si encara es prem, no prem el botó', () => {
+  it('la tecla de retorn que venia de l’última peça, o que encara es prem, no prem el botó', () => {
     const boto = munta().find('button').element
-    const retorn = (repeat: boolean) =>
-      boto.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat, cancelable: true }))
     // `false`: l'acció de la tecla (prémer el botó) queda anul·lada.
-    expect(retorn(true)).toBe(false)
-    expect(retorn(false)).toBe(true)
+    const prem = (key: string, repeat = false) =>
+      boto.dispatchEvent(new KeyboardEvent('keydown', { key, repeat, cancelable: true }))
+    expect(prem('Enter')).toBe(false)
+    expect(prem('Tab')).toBe(true)
+    vi.advanceTimersByTime(2000)
+    expect(prem('Enter', true)).toBe(false)
+    expect(prem('Enter')).toBe(true)
   })
 })

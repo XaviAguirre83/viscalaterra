@@ -2,6 +2,7 @@
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { normalitza } from '@/data/text'
 import type { Candidat } from '@/data/partida'
+import { teclatObert } from './teclat'
 import './jocs.css'
 
 // Caixa de resposta escrita: input amb autocomplete sobre els candidats vius,
@@ -18,9 +19,17 @@ const props = defineProps<{
   opcionsPista: Candidat[] | null
   placeholder: string
   etiqueta: string
+  // El mapa s'ha de veure sencer: hi surten la pregunta i la resposta. En pantalla
+  // tàctil, el teclat (que en taparia mig) només surt en tocar la caixa, i s'amaga en
+  // respondre.
+  deixaVeureMapa?: boolean
 }>()
 
-const emit = defineEmits<{ respon: [codi: string] }>()
+const emit = defineEmits<{
+  respon: [codi: string]
+  // Enter sense res escrit: qui ja ha respost i no vol esperar l'animació.
+  salta: []
+}>()
 
 const text = ref('')
 const input = ref<HTMLInputElement | null>(null)
@@ -65,26 +74,38 @@ function sacseja() {
   })
 }
 
-// Respon un candidat: el joc decideix (i pot sacsejar) i la caixa queda
-// buida i enfocada per a la ronda següent.
+// A punt per escriure (o, si s'ha de veure el mapa, sense el teclat pel mig). Una
+// tauleta amb teclat de debò no en mostra cap: hi conserva el focus.
+function enfoca() {
+  const senseTeclat = props.deixaVeureMapa && window.matchMedia('(pointer: coarse)').matches
+  if (!senseTeclat) input.value?.focus()
+  else if (teclatObert()) input.value?.blur()
+}
+
+// Respon un candidat: el joc decideix (i pot sacsejar) i la caixa queda buida, a
+// punt per a la ronda següent.
 function respon(codi: string) {
   emit('respon', codi)
   text.value = ''
-  input.value?.focus()
+  enfoca()
 }
 
 // Enter: respon el suggeriment ressaltat amb les fletxes; si no n'hi ha, el
 // text exacte o el suggeriment únic; si és ambigu o no coincideix amb cap
 // candidat, sacseja sense penalitzar (l'error només compta quan es tria una
-// resposta vàlida equivocada).
-function envia() {
+// resposta vàlida equivocada). Amb la tecla mantinguda, només compta el primer.
+function envia(e: KeyboardEvent) {
+  if (e.repeat) return
   const ressaltat = suggeriments.value[index.value]
   if (ressaltat) {
     respon(ressaltat.codi)
     return
   }
   const q = normalitza(text.value.trim())
-  if (!q) return
+  if (!q) {
+    emit('salta')
+    return
+  }
   const exacte = props.candidats.find((c) => normalitza(c.nom) === q)
   const unic = exacte ?? (suggeriments.value.length === 1 ? suggeriments.value[0] : undefined)
   if (unic) {
@@ -99,7 +120,7 @@ onUnmounted(() => {
 })
 
 defineExpose({
-  focus: () => input.value?.focus(),
+  focus: enfoca,
   neteja: escNeteja,
   sacseja,
 })

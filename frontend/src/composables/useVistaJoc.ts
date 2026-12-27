@@ -13,8 +13,8 @@ export interface OpcionsVistaJoc {
   // El jugador respon escrivint (hi ha caixa de resposta a enfocar).
   ambResposta: () => boolean
   focusResposta: () => void
-  // Si hi ha una resposta donada que encara s'està mostrant (la peça enlaire de
-  // «On és...?»), la tanca de cop: es crida abans de sortir de la partida.
+  // Si hi ha una resposta donada que encara s'està mostrant (la peça enlaire, a
+  // Geodèria), la tanca de cop: es crida abans de sortir de la partida.
   acabaResposta?: () => void
   // L'ona final sobre el mapa complet. Retorna false si no se'n fa (i llavors no
   // crida `enAcabar`). `saltaOna` la fa acabar abans d'hora.
@@ -48,7 +48,7 @@ export function useVistaJoc(joc: MotorJocStore, opcions: OpcionsVistaJoc) {
 
   // També es pausa mentre es demana confirmació per sortir de la partida…
   const confirmantSortida = ref(false)
-  // …i mentre es mostra una resposta (la peça que es gira a «On és...?»): mirar
+  // …i mentre es mostra una resposta (la peça que es gira, a Geodèria): mirar
   // l'animació no ha de costar temps.
   const mostrantResposta = ref(false)
 

@@ -13,12 +13,15 @@ let errorDePintura: Error | null = null
 const textos = new Set<string>()
 const colors = new Set<unknown>()
 const llencos = new Set<HTMLCanvasElement>()
+// Les imatges (rajoles, altres canvas), cada cop que es pinten.
+let imatges: unknown[] = []
 function contextFals(this: HTMLCanvasElement): CanvasRenderingContext2D {
   llencos.add(this)
   const propietats: Record<string, unknown> = {
     canvas: this,
     measureText: (text: string) => ({ width: text.length * 55 }),
     fillText: (text: string) => textos.add(text),
+    drawImage: (imatge: unknown) => imatges.push(imatge),
     createLinearGradient: () => ({ addColorStop: () => {} }),
     createRadialGradient: () => ({ addColorStop: () => {} }),
     clearRect: () => {
@@ -101,6 +104,7 @@ beforeEach(() => {
   )
   errorDePintura = null
   for (const registre of [textos, colors, llencos]) registre.clear()
+  imatges = []
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
     contextFals as unknown as HTMLCanvasElement['getContext']
   )
@@ -146,6 +150,37 @@ describe('girPeca — vol', () => {
     gir.comenca(opcions({ ritme: 0.5 }))
     segons(DURADA_GIR / 2 + 0.1)
     expect(enAterrar).toHaveBeenCalledTimes(1)
+  })
+
+  it('amb retard, s’enlaira (i aterra) més tard, sigui quin sigui el ritme', () => {
+    for (const ritme of [1, 0.5]) {
+      enAterrar.mockClear()
+      gir.comenca(opcions({ ritme, retard: 0.3 }))
+      segons(DURADA_GIR * ritme + 0.2)
+      expect(enAterrar).not.toHaveBeenCalled()
+      segons(0.2)
+      expect(enAterrar).toHaveBeenCalledTimes(1)
+    }
+  })
+
+  it('si encara arriben rajoles del mapa, també es veuen a la peça', () => {
+    contenidor.innerHTML = '<div class="leaflet-tile-pane"><div class="leaflet-layer"></div></div>'
+    const [primera, segona] = [0, 1].map(() => {
+      const rajola = document.createElement('img')
+      rajola.className = 'leaflet-tile'
+      Object.defineProperty(rajola, 'naturalWidth', { value: 256 })
+      contenidor.querySelector('.leaflet-layer')!.append(rajola)
+      return rajola
+    }) as [HTMLImageElement, HTMLImageElement]
+    const copies = () => [primera, segona].map((r) => imatges.filter((i) => i === r).length)
+    primera.classList.add('leaflet-tile-loaded')
+    gir.comenca(opcions())
+    segons(0.3)
+    // Un sol cop, i no a cada fotograma.
+    expect(copies()).toEqual([1, 0])
+    segona.classList.add('leaflet-tile-loaded')
+    segons(0.3)
+    expect(copies()).toEqual([2, 1])
   })
 
   it('amb «redueix el moviment», ensenya el nom quiet i avisa igualment', () => {
@@ -201,6 +236,17 @@ describe('girPeca — escurçar i aturar', () => {
     expect(enAterrar).toHaveBeenCalledTimes(1)
     expect(gir.acaba()).toBe(false)
     segons(5)
+    expect(enAterrar).toHaveBeenCalledTimes(1)
+  })
+
+  it('escurca() també, però no si és un rebot de la mateixa resposta', () => {
+    gir.escurca()
+    gir.comenca(opcions())
+    segons(0.15)
+    gir.escurca()
+    expect(enAterrar).not.toHaveBeenCalled()
+    segons(0.3)
+    gir.escurca()
     expect(enAterrar).toHaveBeenCalledTimes(1)
   })
 
