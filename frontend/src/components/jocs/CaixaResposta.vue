@@ -19,10 +19,6 @@ const props = defineProps<{
   opcionsPista: Candidat[] | null
   placeholder: string
   etiqueta: string
-  // El mapa s'ha de veure sencer: hi surten la pregunta i la resposta. En pantalla
-  // tàctil, el teclat (que en taparia mig) només surt en tocar la caixa, i s'amaga en
-  // respondre.
-  deixaVeureMapa?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -74,11 +70,11 @@ function sacseja() {
   })
 }
 
-// A punt per escriure (o, si s'ha de veure el mapa, sense el teclat pel mig). Una
-// tauleta amb teclat de debò no en mostra cap: hi conserva el focus.
+// A punt per escriure. En pantalla tàctil, al contrari: el teclat taparia mig mapa, on
+// es veu la resposta, i només surt en tocar la caixa. (Una tauleta amb teclat de debò
+// no en mostra cap: hi conserva el focus.)
 function enfoca() {
-  const senseTeclat = props.deixaVeureMapa && window.matchMedia('(pointer: coarse)').matches
-  if (!senseTeclat) input.value?.focus()
+  if (!window.matchMedia('(pointer: coarse)').matches) input.value?.focus()
   else if (teclatObert()) input.value?.blur()
 }
 

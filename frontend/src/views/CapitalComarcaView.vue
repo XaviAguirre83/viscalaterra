@@ -26,6 +26,7 @@ import {
   type ModalitatCapitals,
 } from '@/data/capitalComarca'
 import { barreja, triaDistractors, type Candidat } from '@/data/partida'
+import type { Dors } from '@/data/peca3d'
 import { articleComarca, nomAmbArticle, nomAmbDe } from '@/data/articles'
 import { nomCurt } from '@/data/text'
 import { useVistaJoc } from '@/composables/useVistaJoc'
@@ -35,10 +36,10 @@ import '@/components/jocs/jocs.css'
 // Comarques i capitals (spec: viscalaterra_plan.md § Comarques i capitals). Dues
 // modalitats: «Quina és la capital de...?» (es mostra la comarca, s'escriu la
 // capital) i «De quina comarca és capital...?» (al revés). Sempre les 43
-// comarques i sempre responent per escrit: al mapa no es clica. El mapa queda
-// de fons: les comarques encertades s'hi pinten (amb el color del jugador, en
-// multijugador) i, a la primera modalitat, s'hi il·lumina la comarca
-// preguntada — a la segona no, perquè seria la resposta.
+// comarques i sempre responent per escrit: al mapa no es clica. A la primera
+// modalitat, el mapa il·lumina la comarca preguntada — a la segona no, perquè
+// seria la resposta. En respondre, la comarca s'hi gira i ensenya la parella; les
+// encertades hi queden pintades (amb el color del jugador, en multijugador).
 
 const { t, locale } = useI18n()
 const territoris = useTerritorisStore()
@@ -50,6 +51,7 @@ const caixaRef = ref<InstanceType<typeof CaixaResposta> | null>(null)
 // Peces de la vista comunes als jocs (cronòmetre, pausa, sortida, HUD…).
 const {
   confirmantSortida,
+  mostrantResposta,
   esMobil,
   esAmple,
   pasWizard,
@@ -66,7 +68,9 @@ const {
   textTorn,
   clauRonda,
   anunciResultat,
-  anunciaResultat,
+  respon,
+  segueixLaRonda,
+  passa,
   demanaSortida,
   continuaPartida,
   confirmaSortida,
@@ -79,10 +83,9 @@ const {
   tornaAResultats,
   margesRevisio,
 } = useVistaJoc(joc, {
-  ambResposta: () => true,
-  focusResposta: () => caixaRef.value?.focus(),
-  onaFinal: (enAcabar) => mapaRef.value?.onaFinal(enAcabar) ?? false,
-  saltaOna: () => mapaRef.value?.saltaOna(),
+  mapa: mapaRef,
+  caixa: caixaRef,
+  dors,
   obreConfiguracio,
 })
 
@@ -216,6 +219,15 @@ const candidats = computed<Candidat[]>(() =>
         .sort((a, b) => a.nom.localeCompare(b.nom, 'ca'))
 )
 
+// Al darrere de la peça, la parella: en gran, el que s'havia de respondre.
+function dors(codi: string): Dors {
+  const comarca = nomsComarca.value.get(codi) ?? codi
+  const capital = capitalsEtiqueta.value[codi] ?? ''
+  return esQuinaCapital.value
+    ? { nom: capital, detall: comarca }
+    : { nom: comarca, detall: capital }
+}
+
 // Nom amb què es mostra una resposta a les opcions de la pista: la capital
 // (la primera, si n'hi ha dues) o la comarca.
 function nomResposta(codi: string): string {
@@ -224,35 +236,24 @@ function nomResposta(codi: string): string {
     : (nomsComarca.value.get(codi) ?? codi)
 }
 
+// En triar-ne una es tanquen.
 const opcionsPista = computed(() =>
-  joc.pista ? joc.pista.map((codi) => ({ codi, nom: nomResposta(codi) })) : null
+  joc.pista && !mostrantResposta.value
+    ? joc.pista.map((codi) => ({ codi, nom: nomResposta(codi) }))
+    : null
 )
 
 // La pista es pot demanar si la ronda no en té ja i queda més d'una comarca.
 const pistaDisponible = computed(() => !joc.pista && vives.value.length > 1)
 
-// Encert: la comarca s'il·lumina al mapa (també a la segona modalitat: així
-// s'aprèn on és). Error: sacseig de la caixa.
-function respon(codi: string) {
-  const resultat = joc.respon(codi)
-  if (resultat === 'encert') mapaRef.value?.flaixJoc(codi)
-  else if (resultat === 'error' || resultat === 'salt') caixaRef.value?.sacseja()
-  anunciaResultat(resultat)
-}
-
 // 4 opcions: la resposta bona i 3 distractors, primer de la mateixa província
 // (només capitals de comarca, o només comarques, segons la modalitat).
 function demanaPista() {
+  if (!segueixLaRonda()) return
   const codi = objectiu.value
   if (!codi || joc.pista) return
   const grups = grupsDistractors(codi, vives.value, (c) => provinciesPerComarca.value.get(c) ?? [])
   joc.activaPista(barreja([codi, ...triaDistractors(codi, grups)]))
-}
-
-function passa() {
-  joc.passaRonda()
-  caixaRef.value?.neteja()
-  caixaRef.value?.focus()
 }
 
 // ── Inici i final de partida ───────────────────────────────────────────────
@@ -282,7 +283,7 @@ const margesMapa = computed(() => {
   if (revisant.value) return margesRevisio.value
   const marcadors = esMobil.value ? 116 : 68
   // Amb la pista demanada, la caixa creix amb les 4 opcions.
-  const opcions = joc.pista ? (esMobil.value ? 106 : 90) : 0
+  const opcions = opcionsPista.value ? (esMobil.value ? 106 : 90) : 0
   return {
     dalt: marcadors + (esAmple.value ? 0 : 74 + opcions),
     baix: 84,
@@ -386,6 +387,7 @@ const modeJocMapa = computed<ModeJocMapa>(() => ({
           :torn="textTorn ?? ''"
           :color="joc.esMultijugador ? (joc.jugadorActual?.color ?? '') : ''"
           :lloc="anunciLloc"
+          :amaga="mostrantResposta"
         />
         <HudPartida
           :encertats="joc.partida?.encertades.length ?? 0"
@@ -412,6 +414,7 @@ const modeJocMapa = computed<ModeJocMapa>(() => ({
             "
             :etiqueta="$t(`capitalComarca.modalitats.${joc.configuracio.modalitat}`)"
             @respon="respon"
+            @salta="mapaRef?.escurcaGir()"
           />
         </HudPartida>
 

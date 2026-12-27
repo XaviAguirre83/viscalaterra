@@ -1,4 +1,4 @@
-import { afterEach, describe, it, expect, beforeAll, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import CaixaResposta from '../CaixaResposta.vue'
 import type { Candidat } from '@/data/partida'
@@ -12,18 +12,31 @@ const CANDIDATS: Candidat[] = [
   { codi: '07', nom: 'Manresa' },
 ]
 
-function muntar(opcionsPista: Candidat[] | null = null, deixaVeureMapa = false) {
+function muntar(opcionsPista: Candidat[] | null = null) {
   return mount(CaixaResposta, {
     props: {
       candidats: CANDIDATS,
       opcionsPista,
       placeholder: 'Escriu…',
       etiqueta: 'Resposta',
-      deixaVeureMapa,
     },
     attachTo: document.body,
   })
 }
+
+// La pantalla (jsdom no en té): tàctil o no, i l'alçada (px) que en tapa el teclat.
+function posaPantalla(tactil: boolean, teclat: number) {
+  vi.stubGlobal('matchMedia', (consulta: string) => ({
+    matches: tactil && consulta === '(pointer: coarse)',
+  }))
+  vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(700)
+  vi.stubGlobal('visualViewport', { height: 700 - teclat, scale: 1 })
+}
+beforeEach(() => posaPantalla(false, 0))
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
 
 // jsdom no implementa scrollIntoView (la caixa el fa servir en moure's amb
 // les fletxes per mantenir el suggeriment ressaltat a la vista).
@@ -120,22 +133,9 @@ describe('CaixaResposta.vue', () => {
 })
 
 describe('CaixaResposta.vue — el teclat del mòbil', () => {
-  // `teclat`: l'alçada (px) que en tapa el teclat en pantalla.
-  function posaPantalla(tactil: boolean, teclat: number) {
-    vi.stubGlobal('matchMedia', (consulta: string) => ({
-      matches: tactil && consulta === '(pointer: coarse)',
-    }))
-    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(700)
-    vi.stubGlobal('visualViewport', { height: 700 - teclat, scale: 1 })
-  }
-  afterEach(() => {
-    vi.unstubAllGlobals()
-    vi.restoreAllMocks()
-  })
-
   // Respon i diu si la caixa hi conserva el focus.
-  async function respon(deixaVeureMapa: boolean) {
-    const w = muntar(null, deixaVeureMapa)
+  async function respon() {
+    const w = muntar()
     const input = w.find<HTMLInputElement>('input')
     input.element.focus()
     await input.setValue('vic')
@@ -146,23 +146,21 @@ describe('CaixaResposta.vue — el teclat del mòbil', () => {
     return enfocada
   }
 
-  it('si s’ha de veure el mapa, s’amaga en respondre', async () => {
+  it('s’amaga en respondre, que si no taparia el mapa', async () => {
     posaPantalla(true, 300)
-    expect(await respon(true)).toBe(false)
-    expect(await respon(false)).toBe(true)
+    expect(await respon()).toBe(false)
   })
 
   it('amb ratolí, o amb un teclat de debò, el focus no es mou de la caixa', async () => {
-    posaPantalla(false, 0)
-    expect(await respon(true)).toBe(true)
+    expect(await respon()).toBe(true)
     posaPantalla(true, 55)
-    expect(await respon(true)).toBe(true)
+    expect(await respon()).toBe(true)
   })
 
   it('i només surt en tocar la caixa', () => {
     const enfocada = (tactil: boolean) => {
       posaPantalla(tactil, 0)
-      const w = muntar(null, true)
+      const w = muntar()
       w.vm.focus()
       const actiu = document.activeElement === w.find('input').element
       w.unmount()

@@ -1,7 +1,6 @@
 import type { PathOptions } from 'leaflet'
 import {
   ALCADA_LINIA,
-  ALCADA_SIMBOL,
   creaPeca,
   DURADA_GIR,
   DURADA_ONA,
@@ -15,6 +14,7 @@ import {
   projecta,
   saltet,
   simplificaPeca,
+  type Dors,
   type NomEncaixat,
   type Peca,
   type PecaProjectada,
@@ -48,11 +48,10 @@ import {
 // li arriba cap resposta ni cap ressalt. (Els de l'ona final se'ls queda la vista:
 // jocs/SaltaOna.vue.)
 
-export interface OpcionsGir {
+export interface OpcionsGir extends Dors {
   codi: string
   // En px del contenidor del mapa.
   contorn: Poligon[]
-  nom: string
   encert: boolean
   // Aspecte de la cara de dalt en aixecar-se i en aterrar.
   estilAbans: PathOptions
@@ -135,15 +134,18 @@ function pintaForat(k: Llenc, { cami }: Tros) {
   k.restore()
 }
 
-// El símbol i el nom, centrats a l'origen.
+// El símbol i el nom (amb el detall, si en té), centrats a l'origen.
 function pintaNom(k: Llenc, nom: NomEncaixat, lletra: string, color: string, encert: boolean) {
   const { linies, cos, alcada, sobresurt } = nom
-  const radi = cos * 0.52
-  const y0 = -alcada / 2
-  const cy = y0 + radi
-  const y = (i: number) => y0 + cos * (ALCADA_SIMBOL + ALCADA_LINIA * (i + 0.5))
+  const radi = (cos * ALCADA_LINIA) / 2
+  const cy = radi - alcada / 2
+  const escriu = (com: 'strokeText' | 'fillText') => {
+    for (const linia of linies) {
+      k.font = `700 ${linia.cos}px ${lletra}`
+      k[com](linia.text, 0, linia.y)
+    }
+  }
   k.save()
-  k.font = `700 ${cos}px ${lletra}`
   k.textAlign = 'center'
   k.textBaseline = 'middle'
   k.lineJoin = 'round'
@@ -152,7 +154,7 @@ function pintaNom(k: Llenc, nom: NomEncaixat, lletra: string, color: string, enc
   if (sobresurt) {
     k.strokeStyle = color
     k.lineWidth = cos * 0.5
-    linies.forEach((l, i) => k.strokeText(l, 0, y(i)))
+    escriu('strokeText')
     k.fillStyle = color
     k.beginPath()
     k.arc(0, cy, radi + cos * 0.2, 0, 7)
@@ -178,7 +180,7 @@ function pintaNom(k: Llenc, nom: NomEncaixat, lletra: string, color: string, enc
   }
   k.stroke()
   k.fillStyle = '#fff'
-  linies.forEach((l, i) => k.fillText(l, 0, y(i)))
+  escriu('fillText')
   k.restore()
 }
 
@@ -716,14 +718,14 @@ export function creaGirPeca(contenidor: HTMLElement): GirPeca {
     if (!sencera || !munta() || !g || !canvas) return false
     const vista: Vista = { amplada, alcada, marges: opcions.marges }
     const quieta = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const escala = quieta ? 1 : escalaPeca(sencera, vista)
+    const escala = quieta ? 1 : escalaPeca(sencera, vista, !!opcions.detall)
     // Prou vèrtexs perquè, ampliat, el contorn no es vegi tallat.
     const peca = simplificaPeca(sencera, 0.7 / escala)
     const tros = creaTros(sencera.peces, sencera.centre)
 
     g.font = `700 100px ${lletra}`
     const mesura = (text: string) => g!.measureText(text).width / 100
-    const nom = encaixaNom(opcions.nom, peca, escala, amplada > 600 ? 40 : 34, mesura)
+    const nom = encaixaNom(opcions, peca, escala, amplada > 600 ? 40 : 34, mesura)
     // Quieta no es gira, i el lloc del nom està calculat per al dors: pot sortir
     // una mica de la peça.
     if (quieta) nom.sobresurt = true

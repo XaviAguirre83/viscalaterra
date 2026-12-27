@@ -1,7 +1,20 @@
-import { computed, nextTick, onMounted, onUnmounted, ref, watch, type UnwrapNestedRefs } from 'vue'
+import {
+  computed,
+  nextTick,
+  onMounted,
+  onUnmounted,
+  ref,
+  watch,
+  type Ref,
+  type UnwrapNestedRefs,
+} from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
+import type CaixaResposta from '@/components/jocs/CaixaResposta.vue'
+import { teclatObert } from '@/components/jocs/teclat'
+import type MapaLeaflet from '@/components/mapa/MapaLeaflet.vue'
 import { formataTemps, MAX_INTENTS_RONDA, type ResultatRonda } from '@/data/partida'
+import type { Dors } from '@/data/peca3d'
 import { colorsInicials, jugadorsDelWizard } from '@/data/jugadors'
 import type { useMotorJoc } from '@/composables/useMotorJoc'
 
@@ -9,26 +22,34 @@ import type { useMotorJoc } from '@/composables/useMotorJoc'
 // (Pinia desembolcalla els refs del setup store).
 export type MotorJocStore = UnwrapNestedRefs<ReturnType<typeof useMotorJoc>>
 
+type Mapa = InstanceType<typeof MapaLeaflet>
+type Caixa = InstanceType<typeof CaixaResposta>
+
 export interface OpcionsVistaJoc {
-  // El jugador respon escrivint (hi ha caixa de resposta a enfocar).
-  ambResposta: () => boolean
-  focusResposta: () => void
-  // Si hi ha una resposta donada que encara s'està mostrant (la peça enlaire, a
-  // Geodèria), la tanca de cop: es crida abans de sortir de la partida.
-  acabaResposta?: () => void
-  // L'ona final sobre el mapa complet. Retorna false si no se'n fa (i llavors no
-  // crida `enAcabar`). `saltaOna` la fa acabar abans d'hora.
-  onaFinal: (enAcabar: () => void) => boolean
-  saltaOna: () => void
+  mapa: Ref<Pick<Mapa, 'giraPeca' | 'acabaGir' | 'onaFinal' | 'saltaOna'> | null>
+  // On s'escriu la resposta (null si es respon tocant el mapa).
+  caixa: Ref<Pick<Caixa, 'focus' | 'neteja' | 'sacseja'> | null>
+  // El que duu escrit al darrere la peça d'un territori, quan es gira.
+  dors: (codi: string) => Dors
   // Torna al wizard (des de Surt o des dels resultats).
   obreConfiguracio: () => void
 }
 
+// Amb més territoris que aquests, la peça es gira més de pressa: una partida
+// amb tots els municipis són centenars de respostes.
+const TERRITORIS_RITME_RAPID = 60
+
+// Quan es respon amb el teclat del mòbil obert, la peça s'enlaira quan ja s'ha
+// amagat (s): si no, no es veuria com surt del mapa.
+const ESPERA_TECLAT = 0.3
+
 // Peces de la vista comunes als jocs: el cronòmetre que es veu, la pausa
 // mentre el mòbil és en horitzontal o es confirma la sortida, l'estat del pas
-// «Jugadors» del wizard, les dades del HUD i el feedback per a lectors de
-// pantalla. Cada vista hi afegeix el seu mapa, la pregunta i els passos propis.
+// «Jugadors» del wizard, les dades del HUD, la resposta (la peça que es gira) i el
+// feedback per a lectors de pantalla. Cada vista hi afegeix la pregunta, la pista i
+// els passos propis.
 export function useVistaJoc(joc: MotorJocStore, opcions: OpcionsVistaJoc) {
+  const { mapa, caixa } = opcions
   const { t } = useI18n()
   const router = useRouter()
 
@@ -48,8 +69,8 @@ export function useVistaJoc(joc: MotorJocStore, opcions: OpcionsVistaJoc) {
 
   // També es pausa mentre es demana confirmació per sortir de la partida…
   const confirmantSortida = ref(false)
-  // …i mentre es mostra una resposta (la peça que es gira, a Geodèria): mirar
-  // l'animació no ha de costar temps.
+  // …i mentre es mostra una resposta (la peça que es gira): mirar l'animació no
+  // ha de costar temps.
   const mostrantResposta = ref(false)
 
   function aplicaPausa() {
@@ -162,13 +183,75 @@ export function useVistaJoc(joc: MotorJocStore, opcions: OpcionsVistaJoc) {
     anunciResultat.value = ''
     void nextTick(() => (anunciResultat.value = text))
   }
-  // `tocat`: el nom del territori que s'ha tocat per error (la peça el mostra).
-  function anunciaResultat(resultat: ResultatRonda, tocat?: string) {
+  // En un error, també el que la peça ensenya i qui ha respost no sabia: quin
+  // territori ha tocat o, si l'ha escrit, el detall.
+  function anunciaResultat(resultat: ResultatRonda, { nom, detall }: Dors) {
     if (resultat === 'ignorat') return
     const frases = [t(`partida.a11y.${resultat}`)]
-    if (tocat) frases.push(t('partida.a11y.tocat', { nom: tocat }))
+    if (resultat !== 'encert') {
+      if (!caixa.value) frases.push(t('partida.a11y.tocat', { nom }))
+      else if (detall) frases.push(`${nom}: ${detall}.`)
+    }
     anunciaA11y(frases.join(' '))
   }
+
+  // ── Respostes ────────────────────────────────────────────────────────────
+
+  // Una resposta, tocada al mapa o escrita: la peça d'aquell territori s'aixeca, es
+  // gira i ensenya el dors, encertada o no. La resposta compta quan torna al seu lloc:
+  // fins llavors la pregunta no canvia i el rellotge és parat.
+  async function respon(codi: string) {
+    if (!segueixLaRonda()) return
+    const encert = codi === joc.partida?.objectiu
+    const dors = opcions.dors(codi)
+    const compta = () => {
+      defineixMostrantResposta(false)
+      anunciaResultat(joc.respon(codi), dors)
+      // Si s'ha tocat el mapa per escurçar-la, la caixa n'ha perdut el focus.
+      if (document.activeElement?.closest('.leaflet-container')) caixa.value?.focus()
+    }
+    defineixMostrantResposta(true)
+    // En tancar-se les opcions de la pista, el mapa es pot re-enquadrar: ha de ser abans
+    // que la peça s'enlairi (en moure's el mapa, aterra).
+    await nextTick()
+    let enlaire = false
+    try {
+      enlaire =
+        mapa.value?.giraPeca(codi, {
+          ...dors,
+          encert,
+          color: joc.esMultijugador ? (joc.jugadorActual?.color ?? null) : null,
+          ritme: joc.totalObjectius > TERRITORIS_RITME_RAPID ? 0.7 : 1,
+          ratxa: encert ? joc.ratxa : 0,
+          retard: teclatObert() ? ESPERA_TECLAT : 0,
+          enAterrar: compta,
+        }) ?? false
+    } catch (err) {
+      // Una animació que falla no pot deixar la partida encallada, en pausa.
+      console.error('Error girant la peça', err)
+    }
+    if (enlaire) return
+    compta()
+    if (!encert) caixa.value?.sacseja()
+  }
+
+  // Una altra resposta, Pista i Passa amb una peça enlaire: primer la fan aterrar. Si
+  // la ronda ha canviat, eren per a l'anterior i ja no compten (retorna false).
+  function segueixLaRonda(): boolean {
+    const ronda = clauRonda.value
+    mapa.value?.acabaGir()
+    return joc.fase === 'partida' && clauRonda.value === ronda
+  }
+
+  function passa() {
+    if (!segueixLaRonda()) return
+    joc.passaRonda()
+    caixa.value?.focus()
+  }
+
+  // Una pregunta nova comença amb la caixa buida: el que s'hi hagi escrit amb la peça
+  // enlaire era per a l'anterior.
+  watch(clauRonda, () => caixa.value?.neteja())
 
   // ── Sortida ──────────────────────────────────────────────────────────────
 
@@ -182,8 +265,8 @@ export function useVistaJoc(joc: MotorJocStore, opcions: OpcionsVistaJoc) {
   // confirmació (un clic per error llençava la partida); sense res jugat, surt
   // directament.
   function demanaSortida() {
-    opcions.acabaResposta?.()
-    // Aquella resposta podia ser l'última: ja hi ha els resultats.
+    // La peça que encara vola ja és una resposta. (Si era l'última, hi ha els resultats.)
+    mapa.value?.acabaGir()
     if (joc.fase !== 'partida') return
     if (!teProgres()) {
       opcions.obreConfiguracio()
@@ -201,7 +284,7 @@ export function useVistaJoc(joc: MotorJocStore, opcions: OpcionsVistaJoc) {
   let destiPendent: string | null = null
   let sortidaAutoritzada = false
   onBeforeRouteLeave((to) => {
-    opcions.acabaResposta?.()
+    mapa.value?.acabaGir()
     if (sortidaAutoritzada || joc.fase !== 'partida' || !teProgres()) return true
     destiPendent = to.fullPath
     confirmantSortida.value = true
@@ -213,7 +296,7 @@ export function useVistaJoc(joc: MotorJocStore, opcions: OpcionsVistaJoc) {
     destiPendent = null
     confirmantSortida.value = false
     aplicaPausa()
-    if (opcions.ambResposta()) void nextTick(() => opcions.focusResposta())
+    void nextTick(() => caixa.value?.focus())
   }
 
   function confirmaSortida() {
@@ -236,7 +319,8 @@ export function useVistaJoc(joc: MotorJocStore, opcions: OpcionsVistaJoc) {
   watch(
     () => joc.fase,
     (fase) => {
-      celebrant.value = fase === 'resultats' && opcions.onaFinal(() => (celebrant.value = false))
+      const enAcabar = () => (celebrant.value = false)
+      celebrant.value = fase === 'resultats' && !!mapa.value?.onaFinal(enAcabar)
     }
   )
 
@@ -289,17 +373,14 @@ export function useVistaJoc(joc: MotorJocStore, opcions: OpcionsVistaJoc) {
     async (fase) => {
       if (fase !== 'partida') return
       aplicaPausa()
-      if (opcions.ambResposta()) {
-        await nextTick()
-        opcions.focusResposta()
-      }
+      await nextTick()
+      caixa.value?.focus()
     }
   )
 
   return {
     confirmantSortida,
     mostrantResposta,
-    defineixMostrantResposta,
     esMobil,
     esAmple,
     pasWizard,
@@ -316,12 +397,14 @@ export function useVistaJoc(joc: MotorJocStore, opcions: OpcionsVistaJoc) {
     textTorn,
     clauRonda,
     anunciResultat,
-    anunciaResultat,
+    respon,
+    segueixLaRonda,
+    passa,
     demanaSortida,
     continuaPartida,
     confirmaSortida,
     celebrant,
-    saltaCelebracio: opcions.saltaOna,
+    saltaCelebracio: () => mapa.value?.saltaOna(),
     revisant,
     haRevisat,
     nomsRevisio,

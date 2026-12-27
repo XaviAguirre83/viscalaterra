@@ -106,6 +106,15 @@ defineProps<{
   }
 }
 
+/* En mòbil, sempre amb lloc per al context i dues línies de pregunta: si l'alçada
+   canviés d'una pregunta a l'altra, el mapa es mouria, i tallaria l'efecte de la
+   peça que acaba d'aterrar. */
+@media (max-width: 768px) {
+  .joc-barra {
+    min-height: calc(1.3 * (var(--text-xs) + 2 * 1rem));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .joc-barra__pregunta {
     animation: none;

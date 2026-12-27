@@ -138,6 +138,15 @@ describe('girPeca — vol', () => {
     expect(enAterrar).toHaveBeenCalledTimes(1)
   })
 
+  it('al darrere hi ha el nom i, si en té, el detall', () => {
+    gir.comenca(opcions())
+    segons(1)
+    expect([...textos]).toEqual(['Osona'])
+    gir.comenca(opcions({ nom: 'Bages', detall: 'Manresa' }))
+    segons(1)
+    expect([...textos]).toEqual(['Osona', 'Bages', 'Manresa'])
+  })
+
   it('en acabar els efectes, treu el canvas', () => {
     gir.comenca(opcions())
     segons(DURADA_GIR + 0.5)

@@ -9,55 +9,12 @@ import { useGeofreakStore } from '@/stores/geofreak'
 import { useTerritorisStore } from '@/stores/territoris'
 import type { ModalitatJoc } from '@/data/geofreak'
 import GeoFreakView from '../GeoFreakView.vue'
+import { mapa } from './mapaSimulat'
 
 // El que passa entre respondre (tocant un territori o escrivint-ne el nom) i que la
-// resposta compti. El mapa és simulat: la peça es queda enlaire fins que la prova la
-// fa aterrar.
-const mapa = vi.hoisted(() => {
-  let enAterrar: (() => void) | null = null
-  const acabaGir = vi.fn<() => boolean>(() => {
-    const aterra = enAterrar
-    enAterrar = null
-    aterra?.()
-    return aterra !== null
-  })
-  const giraPeca = vi.fn<(codi: string, opcions: { enAterrar: () => void }) => boolean>(
-    (_codi, opcions) => {
-      enAterrar = opcions.enAterrar
-      return true
-    }
-  )
-  // L'ona final dura fins que la prova la fa acabar (o la salta el jugador).
-  let enAcabar: (() => void) | null = null
-  const onaFinal = vi.fn<(enAcabar: () => void) => boolean>((avisa) => {
-    enAcabar = avisa
-    return true
-  })
-  const saltaOna = vi.fn<() => void>(() => enAcabar?.())
-  return {
-    exposat: { giraPeca, acabaGir, escurcaGir: acabaGir, onaFinal, saltaOna },
-    giraPeca,
-    acabaGir,
-    onaFinal,
-    saltaOna,
-    oblida: () => (enAterrar = enAcabar = null),
-  }
-})
+// resposta compti, i entre l'última resposta i els resultats.
 
-vi.mock('@/components/mapa/MapaLeaflet.vue', async () => {
-  const { defineComponent, h: crea } = await import('vue')
-  return {
-    default: defineComponent({
-      name: 'MapaLeaflet',
-      props: { modeJoc: { type: Object, default: null } },
-      emits: ['clicJoc'],
-      setup(_, { expose }) {
-        expose(mapa.exposat)
-        return () => crea('div', { class: 'leaflet-container', tabindex: 0 })
-      },
-    }),
-  }
-})
+vi.mock('@/components/mapa/MapaLeaflet.vue', () => import('./mapaSimulat'))
 
 const i18n = createI18n({ legacy: false, locale: 'ca', messages: { ca } })
 
@@ -166,9 +123,7 @@ beforeEach(() => {
   setActivePinia(createPinia())
   geofreak = useGeofreakStore()
   useTerritorisStore().arbre = PROVINCIES.map(([codi, nom]) => ({ codi, nom, comarques: [] }))
-  mapa.oblida()
-  mapa.giraPeca.mockClear()
-  mapa.onaFinal.mockClear()
+  mapa.reinicia()
   posaPantalla()
 })
 
