@@ -126,7 +126,7 @@ watch(
   { immediate: true }
 )
 // El nom de secció dona context quan la barra va buida; s'amaga dins d'un joc
-// (p. ex. /jocs/geofreak) perquè el HUD injectat pel slot necessita l'espai.
+// (p. ex. /jocs/geoderia) perquè el HUD injectat pel slot necessita l'espai.
 const mostraSeccio = computed(
   () => !mostraFiltres.value && !!seccioActiva.value && !/^\/jocs\/./.test(route.path)
 )

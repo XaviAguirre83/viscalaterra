@@ -13,7 +13,7 @@ onMounted(() => auth.comprovaSessio())
 // Si es tanca la sessió en una pàgina que la demana (/espai), torna a Llocs.
 vigilaTancamentSessio(useRouter())
 
-// El peu s'amaga dins dels jocs (/jocs/geofreak, /jocs/capital-comarca…):
+// El peu s'amaga dins dels jocs (/jocs/geoderia, /jocs/capital-comarca…):
 // experiència immersiva a pantalla completa. Al menú de jocs (/jocs) sí que hi és.
 const route = useRoute()
 const mostraPeu = computed(() => !/^\/jocs\/./.test(route.path))

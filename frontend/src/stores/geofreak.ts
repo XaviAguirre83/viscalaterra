@@ -10,7 +10,7 @@ import {
 } from '@/data/geofreak'
 import { useMotorJoc } from '@/composables/useMotorJoc'
 
-// Estat del joc GeoFreak. Independent dels stores de cerca (filtres/territoris):
+// Estat del joc Geodèria (abans GeoFreak). Independent dels stores de cerca (filtres/territoris):
 // jugar no toca mai la selecció territorial de l'usuari.
 //
 // El store és la configuració pròpia del joc (modalitat, nivell i territori

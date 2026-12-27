@@ -1,6 +1,6 @@
 # marca/
 
-Fonts del logo de viscalaterra.cat: el mapa de Catalunya dividit en les quatre províncies, dibuixat amb poques línies rectes i amb una vora blanca d'adhesiu.
+Fonts de les imatges de marca. La principal és el logo de viscalaterra.cat: el mapa de Catalunya dividit en les quatre províncies, dibuixat amb poques línies rectes i amb una vora blanca d'adhesiu.
 
 ## Contingut
 
@@ -9,6 +9,7 @@ Fonts del logo de viscalaterra.cat: el mapa de Catalunya dividit en les quatre p
 | `logo.svg`       | Font principal, per a 48 px o més                                                                |
 | `logo-petit.svg` | La mateixa geometria amb la vora i les separacions més gruixudes, per a 16 i 32 px (la pestanya) |
 | `comarques.svg`  | Germà del logo: el mapa per comarques, per a formats grans (no serveix com a icona)              |
+| `geoderia.svg`   | Icona del joc Geodèria: el mapa de comarques en relleu, amb el títol a sobre                     |
 
 Al logo, cada peça té nom (`lleida`, `tarragona`, `barcelona`, `girona`, `fronteres`, `adhesiu`, `filet`) per poder-la retocar a mà. Els gruixos de cada versió consten en un comentari dins del mateix SVG.
 
@@ -41,3 +42,10 @@ Mateix estil que el logo (vora d'adhesiu, filet, poques línies rectes), però d
 - Cada comarca és un `<g id="cCC-PP">` (codi de comarca i de província) amb `data-nom` i `data-nivell`.
 - L'animació de la capçalera en fa servir els colors (el mapa del principi es trenca en aquestes peces): si es retoca, cal tornar a generar `frontend/src/terra/escenes/mapa-dades.ts` amb `npm --prefix backend run genera-mapa-terra`.
 - Es genera amb `docs/privat/eines/trencadis.py` (fora de git, necessita shapely): `trencadis.py comarques.svg bocí=0 lluentor=0 junta_comarca=0.8 junta_provincia=0.8`. Amb `bocí` > 0 trenca cada comarca en bocins de trencadís.
+
+## Icona de Geodèria (`geoderia.svg`)
+
+- Les peces i els colors són els de `comarques.svg`, amb el pla una mica inclinat (`matrix(1 -.04 .1 .9 0 0)`). El relleu són còpies apilades de la mateixa silueta (`gruix`).
+- El Vallès Occidental (`valles-occidental`) surt 1,9 unitats del seu forat, amb un resplendor daurat (`resplendor`). Les parets neixen per dins de la junta blanca: si la tapen, sembla una peça posada a sobre del mapa.
+- El títol és Outfit (pes 900) convertit en traços i inclinat 10°.
+- `frontend/src/assets/geoderia.webp` (702×732, fons transparent, qualitat 90) se'n deriva, rasteritzat amb Chromium: si es retoca l'SVG, cal tornar-lo a generar. A la web va en imatge i no en SVG perquè les ombres difuminades són cares de pintar.

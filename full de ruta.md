@@ -24,10 +24,10 @@ El que ja està consolidat i funcionant:
 - **Pestanya Quan?** (estructura present).
 - **Autenticació real**: JWT + bcrypt + login amb Google (`/api/auth/*`, `ModalAuth`,
   menú d'usuari). Queda el hardening pre-beta (vegeu 4.3).
-- **GeoFreak** complet i polit: 2 modalitats, 9 nivells, pista, multijugador local
+- **Geodèria** (abans GeoFreak) complet i polit: 2 modalitats, 9 nivells, pista, multijugador local
   per conquesta, wizard de configuració.
 - **Capital<>Comarca** (segon joc): comarca ↔ capital en dues modalitats, amb el mateix
-  motor de partida, HUD i multijugador que GeoFreak (peces comunes dels jocs).
+  motor de partida, HUD i multijugador que Geodèria (peces comunes dels jocs).
 
 ### El gran buit identificat
 
@@ -401,7 +401,7 @@ Avui `/espai` és un placeholder buit. Seccions previstes (idea de l'Xavi, 2026-
 - **Dades personals**: veure/editar nom, email (amb re-verificació), canviar/establir contrasenya.
 - **Pausar compte**: desactivació temporal (camp `estat` actiu/pausat; el login la rebutja; reactivable).
 - **Cancel·lar compte**: supressió RGPD (esborrat o anonimització de les dades).
-- **Rànquings**: posicions als jocs (GeoFreak…). _Depèn de persistir puntuacions a BD (no fet)._
+- **Rànquings**: posicions als jocs (Geodèria…). _Depèn de persistir puntuacions a BD (no fet)._
 - **Llocs guardats**: favorits. _Depèn de tenir `llocs` (cerca real, no feta)._
 - **Aportacions**: llocs publicats / validacions. _Depèn del sistema de contribucions (4.4, no fet)._
 
@@ -451,6 +451,10 @@ previ demostrable (domini `.cat`, dates) + nul·litat de la marca del tercer per
 ---
 
 ## 5. Decisions preses (registre)
+
+- **2026-12-27** — El joc GeoFreak passa a dir-se **Geodèria** («geo» + _dèria_, idea fixa): nom
+  català, sense col·lisions trobades al web (falta mirar marques i dominis). Adreça nova
+  `/jocs/geoderia`; l'antiga hi redirigeix. Icona pròpia a `docs/marca/geoderia.svg`.
 
 - **2026-11-13** — **Staging obert, registre per invitació.** La porta amb contrasenya
   compartida impedia que hi entressin eines (un agent que el visita com a convidat) i no

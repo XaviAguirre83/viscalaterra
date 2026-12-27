@@ -6,7 +6,7 @@ Plataforma de descoberta de Catalunya. El mapa actua com a filtre geogràfic: l'
 
 - **Llocs** — Filtra per territori (On?) i categoria (Què?) sobre el mapa de Catalunya
 - **Agenda** — Esdeveniments arreu de Catalunya, amb filtre temporal (Quan?)
-- **Jocs** — Jocs geogràfics sobre Catalunya. El primer, **GeoFreak**: identificació
+- **Jocs** — Jocs geogràfics sobre Catalunya. El primer, **Geodèria**: identificació
   territorial (províncies, vegueries, comarques i municipis) amb 9 nivells de
   dificultat, dues modalitats, pista, i mode individual o **multijugador local**.
   El segon, **Capital<>Comarca**: la capital de cada comarca, i al revés.

@@ -10,7 +10,7 @@ plataforma és més que un cercador:
 - **Agenda** — cerca d'esdeveniments, amb l'eix temporal com a protagonista.
 - **Taulell d'anuncis** — tauler veïnal geolocalitzat _(en construcció)_.
 - **Fet a la terra** — cercador de productes manufacturats a Catalunya; a futur, espai de venda per a petits productors locals _(en construcció)_.
-- **Jocs** — jocs sobre el coneixement del territori amb el mapa com a tauler (GeoFreak, i més per venir).
+- **Jocs** — jocs sobre el coneixement del territori amb el mapa com a tauler (Geodèria, i més per venir).
 - **Merchandising** — botiga d'articles de la marca, sense mapa _(en construcció)_.
 - **Meta** — Sobre nosaltres, Contacte, Bústia de suggeriments i Legal.
 
@@ -70,7 +70,7 @@ Desplegable des del botó ☰, en tres grups separats per una línia:
 - **Agenda** (`/agenda`) — esdeveniments (temporal). Filtres On?/Què?/Quan?.
 - **Taulell d'anuncis** (`/anuncis`) — tauler veïnal _(en construcció)_.
 - **Fet a la terra** (`/fet-a-la-terra`) — cercador de productes manufacturats a Catalunya; a futur, espai de venda per a petits productors locals _(en construcció)_.
-- **Jocs** (`/jocs`) — jocs sobre el coneixement del territori (GeoFreak, Capital<>Comarca…).
+- **Jocs** (`/jocs`) — jocs sobre el coneixement del territori (Geodèria, Capital<>Comarca…).
 
 **Botiga**
 
@@ -246,7 +246,7 @@ Graella 2×2 (Província · Vegueria · Comarca · Municipi) amb un doble rol:
 - **Cel·les de valor = selector de nivell + context del hover**: cada cel·la és un botó amb comportament radio — el triat (pastilla verda; un i només un) fixa el **nivell de selecció** del mapa. Alhora, en passar el cursor per la capa interactiva, mostren la jerarquia de la demarcació (província → vegueria → comarca → municipi).
 
 - Si una comarca transfronterera pertany a més d'una província o vegueria, es mostren totes, en ordre de dominància (ex. Cerdanya → "Girona, Lleida").
-- En mode joc (GeoFreak) el panell s'amaga: mostrar el nom en hover faria trivial el joc.
+- En mode joc (Geodèria) el panell s'amaga: mostrar el nom en hover faria trivial el joc.
 
 ## Stack tecnològic
 
@@ -421,11 +421,13 @@ La llista completa de seccions (amb la seva ruta i estat) viu a § **Menú i nav
 - Mode convidat: es pot jugar sense registrar-se, sense persistència.
 - Usuari registrat: puntuacions, progrés i rànquings desats.
 
-### GeoFreak (primer joc a implementar)
+### Geodèria (primer joc a implementar)
 
-Joc d'identificació territorial. Ruta: `/jocs/geofreak`. La pàgina `/jocs` actua com a menú de tots els jocs.
+Joc d'identificació territorial. Ruta: `/jocs/geoderia`. La pàgina `/jocs` actua com a menú de tots els jocs.
 
-> **Nom** (2026-06-11): rebatejat de "GeoMaster" → **GeoFreak** (passió per la geografia). "GeoMaster" ja existia a l'App Store amb el mateix concepte; "GeoGeek" també està ocupat (GeoGeek AR, App Store i Google Play). "GeoFreak" no presenta col·lisions conegudes. Obert a un nom millor més endavant.
+> **Nom** (2026-06-11): rebatejat de "GeoMaster" → **GeoFreak** (passió per la geografia). "GeoMaster" ja existia a l'App Store amb el mateix concepte; "GeoGeek" també està ocupat (GeoGeek AR, App Store i Google Play). "GeoFreak" no presenta col·lisions conegudes.
+>
+> **Nom** (2026-12-27): **GeoFreak** → **Geodèria** («geo» + _dèria_, idea fixa), un nom català. "GeoMania" es va descartar perquè ja hi ha un "Geo Mania" a l'App Store. Al codi (fitxers, store, claus i18n) es conserva `geofreak`; `/jocs/geofreak` redirigeix a l'adreça nova.
 
 **Dues modalitats** (seleccionables per separat), batejades amb la pregunta que formulen:
 
@@ -531,7 +533,7 @@ destacat (🏆). Botons «Torna a jugar» i «Canvia la configuració». Quan ex
 l'auth real, aquí anirà el CTA «Registra't per sortir al rànquing» (costura prevista
 joc ↔ registre).
 
-### Multijugador local del GeoFreak (mode conquesta)
+### Multijugador local de Geodèria (mode conquesta)
 
 Realitza la modalitat social **Local** (vegeu § Modalitats socials). 1–4 jugadors
 per torns al mateix dispositiu, sense xarxa:
@@ -583,9 +585,9 @@ per torns al mateix dispositiu, sense xarxa:
 
 **BanderaMaster funciona exactament amb la mateixa mecànica que EscutMaster** — l'única diferència és que les imatges són banderes en lloc d'escuts. Tot el que es descriu a continuació s'aplica a ambdós jocs.
 
-Jocs d'identificació d'escuts heràldics i banderes de les demarcacions catalanes. Mecànica general idèntica al GeoFreak (rondes infinites, comptadors encerts/errors, cronòmetre, rànking per modalitat, mode convidat i registrat).
+Jocs d'identificació d'escuts heràldics i banderes de les demarcacions catalanes. Mecànica general idèntica a Geodèria (rondes infinites, comptadors encerts/errors, cronòmetre, rànking per modalitat, mode convidat i registrat).
 
-**Diferències respecte al GeoFreak:**
+**Diferències respecte a Geodèria:**
 
 - Les **vegueries queden excloses** — no disposen d'escut ni bandera pròpies.
 - **Dues modalitats** (rànking separat per a cadascuna):
@@ -618,7 +620,7 @@ Jocs d'identificació d'escuts heràldics i banderes de les demarcacions catalan
 
 ### Capital<>Comarca (segon joc)
 
-Joc d'associació entre comarques i les seves capitals. Ruta: `/jocs/capital-comarca`; al menú de jocs, just després de GeoFreak.
+Joc d'associació entre comarques i les seves capitals. Ruta: `/jocs/capital-comarca`; al menú de jocs, just després de Geodèria.
 
 > **Nom i mecànica** (2026-11-21): abans "Capitals de comarca". Rebatejat **Capital<>Comarca** perquè es juga en tots dos sentits. Es respon sempre escrivint: la idea inicial de clicar al mapa (fer hover pels municipis de la comarca fins a trobar-ne la capital, amb zoom automàtic a la comarca) queda descartada.
 
@@ -629,7 +631,7 @@ Sempre les 43 comarques — **no hi ha nivells de dificultat**, ja que no hi ha 
 - **«Quina és la capital de...?»** (comarca → capital): "Quina és la capital del Maresme?" → s'escriu "Mataró". La comarca preguntada s'il·lumina al mapa.
 - **«De quina comarca és capital...?»** (capital → comarca): "De quina comarca és capital Mataró?" → s'escriu "Maresme". Aquí la comarca no s'il·lumina (seria la resposta): es veu al mapa en encertar-la.
 
-**Mecànica** (la de GeoFreak, amb les peces comunes dels jocs):
+**Mecànica** (la de Geodèria, amb les peces comunes dels jocs):
 
 - Resposta escrita amb autocomplete sobre les capitals o les comarques encara no encertades. Al mapa no es clica.
 - 1–4 jugadors al mateix dispositiu, en mode conquesta: torns alterns ronda a ronda, rellotge per jugador i comarques pintades amb el color de qui les encerta.
