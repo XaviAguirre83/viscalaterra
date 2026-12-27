@@ -400,6 +400,7 @@
       "continua": "Keep playing",
       "surt": "Leave game"
     },
+    "mostraResultats": "Show results",
     "tornaConfig": "Change settings",
     "resultats": {
       "titol": "Game complete!",

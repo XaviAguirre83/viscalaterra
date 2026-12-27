@@ -13,6 +13,7 @@ import HudPartida from '@/components/jocs/HudPartida.vue'
 import CaixaResposta from '@/components/jocs/CaixaResposta.vue'
 import ModalSortida from '@/components/jocs/ModalSortida.vue'
 import ModalResultats from '@/components/jocs/ModalResultats.vue'
+import SaltaOna from '@/components/jocs/SaltaOna.vue'
 import BarraRevisio from '@/components/jocs/BarraRevisio.vue'
 import { useTerritorisStore } from '@/stores/territoris'
 import { useGeofreakStore } from '@/stores/geofreak'
@@ -24,6 +25,7 @@ import {
   type TipusDemarcacio,
 } from '@/data/geofreak'
 import { barreja, triaDistractors } from '@/data/partida'
+import { nomCurt } from '@/data/text'
 import { useVistaJoc } from '@/composables/useVistaJoc'
 import {
   articleComarca,
@@ -71,6 +73,8 @@ const {
   demanaSortida,
   continuaPartida,
   confirmaSortida,
+  celebrant,
+  saltaCelebracio,
   revisant,
   haRevisat,
   nomsRevisio,
@@ -81,6 +85,8 @@ const {
   ambResposta: () => geofreak.configuracio.modalitat === 'comEsDiu',
   focusResposta: () => caixaRef.value?.focus(),
   acabaResposta: () => mapaRef.value?.acabaGir(),
+  onaFinal: (enAcabar) => mapaRef.value?.onaFinal(enAcabar) ?? false,
+  saltaOna: () => mapaRef.value?.saltaOna(),
   obreConfiguracio,
 })
 
@@ -92,10 +98,6 @@ onUnmounted(() => geofreak.reinicia())
 // configurar sense l'arbre). La vista del wizard ho reflecteix.
 const dadesCarregant = computed(() => territoris.carregant || territoris.arbre === null)
 const dadesError = computed(() => territoris.error !== null && territoris.arbre === null)
-
-// El nom oficial d'alguna demarcació porta un aclariment entre parèntesis
-// ("Val d'Aran (entitat territorial singular)") — al joc només volem el nom.
-const nomCurt = (nom: string) => nom.replace(/\s*\(.+\)\s*$/, '')
 
 // Comarques úniques per codi: les transfrontereres apareixen sota dues
 // províncies a l'arbre, però al joc són una sola comarca.
@@ -642,6 +644,9 @@ const resumPartida = computed(() => {
           @surt="confirmaSortida"
         />
       </template>
+
+      <!-- ── L'ona final (els resultats s'esperen) ───────────────────────── -->
+      <SaltaOna v-else-if="celebrant" @salta="saltaCelebracio" />
 
       <!-- ── Revisió del mapa (des dels resultats) ───────────────────────── -->
       <BarraRevisio

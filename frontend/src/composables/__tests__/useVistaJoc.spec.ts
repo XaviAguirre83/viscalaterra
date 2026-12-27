@@ -31,6 +31,9 @@ let vista: ReturnType<typeof useVistaJoc>
 let router: Router
 const obreConfiguracio = vi.fn<() => void>()
 const acabaResposta = vi.fn<() => void>()
+// Sense ona final, si la prova no diu el contrari.
+const onaFinal = vi.fn<(enAcabar: () => void) => boolean>()
+const saltaOna = vi.fn<() => void>()
 
 const VistaJoc = defineComponent({
   setup() {
@@ -38,6 +41,8 @@ const VistaJoc = defineComponent({
       ambResposta: () => false,
       focusResposta: () => {},
       acabaResposta,
+      onaFinal,
+      saltaOna,
       obreConfiguracio,
     })
     return () => h('div', 'joc')
@@ -64,6 +69,7 @@ const ruta = () => router.currentRoute.value.path
 beforeEach(() => {
   obreConfiguracio.mockClear()
   acabaResposta.mockReset()
+  onaFinal.mockReset().mockReturnValue(false)
   // jsdom no té matchMedia: ni horitzontal ni mòbil.
   window.matchMedia = vi.fn<typeof window.matchMedia>().mockReturnValue({
     matches: false,
@@ -192,5 +198,40 @@ describe('useVistaJoc — mentre es mostra una resposta', () => {
     vista.anunciaResultat('encert')
     await flushPromises()
     expect(vista.anunciResultat.value).toBe('Correcte!')
+  })
+})
+
+describe('useVistaJoc — l’ona final', () => {
+  async function completa() {
+    await muntaAlJoc()
+    joc.fase = 'resultats'
+    await flushPromises()
+  }
+
+  it('en completar la partida, els resultats s’esperen fins que s’acaba', async () => {
+    onaFinal.mockReturnValue(true)
+    await muntaAlJoc()
+    expect(vista.celebrant.value).toBe(false)
+    expect(onaFinal).not.toHaveBeenCalled()
+    joc.fase = 'resultats'
+    await flushPromises()
+    expect(vista.celebrant.value).toBe(true)
+    onaFinal.mock.lastCall![0]()
+    expect(vista.celebrant.value).toBe(false)
+  })
+
+  it('si no se’n fa, no s’espera res', async () => {
+    await completa()
+    expect(onaFinal).toHaveBeenCalledTimes(1)
+    expect(vista.celebrant.value).toBe(false)
+  })
+
+  it('en tornar a configurar o a jugar, ja no hi és', async () => {
+    onaFinal.mockReturnValue(true)
+    await completa()
+    joc.fase = 'configuracio'
+    await flushPromises()
+    expect(vista.celebrant.value).toBe(false)
+    expect(onaFinal).toHaveBeenCalledTimes(1)
   })
 })

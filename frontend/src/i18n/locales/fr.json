@@ -400,6 +400,7 @@
       "continua": "Continuer à jouer",
       "surt": "Quitter la partie"
     },
+    "mostraResultats": "Voir les résultats",
     "tornaConfig": "Changer la configuration",
     "resultats": {
       "titol": "Partie terminée !",

@@ -21,8 +21,22 @@ import {
   type Vista,
 } from '@/data/peca3d'
 import type { Poligon, Punt } from '@/data/puntEtiqueta'
+import { creaOnaFinal, type TerritoriMapa } from './onaFinal'
+import {
+  BUIT,
+  creaTros,
+  DAURAT,
+  RESPLENDOR,
+  tona,
+  traca,
+  VEL,
+  type Efecte,
+  type Llenc,
+  type Tros,
+} from './pintura'
 
-// Dibuix de la peça que es gira («On és...?»); la geometria és a @/data/peca3d.
+// Dibuix de la peça que es gira («On és...?»); la geometria és a @/data/peca3d. Al
+// mateix canvas s'hi pinta l'ona final (./onaFinal).
 //
 // Es pinta en un <canvas> propi, posat sobre el mapa, que només existeix mentre
 // hi ha alguna cosa que es mou: Leaflet no se n'assabenta ni es repinta. La
@@ -31,7 +45,8 @@ import type { Poligon, Punt } from '@/data/puntEtiqueta'
 // que hi ha a sota i el canvas es pot treure sense que es noti.
 //
 // Mentre hi ha una peça enlaire, el canvas també es queda els tocs: al mapa no
-// li arriba cap resposta ni cap ressalt.
+// li arriba cap resposta ni cap ressalt. (Els de l'ona final se'ls queda la vista:
+// jocs/SaltaOna.vue.)
 
 export interface OpcionsGir {
   codi: string
@@ -53,25 +68,30 @@ export interface OpcionsGir {
   enAterrar: () => void
 }
 
+export interface OpcionsOna {
+  // Els territoris del mapa complet, i d'on surt l'ona (índex).
+  territoris: TerritoriMapa[]
+  primer: number
+  // L'ona s'ha acabat (també si s'ha saltat).
+  enAcabar: () => void
+}
+
 export interface GirPeca {
   // Aixeca la peça. Retorna false si no es pot (i llavors no crida enAterrar).
   comenca: (opcions: OpcionsGir) => boolean
   // Si n'hi ha una enlaire, la fa aterrar ara mateix. Retorna si n'hi havia.
   acaba: () => boolean
-  // El mapa es mou o canvia de mida: aterra i ho esborra tot, efectes inclosos.
+  // L'ona final. Retorna false si no es pot (i llavors no crida enAcabar).
+  onaFinal: (opcions: OpcionsOna) => boolean
+  // La fa acabar abans d'hora.
+  saltaOna: () => void
+  // El mapa es mou o canvia de mida: ho acaba i ho esborra tot, efectes inclosos.
   atura: () => void
   destrueix: () => void
 }
 
-type Llenc = CanvasRenderingContext2D
-
 const VERD = '#27a35f'
 const VERMELL = '#d8402f'
-const DAURAT = '255, 205, 84'
-// El mateix daurat, més encès: la resplendor de l'aura.
-const RESPLENDOR = '255, 221, 126'
-// Sota una peça aixecada.
-const BUIT = '38, 48, 60'
 // El tall del terreny a les parets: una capa d'herba i, a sota, la terra.
 const CAPES_PARET = [
   { de: 0, a: 0.34, color: '#8f9a62' },
@@ -91,46 +111,12 @@ const RESOLUCIO_DIFOS = 0.5
 // Són el segon d'un doble toc, o arriben tard per escurçar l'animació, i
 // respondrien una pregunta que encara no s'ha vist.
 const ANTIREBOT = 300
+// L'ona final, en acabar o en saltar-se-la, s'esvaeix en aquesta estona (s) i deixa
+// el mapa com el fons dels resultats (.joc-modal-fons): el canvi no es nota.
+const DURADA_COMIAT = 0.3
+const VEL_RESULTATS = 0.4
 
 // ── Utilitats de pintura ───────────────────────────────────────────────────
-
-// Color més fosc (f < 1) o més clar (f > 1).
-function tona(hex: string, f: number): string {
-  const n = parseInt(hex.slice(1), 16)
-  const fins = f > 1 ? 255 : 0
-  const canals = [n >> 16, (n >> 8) & 255, n & 255]
-  return `rgb(${canals.map((v) => Math.round(interpola(v, fins, limita(Math.abs(1 - f))))).join()})`
-}
-
-function traca(k: Llenc | Path2D, anells: Punt[][]) {
-  for (const anell of anells) {
-    anell.forEach(([x, y], i) => (i ? k.lineTo(x, y) : k.moveTo(x, y)))
-    k.closePath()
-  }
-}
-
-// Un territori al seu lloc del mapa.
-interface Tros {
-  cami: Path2D
-  // x, y, amplada i alçada (px).
-  caixa: [number, number, number, number]
-}
-
-function creaTros(contorn: Poligon[], [dx, dy]: Punt = [0, 0]): Tros {
-  const cami = new Path2D()
-  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
-  for (const poligon of contorn) {
-    const anells = poligon.map((anell) => anell.map(([x, y]): Punt => [x + dx, y + dy]))
-    traca(cami, anells)
-    for (const [x, y] of anells[0] ?? []) {
-      x0 = Math.min(x0, x)
-      y0 = Math.min(y0, y)
-      x1 = Math.max(x1, x)
-      y1 = Math.max(y1, y)
-    }
-  }
-  return { cami, caixa: [x0, y0, x1 - x0, y1 - y0] }
-}
 
 // El buit que deixa la peça aixecada, amb una mica d'ombra a dins.
 function pintaForat(k: Llenc, { cami }: Tros) {
@@ -215,13 +201,6 @@ interface MomentAura {
   t: number
 }
 
-interface Efecte {
-  t: number
-  durada: number
-  ritme: number
-  pinta: (k: Llenc, t: number) => void
-}
-
 export function creaGirPeca(contenidor: HTMLElement): GirPeca {
   let canvas: HTMLCanvasElement | null = null
   let g: Llenc | null = null
@@ -235,7 +214,11 @@ export function creaGirPeca(contenidor: HTMLElement): GirPeca {
   let dpr = 1
   let lletra = 'sans-serif'
 
+  // Canvas de més, per a l'ona final.
+  let extres: HTMLCanvasElement[] = []
+
   let vol: Vol | null = null
+  let ona: { efecte: Efecte; fi: number; enAcabar: () => void } | null = null
   let efectes: Efecte[] = []
   let fotograma = 0
   let anterior = 0
@@ -276,7 +259,15 @@ export function creaGirPeca(contenidor: HTMLElement): GirPeca {
       return false
     }
     copiaRajoles(k)
+    // La tipografia dels titulars del web.
+    lletra = getComputedStyle(contenidor).getPropertyValue('--font-display').trim() || lletra
     return true
+  }
+
+  function nouLlenc(resolucio?: number): Llenc | null {
+    const c = document.createElement('canvas')
+    extres.push(c)
+    return prepara(c, resolucio)
   }
 
   function desmunta() {
@@ -286,8 +277,9 @@ export function creaGirPeca(contenidor: HTMLElement): GirPeca {
     canvas?.remove()
     // El Safari de l'iPhone triga a alliberar la memòria d'un canvas que ja no es
     // fa servir (i en té un límit); a mida zero, l'allibera de seguida.
-    for (const c of [canvas, fons, difos?.canvas]) if (c) c.width = c.height = 0
+    for (const c of [canvas, fons, difos?.canvas, ...extres]) if (c) c.width = c.height = 0
     canvas = fons = g = difos = null
+    extres = []
   }
 
   // Les rajoles tal com es veuen ara, sense els territoris (que cada peça es
@@ -522,7 +514,7 @@ export function creaGirPeca(contenidor: HTMLElement): GirPeca {
       gruix: interpola(3, 11, e),
     })
     pintaForat(k, v.tros)
-    k.fillStyle = `rgba(19, 29, 41, ${0.52 * limita(e * 1.2)})`
+    k.fillStyle = `rgba(${VEL}, ${0.52 * limita(e * 1.2)})`
     k.fillRect(0, 0, amplada, alcada)
     const radi = v.peca.radi * escala
     const aura = { forca: m.aura, empenta: empenta(ratxa), t: v.t }
@@ -642,6 +634,20 @@ export function creaGirPeca(contenidor: HTMLElement): GirPeca {
     }
   }
 
+  function pintaOna(k: Llenc, { pinta, t }: Efecte, fi: number) {
+    pinta(k, t)
+    const comiat = 1 - (fi - t) / DURADA_COMIAT
+    if (comiat <= 0) return
+    k.save()
+    k.globalCompositeOperation = 'destination-in'
+    k.fillStyle = `rgba(0, 0, 0, ${1 - comiat})`
+    k.fillRect(0, 0, amplada, alcada)
+    k.globalCompositeOperation = 'source-over'
+    k.fillStyle = `rgba(${VEL}, ${VEL_RESULTATS * comiat})`
+    k.fillRect(0, 0, amplada, alcada)
+    k.restore()
+  }
+
   // La peça quieta al seu lloc uns fotogrames, mentre Leaflet repinta el mapa.
   function creaRepos(tros: Tros, { estilDespres }: OpcionsGir): Efecte {
     return { t: 0, durada: 0.05, ritme: 1, pinta: (k) => pintaTros(k, tros, estilDespres) }
@@ -660,6 +666,12 @@ export function creaGirPeca(contenidor: HTMLElement): GirPeca {
     return true
   }
 
+  function acabaOna() {
+    const enAcabar = ona?.enAcabar
+    ona = null
+    enAcabar?.()
+  }
+
   function pas(ara: number) {
     // Es demana abans de pintar: si un fotograma falla, la peça aterra igualment
     // (si no, la partida es quedaria esperant-la).
@@ -672,13 +684,15 @@ export function creaGirPeca(contenidor: HTMLElement): GirPeca {
       vol.t += vol.quieta ? dt : dt / vol.opcions.ritme
       if (vol.t >= (vol.quieta ? DURADA_QUIETA : DURADA_GIR)) aterra()
     }
+    if (ona && (ona.efecte.t += dt) >= ona.fi) acabaOna()
     const ambTocs = vol !== null || ara < sordFins
-    if (!g || !canvas || (!ambTocs && efectes.length === 0)) {
+    if (!g || !canvas || (!ambTocs && !ona && efectes.length === 0)) {
       desmunta()
       return
     }
     canvas.style.pointerEvents = ambTocs ? 'auto' : 'none'
     g.clearRect(0, 0, amplada, alcada)
+    if (ona) pintaOna(g, ona.efecte, ona.fi)
     for (const e of efectes) e.pinta(g, e.t)
     if (vol) pintaVol(g, vol)
   }
@@ -696,8 +710,6 @@ export function creaGirPeca(contenidor: HTMLElement): GirPeca {
     const peca = simplificaPeca(sencera, 0.7 / escala)
     const tros = creaTros(sencera.peces, sencera.centre)
 
-    // La tipografia dels titulars del web.
-    lletra = getComputedStyle(contenidor).getPropertyValue('--font-display').trim() || lletra
     g.font = `700 100px ${lletra}`
     const mesura = (text: string) => g!.measureText(text).width / 100
     const nom = encaixaNom(opcions.nom, peca, escala, amplada > 600 ? 40 : 34, mesura)
@@ -723,14 +735,41 @@ export function creaGirPeca(contenidor: HTMLElement): GirPeca {
           ? [creaOna(peca.centre, opcions), creaImpacte(peca, tros, opcions)]
           : [creaRepos(tros, opcions)],
     }
+    sordFins = performance.now() + ANTIREBOT
     // Fins aquí, si alguna cosa falla, no queda res sobre el mapa.
-    contenidor.append(canvas)
-    canvas.style.pointerEvents = 'auto'
+    posaEnMarxa(canvas)
+    return true
+  }
+
+  function onaFinal({ territoris, primer, enAcabar }: OpcionsOna): boolean {
+    aterra()
+    if (!munta() || !canvas) return false
+    const efecte = creaOnaFinal(territoris, primer, {
+      amplada,
+      alcada,
+      lletra,
+      nouLlenc,
+      pintaTros,
+    })
+    if (!efecte) {
+      desmunta()
+      return false
+    }
+    ona = { efecte, fi: efecte.durada, enAcabar }
+    posaEnMarxa(canvas)
+    return true
+  }
+
+  function saltaOna() {
+    if (ona) ona.fi = Math.min(ona.fi, ona.efecte.t + DURADA_COMIAT)
+  }
+
+  function posaEnMarxa(c: HTMLCanvasElement) {
+    contenidor.append(c)
+    c.style.pointerEvents = 'auto'
     anterior = performance.now()
-    sordFins = anterior + ANTIREBOT
     cancelAnimationFrame(fotograma)
     fotograma = requestAnimationFrame(pas)
-    return true
   }
 
   // Tocar el mapa amb una peça enlaire només escurça l'animació: no respon res.
@@ -741,13 +780,14 @@ export function creaGirPeca(contenidor: HTMLElement): GirPeca {
 
   function atura() {
     aterra()
+    acabaOna()
     desmunta()
   }
 
   function destrueix() {
-    vol = null
+    vol = ona = null
     desmunta()
   }
 
-  return { comenca, acaba: aterra, atura, destrueix }
+  return { comenca, acaba: aterra, onaFinal, saltaOna, atura, destrueix }
 }

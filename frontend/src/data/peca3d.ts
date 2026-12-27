@@ -92,6 +92,9 @@ function rotacio(angle: number): [Vector, Vector, Vector] {
 
 const DEL_REVES = rotacio(Math.PI)
 
+// Llum que rep la cara de davant, segons on mira (1 = plana, com el mapa).
+const llumDavant = (z: Vector) => (LLUM[0] * z[0] + LLUM[1] * z[1] + LLUM[2] * z[2]) / LLUM[2]
+
 // Un punt de la peça tal com queda vist pel darrere (en pla, sense perspectiva).
 function giraPunt([x, y]: Punt, escala = 1): Punt {
   const [ex, ey] = DEL_REVES
@@ -165,7 +168,7 @@ export function projecta(peca: Peca, estat: EstatPeca): PecaProjectada {
   const davant = cara(gruix / 2)
   const darrere = cara(-gruix / 2)
   const pla = (anell: Vector[]) => anell.map(([px, py]): Punt => [px, py])
-  const llumCara = (LLUM[0] * ez[0] + LLUM[1] * ez[1] + LLUM[2] * ez[2]) / LLUM[2]
+  const llumCara = llumDavant(ez)
 
   const parets: (Paret & { z: number })[] = []
   anells.forEach((anell, n) => {
@@ -215,6 +218,36 @@ export function projecta(peca: Peca, estat: EstatPeca): PecaProjectada {
       (davant.origen[0] + darrere.origen[0]) / 2,
       (davant.origen[1] + darrere.origen[1]) / 2,
     ],
+  }
+}
+
+// El mateix gir vist sense perspectiva, per a les peces de l'ona final: volen
+// baixes, no es notaria, i en són moltes alhora.
+export interface GirPla {
+  // Del pla de la peça a la pantalla (a, b, c, d de canvas).
+  matriu: [number, number, number, number]
+  // Cap on es veu desplaçada la cara de davant, per cada px que se separa del centre.
+  normal: Punt
+  // Es veu la cara de davant (el mapa) o la del darrere.
+  deCara: boolean
+  // Com a `Cara`, la de la cara que es veu.
+  llum: number
+}
+
+// Justa de cantell, una forma plana no té amplada, i el gruix (la mateixa forma
+// repetida) es veuria com uns quants fils: en queda sempre a aquest angle (rad).
+const MINIM_CANTELL = 0.08
+
+export function giraPla(gir: number): GirPla {
+  const cantell = (Math.floor(gir / Math.PI) + 0.5) * Math.PI
+  const falta = MINIM_CANTELL - Math.abs(gir - cantell)
+  const [ex, ey, ez] = rotacio(falta > 0 ? gir + (gir < cantell ? -falta : falta) : gir)
+  const deCara = ez[2] > 0
+  return {
+    matriu: [ex[0], ex[1], ey[0], ey[1]],
+    normal: [ez[0], ez[1]],
+    deCara,
+    llum: limita(deCara ? llumDavant(ez) : -llumDavant(ez), 0.35, 1.3),
   }
 }
 
