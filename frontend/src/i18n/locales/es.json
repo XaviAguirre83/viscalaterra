@@ -119,7 +119,7 @@
     "senseMunicipi": "Municipio por determinar"
   },
   "on": {
-    "carregant": "Cargando el mapa de Catalunya…",
+    "carregant": "Cargando el mapa de Cataluña…",
     "seleccionats": "{n} municipio seleccionado | {n} municipios seleccionados",
     "neteja": "Limpiar la selección",
     "expandir": "Expandir",
@@ -354,8 +354,8 @@
     "juga": "Jugar",
     "properament": "Próximamente",
     "geofreak": {
-      "nom": "GeoFreak",
-      "desc": "¿Conoces el mapa de Catalunya? Encuentra provincias, veguerías, comarcas y municipios."
+      "nom": "Geodèria",
+      "desc": "¡Demuestra tus conocimientos geográficos de Cataluña!"
     },
     "capitalComarca": {
       "nom": "Capital<>Comarca",
@@ -438,7 +438,7 @@
       "n5": "Municipios de una comarca",
       "n6": "Municipios de una veguería",
       "n7": "Municipios de una provincia",
-      "n8": "Todos los municipios de Catalunya"
+      "n8": "Todos los municipios de Cataluña"
     },
     "plural": {
       "provincia": "provincias",
@@ -447,7 +447,7 @@
       "municipi": "municipios"
     },
     "jugantA": "Jugando a {plural} {nomDe} ({tipus})",
-    "jugantTot": "Jugando a {plural} de toda Catalunya",
+    "jugantTot": "Jugando a {plural} de toda Cataluña",
     "triaContenidor": {
       "vegueria": "¿Qué veguería?",
       "provincia": "¿Qué provincia?",

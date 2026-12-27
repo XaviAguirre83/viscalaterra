@@ -69,11 +69,11 @@ async function munta() {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/jocs/geofreak', component: GeoFreakView },
+      { path: '/jocs/geoderia', component: GeoFreakView },
       { path: '/llocs', component: { render: () => h('div', 'llocs') } },
     ],
   })
-  await router.push('/jocs/geofreak')
+  await router.push('/jocs/geoderia')
   w = mount(RouterView, {
     global: {
       plugins: [router, i18n],

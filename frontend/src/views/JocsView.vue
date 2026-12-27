@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 import PanellFiltres from '@/components/filtres/PanellFiltres.vue'
+import iconaGeoderia from '@/assets/geoderia.webp'
 
-// Menú de la secció Jocs: una targeta per joc, per ordre d'arribada. GeoFreak
+// Menú de la secció Jocs: una targeta per joc, per ordre d'arribada. Geodèria
 // i Capital<>Comarca són jugables; la resta (EscutMaster, BanderaMaster) es
-// mostren com a "properament" perquè es vegi cap on creix la secció.
+// mostren com a "properament" perquè es vegi cap on creix la secció. Un joc amb
+// `imatge` (icona gran que ja porta el nom) la fa servir de botó, sense «Juga-hi».
 const router = useRouter()
 
 const JOCS = [
-  { id: 'geofreak', icona: '🗺️', ruta: '/jocs/geofreak', disponible: true },
+  { id: 'geofreak', imatge: iconaGeoderia, ruta: '/jocs/geoderia', disponible: true },
   { id: 'capitalComarca', icona: '🏛️', ruta: '/jocs/capital-comarca', disponible: true },
   { id: 'escutmaster', icona: '🛡️', ruta: null, disponible: false },
   { id: 'banderamaster', icona: '🚩', ruta: null, disponible: false },
@@ -34,18 +36,33 @@ function obreJoc(joc: (typeof JOCS)[number]) {
           :key="joc.id"
           type="button"
           class="joc-targeta"
-          :class="{ 'joc-targeta--inactiva': !joc.disponible }"
+          :class="{
+            'joc-targeta--inactiva': !joc.disponible,
+            'joc-targeta--imatge': 'imatge' in joc,
+          }"
           :disabled="!joc.disponible"
           @click="obreJoc(joc)"
         >
-          <span class="joc-targeta__icona" aria-hidden="true">{{ joc.icona }}</span>
-          <span class="joc-targeta__nom">{{ $t(`jocs.${joc.id}.nom`) }}</span>
+          <img
+            v-if="'imatge' in joc"
+            class="joc-targeta__imatge"
+            :src="joc.imatge"
+            :alt="$t(`jocs.${joc.id}.nom`)"
+            width="702"
+            height="732"
+          />
+          <template v-else>
+            <span class="joc-targeta__icona" aria-hidden="true">{{ joc.icona }}</span>
+            <span class="joc-targeta__nom">{{ $t(`jocs.${joc.id}.nom`) }}</span>
+          </template>
           <span class="joc-targeta__desc">{{ $t(`jocs.${joc.id}.desc`) }}</span>
-          <span v-if="joc.disponible" class="joc-targeta__cta"
+          <span v-if="joc.disponible && !('imatge' in joc)" class="joc-targeta__cta"
             >{{ $t('jocs.juga') }}
             <span class="joc-targeta__fletxa" aria-hidden="true">→</span></span
           >
-          <span v-else class="joc-targeta__badge">{{ $t('jocs.properament') }}</span>
+          <span v-else-if="!joc.disponible" class="joc-targeta__badge">{{
+            $t('jocs.properament')
+          }}</span>
         </button>
       </div>
     </div>
@@ -170,6 +187,32 @@ function obreJoc(joc: (typeof JOCS)[number]) {
   filter: grayscale(0.6);
 }
 
+/* La icona sencera és el botó: sense marc ni fons de targeta */
+.joc-targeta--imatge {
+  justify-content: center;
+  padding: 0 8px;
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.joc-targeta--imatge:not(:disabled):hover {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.joc-targeta__imatge {
+  display: block;
+  width: 100%;
+  max-width: 270px;
+  height: auto;
+  transition: transform var(--mou-pop, 0.25s);
+}
+
+.joc-targeta:not(:disabled):hover .joc-targeta__imatge {
+  transform: scale(1.05) rotate(-2deg);
+}
+
 .joc-targeta__nom {
   font-family: var(--font-display);
   font-size: 1.1rem;
@@ -243,6 +286,7 @@ function obreJoc(joc: (typeof JOCS)[number]) {
   }
 
   .joc-targeta:not(:disabled):hover .joc-targeta__icona,
+  .joc-targeta:not(:disabled):hover .joc-targeta__imatge,
   .joc-targeta:not(:disabled):hover .joc-targeta__fletxa {
     transform: none;
   }

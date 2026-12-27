@@ -25,10 +25,11 @@ const router = createRouter({
     },
     { path: '/jocs', name: 'jocs', component: () => import('@/views/JocsView.vue') },
     {
-      path: '/jocs/geofreak',
-      name: 'geofreak',
+      path: '/jocs/geoderia',
+      name: 'geoderia',
       component: () => import('@/views/GeoFreakView.vue'),
     },
+    { path: '/jocs/geofreak', redirect: '/jocs/geoderia' }, // el nom antic del joc
     {
       path: '/jocs/capital-comarca',
       name: 'capital-comarca',

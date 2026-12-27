@@ -37,7 +37,8 @@ import {
 import type { ModeJocMapa } from '@/stores/mapa'
 import '@/components/jocs/jocs.css'
 
-// GeoFreak — joc d'identificació territorial (spec: viscalaterra_plan.md § GeoFreak).
+// Geodèria — joc d'identificació territorial (spec: viscalaterra_plan.md § Geodèria).
+// Abans es deia GeoFreak, i el codi (fitxers, store, claus i18n) en conserva el nom.
 // Dues modalitats jugables: «On és...?» (clic al mapa) i «Com es diu...?»
 // (el mapa il·lumina l'objectiu i s'escriu el nom, amb autocomplete).
 // Les peces comunes dels jocs (wizard, HUD, modals) són a components/jocs/.
@@ -522,7 +523,7 @@ const resumPartida = computed(() => {
       <WizardJoc
         v-if="geofreak.fase === 'configuracio'"
         v-model:pas="pasWizard"
-        titol="GeoFreak"
+        :titol="$t('jocs.geofreak.nom')"
         :subtitol="$t('partida.titolModal')"
         :passos="nomsPassos"
         :pot-anar-a-pas="potAnarAPas"

@@ -1,4 +1,4 @@
-// Model de configuració del joc GeoFreak (identificació territorial).
+// Model de configuració del joc Geodèria, abans GeoFreak (identificació territorial).
 //
 // El joc té dues modalitats (mútuament excloents) i 9 nivells de dificultat.
 // Alguns nivells es juguen dins d'un territori contenidor que cal triar
@@ -38,7 +38,7 @@ export interface NivellGeoFreak {
   contenidor: TipusDemarcacio | null
 }
 
-// Taula de nivells (vegeu viscalaterra_plan.md § GeoFreak). L'id és també
+// Taula de nivells (vegeu viscalaterra_plan.md § Geodèria). L'id és també
 // el multiplicador de puntuació − 1 (nivell 0 → ×1 … nivell 8 → ×9).
 export const NIVELLS: NivellGeoFreak[] = [
   { id: 0, demarcacio: 'provincia', contenidor: null },

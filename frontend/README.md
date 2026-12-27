@@ -34,7 +34,7 @@ Amb Docker, prefixa'ls amb `docker compose exec frontend …`.
 
 | Carpeta        | Contingut                                                                      |
 | -------------- | ------------------------------------------------------------------------------ |
-| `views/`       | una vista per ruta (Explorador = Llocs/Agenda, Jocs, GeoFreak…)                |
+| `views/`       | una vista per ruta (Explorador = Llocs/Agenda, Jocs, Geodèria…)                |
 | `components/`  | components reutilitzables (mapa, filtres, capçalera, modals, peces dels jocs…) |
 | `stores/`      | Pinia (territoris, mapa, filtres, auth, geofreak, capitalComarca…)             |
 | `data/`        | mòduls purs sense Vue, testejables (temporal, partida, geofreak, text…)        |
