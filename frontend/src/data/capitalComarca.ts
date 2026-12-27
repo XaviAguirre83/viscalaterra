@@ -1,6 +1,6 @@
-// Model del joc Capital<>Comarca: relacionar cada comarca amb la seva capital,
+// Model del joc Comarques i capitals: relacionar cada comarca amb la seva capital,
 // en un sentit o en l'altre. Sempre les 43 comarques, sense nivells (vegeu
-// viscalaterra_plan.md § Capital<>Comarca).
+// viscalaterra_plan.md § Comarques i capitals).
 //
 // Els objectius són sempre codis de comarca, es pregunti la capital o la
 // comarca: així les rondes, la pista i la puntuació són les comunes

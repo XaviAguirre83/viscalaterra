@@ -2,16 +2,22 @@
 import { useRouter } from 'vue-router'
 import PanellFiltres from '@/components/filtres/PanellFiltres.vue'
 import iconaGeoderia from '@/assets/geoderia.webp'
+import iconaCapitals from '@/assets/comarques-i-capitals.webp'
 
 // Menú de la secció Jocs: una targeta per joc, per ordre d'arribada. Geodèria
-// i Capital<>Comarca són jugables; la resta (EscutMaster, BanderaMaster) es
+// i Comarques i capitals són jugables; la resta (EscutMaster, BanderaMaster) es
 // mostren com a "properament" perquè es vegi cap on creix la secció. Un joc amb
 // `imatge` (icona gran que ja porta el nom) la fa servir de botó, sense «Juga-hi».
 const router = useRouter()
 
 const JOCS = [
   { id: 'geofreak', imatge: iconaGeoderia, ruta: '/jocs/geoderia', disponible: true },
-  { id: 'capitalComarca', icona: '🏛️', ruta: '/jocs/capital-comarca', disponible: true },
+  {
+    id: 'capitalComarca',
+    imatge: iconaCapitals,
+    ruta: '/jocs/capital-comarca',
+    disponible: true,
+  },
   { id: 'escutmaster', icona: '🛡️', ruta: null, disponible: false },
   { id: 'banderamaster', icona: '🚩', ruta: null, disponible: false },
 ] as const

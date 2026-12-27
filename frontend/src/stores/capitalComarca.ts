@@ -9,7 +9,7 @@ import {
 } from '@/data/capitalComarca'
 import { useMotorJoc } from '@/composables/useMotorJoc'
 
-// Estat del joc Capital<>Comarca: la modalitat triada + el motor de partida
+// Estat del joc Comarques i capitals: la modalitat triada + el motor de partida
 // comú (fases, jugadors i torns, rellotges, pausa, pista:
 // composables/useMotorJoc.ts). Els objectius són codis de comarca en totes
 // dues modalitats; la vista hi posa els noms (capital o comarca).

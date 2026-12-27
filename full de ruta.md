@@ -26,7 +26,7 @@ El que ja està consolidat i funcionant:
   menú d'usuari). Queda el hardening pre-beta (vegeu 4.3).
 - **Geodèria** (abans GeoFreak) complet i polit: 2 modalitats, 9 nivells, pista, multijugador local
   per conquesta, wizard de configuració.
-- **Capital<>Comarca** (segon joc): comarca ↔ capital en dues modalitats, amb el mateix
+- **Comarques i capitals** (abans Capital<>Comarca, segon joc): comarca ↔ capital en dues modalitats, amb el mateix
   motor de partida, HUD i multijugador que Geodèria (peces comunes dels jocs).
 
 ### El gran buit identificat
@@ -451,6 +451,10 @@ previ demostrable (domini `.cat`, dates) + nul·litat de la marca del tercer per
 ---
 
 ## 5. Decisions preses (registre)
+
+- **2026-12-27** — El joc Capital<>Comarca passa a dir-se **Comarques i capitals**: es llegeix
+  natural i s'entén a la primera. L'adreça no canvia (`/jocs/capital-comarca`). Icona pròpia, de
+  l'estil de la de Geodèria, a `docs/marca/comarques-i-capitals.svg`.
 
 - **2026-12-27** — El joc GeoFreak passa a dir-se **Geodèria** («geo» + _dèria_, idea fixa): nom
   català, sense col·lisions trobades al web (falta mirar marques i dominis). Adreça nova

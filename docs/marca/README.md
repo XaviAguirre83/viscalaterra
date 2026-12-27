@@ -4,12 +4,13 @@ Fonts de les imatges de marca. La principal és el logo de viscalaterra.cat: el 
 
 ## Contingut
 
-| Fitxer           | Què és                                                                                           |
-| ---------------- | ------------------------------------------------------------------------------------------------ |
-| `logo.svg`       | Font principal, per a 48 px o més                                                                |
-| `logo-petit.svg` | La mateixa geometria amb la vora i les separacions més gruixudes, per a 16 i 32 px (la pestanya) |
-| `comarques.svg`  | Germà del logo: el mapa per comarques, per a formats grans (no serveix com a icona)              |
-| `geoderia.svg`   | Icona del joc Geodèria: el mapa de comarques en relleu, amb el títol a sobre                     |
+| Fitxer                     | Què és                                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------------------------ |
+| `logo.svg`                 | Font principal, per a 48 px o més                                                                |
+| `logo-petit.svg`           | La mateixa geometria amb la vora i les separacions més gruixudes, per a 16 i 32 px (la pestanya) |
+| `comarques.svg`            | Germà del logo: el mapa per comarques, per a formats grans (no serveix com a icona)              |
+| `geoderia.svg`             | Icona del joc Geodèria: el mapa de comarques en relleu, amb el títol a sobre                     |
+| `comarques-i-capitals.svg` | Icona del joc Comarques i capitals, germana de la de Geodèria                                    |
 
 Al logo, cada peça té nom (`lleida`, `tarragona`, `barcelona`, `girona`, `fronteres`, `adhesiu`, `filet`) per poder-la retocar a mà. Els gruixos de cada versió consten en un comentari dins del mateix SVG.
 
@@ -49,3 +50,9 @@ Mateix estil que el logo (vora d'adhesiu, filet, poques línies rectes), però d
 - El Vallès Occidental (`valles-occidental`) surt 1,9 unitats del seu forat, amb un resplendor daurat (`resplendor`). Les parets neixen per dins de la junta blanca: si la tapen, sembla una peça posada a sobre del mapa.
 - El títol és Outfit (pes 900) convertit en traços i inclinat 10°.
 - `frontend/src/assets/geoderia.webp` (702×732, fons transparent, qualitat 90) se'n deriva, rasteritzat amb Chromium: si es retoca l'SVG, cal tornar-lo a generar. A la web va en imatge i no en SVG perquè les ombres difuminades són cares de pintar.
+
+## Icona de Comarques i capitals (`comarques-i-capitals.svg`)
+
+- Mateix mapa, relleu, resplendor i lletres que la de Geodèria. La peça que surt és la Selva, amb una agulla amb estrella clavada a la capital, Santa Coloma de Farners.
+- Els punts blancs són les capitals, en posició aproximada: com que el mapa està molt simplificat, cada punt va al lloc de dins de la seva peça més proper al real. Al Vallès Occidental només hi ha Sabadell.
+- `frontend/src/assets/comarques-i-capitals.webp` se'n deriva igual que l'altra, amb la mateixa mida (702×732).
