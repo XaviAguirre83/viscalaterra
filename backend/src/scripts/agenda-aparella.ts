@@ -1,7 +1,7 @@
 // Aparellament d'actes d'una comarca amb moltes fonts: el mateix acte pot venir
 // com a rang en una i per dates en una altra, i molts títols comparteixen
-// paraules sense tenir res a veure. Ho fan servir l'Alt Urgell i el Baix Camp;
-// amb poques fonts n'hi ha prou amb `desaContrastat` (agenda-comu.ts).
+// paraules sense tenir res a veure. Ho fan servir l'Alt Urgell, el Baix Camp i la
+// Cerdanya; amb poques fonts n'hi ha prou amb `desaContrastat` (agenda-comu.ts).
 
 import type { PoolClient } from 'pg'
 import { desaContrastat, normalitza, type EsdevenimentCru } from './agenda-comu'
@@ -15,7 +15,7 @@ export const GENERIQUES_COMUNES = (
   'xerrada sessio classes jornada companyia carrec carrer centre civic casal municipal biblioteca ' +
   'placa ciutat comarca diumenge dissabte dilluns dimarts dimecres dijous divendres desembre gener ' +
   'febrer entrades exhaurides informativa temporada popular gratuit especial espai ateneu refugi ' +
-  'escola representacio'
+  'escola representacio capdany'
 ).split(' ')
 
 // `iniciDesconegut`: la font només diu fins quan dura l'acte.
@@ -35,7 +35,9 @@ export interface CriterisAparellament {
 
 const pla = (text: string) => normalitza(text.replace(/-/g, ' '))
 const senseArticles = (text: string) => text.replace(/\b[dl]['’]/gi, '')
-const mots = (text: string) => pla(senseArticles(text)).split(/[^a-z0-9]+/)
+// «Cap d'Any» és una sola paraula: per separat, «cap» i «any» no diuen res.
+const mots = (text: string) =>
+  pla(senseArticles(text.replace(/\bcap d['’]any\b/gi, 'capdany'))).split(/[^a-z0-9]+/)
 
 interface ActeDesat {
   id: number

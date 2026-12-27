@@ -5,11 +5,26 @@
 //    llistat HTML paginat; el recinte, només a la fitxa.
 //  - femturisme.cat: el filtre `ubicacio` és per proximitat (barreja comarques);
 //    el poble i les dates són al JSON-LD de cada fitxa. No porta hores.
-//  - surtdecasa.cat: la data és text a la fitxa. robots.txt demana 10 s entre
-//    peticions.
+//  - surtdecasa.cat: la data és text a la fitxa, i sovint hi ha el programa dia a
+//    dia. robots.txt demana 10 s entre peticions.
+//  - pirineja.cat (Pirineu): la data de la capçalera és la de FI; l'inici d'un
+//    acte de diversos dies surt al resum.
+//  - panxing.net (Cerdanya, Berguedà, Bages, Solsonès, Maresme): l'agenda del mes
+//    d'una comarca en una sola pàgina de text.
 
-import { clauPoble, espera, netejaTitol, normalitza, type EsdevenimentCru } from './agenda-comu'
-import { baixaText, eventsLd, NAVEGADOR, textPla } from './agenda-connectors'
+import type { Acte } from './agenda-aparella'
+import {
+  clauPoble,
+  esRecinte,
+  espera,
+  netejaTitol,
+  normalitza,
+  slug,
+  type EsdevenimentCru,
+} from './agenda-comu'
+import { baixaFitxa, baixaText, eventsLd, NAVEGADOR, textPla } from './agenda-connectors'
+import { classificaAgenda } from './classifica-agenda'
+import { datesEnCatala, datesProperes, endema, horariEnCatala, MESOS } from './dates-catala'
 import { horaDe, netejaHores } from './hores'
 
 export interface FiltreAgregador {
@@ -92,31 +107,35 @@ export async function baixaFemturisme(
 
   const resultats: EsdevenimentCru[] = []
   for (const url of fitxes) {
-    const [ev] = eventsLd(await baixaText(url, NAVEGADOR))
+    // Un acte que es repeteix hi té un `Event` per data.
+    const dates = eventsLd(await baixaText(url, NAVEGADOR))
     await espera(300)
-    const adreca = ev?.location?.address
-    const poble = (typeof adreca === 'object' && adreca.addressLocality) || ev?.location?.name
-    const municipiCodi = poble ? o.municipiDe(poble) : null
-    if (!ev?.name || !ev.startDate || !poble || !municipiCodi) continue
-    const dataInici = ev.startDate.slice(0, 10)
-    const fi = (ev.endDate ?? ev.startDate).slice(0, 10)
-    const dataFi = fi < dataInici ? dataInici : fi
-    if (dataFi < o.avui) continue
-    const nomRecinte = ev.location?.name
-    resultats.push({
-      titol: netejaTitol(ev.name),
-      dataInici,
-      dataFi,
-      horaInici: null,
-      horaFi: null,
-      lloc:
-        nomRecinte && clauPoble(nomRecinte) !== clauPoble(poble) ? netejaTitol(nomRecinte) : null,
-      municipiCodi,
-      font: o.font,
-      fontId: `fem-${url.split('/').pop()}-${dataInici}`,
-      fontNom: 'femturisme.cat',
-      fontUrl: url,
-    })
+    for (const [i, ev] of dates.entries()) {
+      const adreca = ev.location?.address
+      const poble = (typeof adreca === 'object' && adreca.addressLocality) || ev.location?.name
+      const municipiCodi = poble ? o.municipiDe(poble) : null
+      if (!ev.name || !ev.startDate || !poble || !municipiCodi) continue
+      const dataInici = ev.startDate.slice(0, 10)
+      const fi = (ev.endDate ?? ev.startDate).slice(0, 10)
+      const dataFi = fi < dataInici ? dataInici : fi
+      if (dataFi < o.avui) continue
+      const nomRecinte = ev.location?.name
+      resultats.push({
+        titol: netejaTitol(ev.name),
+        dataInici,
+        dataFi,
+        horaInici: null,
+        horaFi: null,
+        lloc:
+          nomRecinte && clauPoble(nomRecinte) !== clauPoble(poble) ? netejaTitol(nomRecinte) : null,
+        municipiCodi,
+        font: o.font,
+        fontId: `fem-${url.split('/').pop()}-${dataInici}`,
+        fontNom: 'femturisme.cat',
+        // L'enllaç distingeix les dates: les repetides s'hi reconeixen.
+        fontUrl: i > 0 ? `${url}#${dataInici}` : url,
+      })
+    }
   }
   return resultats
 }
@@ -127,55 +146,58 @@ export async function baixaFemturisme(
 const SURTDECASA = 'https://surtdecasa.cat'
 const ESPERA_SURTDECASA = 10_000
 
-export const MESOS =
-  'gener febrer marc abril maig juny juliol agost setembre octubre novembre desembre'
-
-export interface DataText {
+interface Sessio {
   dataInici: string
   dataFi: string
-  hora: string | null
+  // Sense títol, la línia només diu on es fa l'acte de la fitxa.
+  titol: string | null
+  lloc: string | null
+  horaInici: string | null
+  horaFi: string | null
 }
 
-// «Dijous 24 de desembre, 11h», «Del 23 d'octubre al 9 de gener (2027)», «Dies
-// 20, 25 i 26 de desembre, 19:30h». Una llista de dies dona una data per dia. El
-// que no encaixa exactament amb cap d'aquestes formes no es desa.
-export function datesEnCatala(text: string, any: number): DataText[] {
-  const net = normalitza(text.replace(/\bd['’]/gi, 'de ').replace(/\bl['’]/gi, ''))
-  const mes = `(${MESOS.replace(/ /g, '|')})`
-  const ANY = '(?: de (\\d{4})| \\((\\d{4})\\))?'
-  const HORA = '(?:,? (?:a les )?(\\d{1,2})(?:[.:](\\d{2}))? ?h)?\\.?$'
-  const iso = (dia: string, nomMes: string, anyData: number) =>
-    `${anyData}-${String(MESOS.split(' ').indexOf(nomMes) + 1).padStart(2, '0')}-${dia.padStart(2, '0')}`
-  const hora = (h?: string, m?: string) => (h ? horaDe(`${h.padStart(2, '0')}:${m ?? '00'}`) : null)
-
-  const rang = new RegExp(
-    `^(?:del|de) (\\d{1,2})(?: de ${mes})?${ANY} (?:al|a) (\\d{1,2}) de ${mes}${ANY}${HORA}`
-  ).exec(net)
-  if (rang) {
-    const [, dia1 = '', mes1, a1, a2, dia2 = '', mes2 = '', a3, a4, h, m] = rang
-    const primer = mes1 ?? mes2
-    const salta = MESOS.indexOf(primer) > MESOS.indexOf(mes2) ? 1 : 0
-    const anyFi = Number(a3 ?? a4 ?? any + salta)
-    // `any` és el de l'inici: un rang pot dur només l'any de fi i durar més d'un.
-    const anyInici = Number(a1 ?? a2 ?? Math.min(any, anyFi - salta))
-    return [
-      { dataInici: iso(dia1, primer, anyInici), dataFi: iso(dia2, mes2, anyFi), hora: hora(h, m) },
-    ]
+// El programa d'una fitxa: un paràgraf per dia («Dissabte 12 de desembre:») i una
+// línia per acte, «21:30h | Teatre Municipal: Quinto», «18h | Encesa de llums» o
+// «17h | Església de Sant Domènec», amb el títol a sota. Els que enllacen una altra
+// fitxa ja surten al llistat, i els que van «tot seguit» són part de l'anterior.
+function programaSurtdecasa(html: string, avui: string): Sessio[] {
+  const sessions: Sessio[] = []
+  for (const paragraf of html.split('</p>')) {
+    const [cap = '', ...linies] = paragraf.split(/<br\s*\/?>/).filter((l) => textPla(l))
+    const dia = textPla(cap).replace(/:$/, '')
+    const dates = datesProperes(dia, avui)
+    if (!dates.length && linies.some((l) => l.includes('|'))) {
+      console.log(`  · surtdecasa, dia no reconegut: «${dia}»`)
+    }
+    for (const [i, linia] of linies.entries()) {
+      const [hora = '', acte] = textPla(linia).split(/\s*\|\s*/)
+      const horari = horariEnCatala(hora)
+      if (!acte || !horari?.horaInici || linia.includes(`href="${SURTDECASA}/`)) continue
+      const [, davant = '', darrere = ''] = /^([^:]+): (.+)$/.exec(acte) ?? []
+      const sota = textPla(linies[i + 1] ?? '')
+      let titol: string | null = acte
+      let lloc: string | null = null
+      if (esRecinte(davant)) {
+        titol = darrere.charAt(0).toUpperCase() + darrere.slice(1)
+        lloc = davant
+      } else if (esRecinte(acte) || esRecinte(/\(([^)]+)\)$/.exec(acte)?.[1] ?? '')) {
+        // «Schuss (Pista Llarga)»: el recinte pot anar entre parèntesis.
+        titol = sota && !sota.includes('|') ? sota : null
+        lloc = acte
+      }
+      for (const { dataInici, dataFi } of dates) {
+        // L'horari de cada dia no és l'inici i la fi d'un acte de diversos dies.
+        const { horaInici, horaFi } =
+          dataInici === dataFi ? horari : { horaInici: null, horaFi: null }
+        sessions.push({ dataInici, dataFi, titol, lloc, horaInici, horaFi })
+      }
+    }
   }
-  const dies = new RegExp(
-    `^(?:(?:dilluns|dimarts|dimecres|dijous|divendres|dissabte|diumenge|dies),? )?` +
-      `(\\d{1,2}(?:(?:,| i) \\d{1,2})*) de ${mes}${ANY}${HORA}`
-  ).exec(net)
-  if (!dies) return []
-  const [, llista = '', nomMes = '', a1, a2, h, m] = dies
-  return llista.split(/,| i /).map((dia) => {
-    const data = iso(dia.trim(), nomMes, Number(a1 ?? a2 ?? any))
-    return { dataInici: data, dataFi: data, hora: hora(h, m) }
-  })
+  return sessions
 }
 
 export async function baixaSurtdecasa(
-  o: FiltreAgregador & { edicio: 'camp' }
+  o: FiltreAgregador & { edicio: 'camp' | 'pirineus' }
 ): Promise<EsdevenimentCru[]> {
   const actes = new Map<string, { titol: string; municipiCodi: string }>()
   for (let pagina = 0; pagina < 10; pagina++) {
@@ -196,32 +218,288 @@ export async function baixaSurtdecasa(
     await espera(ESPERA_SURTDECASA)
     // El valor és al primer `field-item` del camp: el que ve després no sempre és
     // un altre camp amb el mateix marcatge.
-    const camp = (nom: string) => {
-      const patro = new RegExp(
+    const cru = (nom: string) =>
+      new RegExp(
         `field-name-field-${nom} [\\s\\S]*?<div class="field-item even">([\\s\\S]*?)</div>`
-      )
-      return textPla(patro.exec(fitxa)?.[1] ?? '')
-    }
-    const quan = camp('quan')
-    const any = Number(/\d{4}/.exec(camp('any'))?.[0])
+      ).exec(fitxa)?.[1] ?? ''
+    const quan = textPla(cru('quan'))
+    const any = Number(/\d{4}/.exec(cru('any'))?.[0])
     const dates = any ? datesEnCatala(quan, any) : []
     if (dates.length === 0) console.log(`  · surtdecasa, data no reconeguda: «${quan}» (${titol})`)
-    for (const d of dates) {
-      if (d.dataFi < o.avui) continue
+    const lloc = textPla(cru('on')) || null
+    const programa = programaSurtdecasa(cru('programa'), o.avui)
+    const sessions = dates.flatMap(({ dataInici, dataFi, hora }) => {
+      const fitxa = { titol, lloc, dataInici, dataFi, horaInici: hora, horaFi: null }
+      if (dataInici < dataFi) {
+        // De diversos dies: la fitxa i, a més, cada acte del programa.
+        const actesPrograma = programa.map((s) => {
+          // Les 00.30 h del programa del dia 31 són ja del dia 1.
+          const dia = (iso: string) => (s.horaInici && s.horaInici < '06:00' ? endema(iso) : iso)
+          const dates = { dataInici: dia(s.dataInici), dataFi: dia(s.dataFi) }
+          return { ...s, ...dates, titol: s.titol ?? titol }
+        })
+        return [fitxa, ...actesPrograma]
+      }
+      // D'un dia: si el programa només hi té una línia, en diu l'hora i potser el lloc.
+      const [unica, segona] = programa.filter((s) => s.dataInici === dataInici)
+      if (hora || !unica || segona) return [fitxa]
+      const { horaInici, horaFi } = unica
+      return [{ ...fitxa, horaInici, horaFi, lloc: unica.lloc ?? lloc }]
+    })
+    const perDia = new Map<string, number>()
+    for (const s of sessions) {
+      const vegada = (perDia.get(s.dataInici) ?? 0) + 1
+      perDia.set(s.dataInici, vegada)
+      if (s.dataFi < o.avui) continue
+      const id = vegada > 1 ? `${s.dataInici}-${vegada}` : s.dataInici
       resultats.push({
-        titol,
-        dataInici: d.dataInici,
-        dataFi: d.dataFi,
-        horaInici: d.hora,
-        horaFi: null,
-        lloc: camp('on') || null,
+        ...s,
         municipiCodi,
         font: o.font,
-        fontId: `sdc-${cami.split('/').pop()}-${d.dataInici}`,
+        fontId: `sdc-${cami.split('/').pop()}-${id}`,
         fontNom: 'Surtdecasa',
-        // Una fitxa pot donar diverses dates: l'enllaç les distingeix.
-        fontUrl: `${SURTDECASA}${cami}#${d.dataInici}`,
+        // Una fitxa pot donar diversos actes: l'enllaç els distingeix.
+        fontUrl: `${SURTDECASA}${cami}#${id}`,
       })
+    }
+  }
+  return resultats
+}
+
+// --------------------------------------------------------------------------
+// pirineja.cat
+
+const PIRINEJA = 'https://www.pirineja.cat'
+
+// Número del mes, sencer o abreujat («des.», «ag.»); 0 si no ho és.
+const mes = (nom: string) =>
+  nom ? MESOS.split(' ').findIndex((m) => m.startsWith(normalitza(nom).slice(0, 3))) + 1 : 0
+const isoDe = (any: number, m: number, dia: number) =>
+  `${any}-${String(m).padStart(2, '0')}-${String(dia).padStart(2, '0')}`
+
+// «30 de des. 2026» → '2026-12-30'.
+function dataPirineja(text: string): string | null {
+  const m = /(\d{1,2}) (?:de |d[’'])([a-zç]+)\.? (\d{4})/i.exec(text)
+  const numero = m ? mes(m[2] ?? '') : 0
+  return m && numero ? isoDe(Number(m[3]), numero, Number(m[1])) : null
+}
+
+// Inici d'un acte de diversos dies escrit al títol o al resum: «De divendres 4 a dimecres
+// 30 de desembre», «Del 14 de gener al 3 de juny», «Dissabte 15 i diumenge 16 de
+// maig». null si només diu fins quan; `fi` si és d'un sol dia.
+function iniciPirineja(resum: string, fi: string): string | null {
+  const text = normalitza(resum)
+  if (/\bfins\b/.test(text)) return null
+  const setmana = '(?:(?:dilluns|dimarts|dimecres|dijous|divendres|dissabte|diumenge) )?'
+  const nomMes = `(${MESOS.replace(/ /g, '|')})`
+  const rang = new RegExp(
+    `\\b(?:de|del) ${setmana}(\\d{1,2})(?: (?:de |d)${nomMes})? (?:a|al) ${setmana}(\\d{1,2}) (?:de |d)${nomMes}`
+  ).exec(text)
+  const llista = new RegExp(
+    `\\b(?:dilluns|dimarts|dimecres|dijous|divendres|dissabte|diumenge) (\\d{1,2})(?:,| i) .*?\\d{1,2} (?:de |d)${nomMes}`
+  ).exec(text)
+  const dia = Number(rang?.[1] ?? llista?.[1])
+  const numero = mes(rang?.[2] ?? rang?.[4] ?? llista?.[2] ?? '')
+  if (!dia || !numero) return fi
+  const anyFi = Number(fi.slice(0, 4))
+  const inici = isoDe(numero > Number(fi.slice(5, 7)) ? anyFi - 1 : anyFi, numero, dia)
+  return inici < fi ? inici : fi
+}
+
+export async function baixaPirineja(
+  // `comarca`, com surt a l'adreça («alt-urgell»). `netejaLloc` treu el poble del
+  // final del recinte.
+  o: FiltreAgregador & { comarca: string; netejaLloc?: (lloc: string) => string }
+): Promise<Acte[]> {
+  const llista = await baixaText(`${PIRINEJA}/events/${o.comarca}/`, NAVEGADOR)
+  const camins = new Set(
+    [
+      ...llista.matchAll(
+        /href="(?:https:\/\/www\.pirineja\.cat)?(\/event\/([a-z-]+)\/[^"#?]+\.html)"/g
+      ),
+    ]
+      // El llistat també porta destacats d'altres comarques.
+      .filter((m) => m[2] === o.comarca)
+      .map((m) => m[1] ?? '')
+  )
+  const resultats: Acte[] = []
+  for (const cami of camins) {
+    const html = await baixaFitxa(`${PIRINEJA}${cami}`)
+    if (!html) continue
+    const cap = html.slice(html.indexOf('<h1'))
+    const camp = (classe: string) =>
+      textPla(new RegExp(`<span class="${classe}">([\\s\\S]*?)</span>`).exec(cap)?.[1] ?? '')
+    const dataFi = dataPirineja(camp('event-date-start'))
+    if (!dataFi || dataFi < o.avui) continue
+    // El JSON-LD d'aquesta web no sempre és vàlid: el resum es llegeix a part.
+    const brut = /"@type": "Event",[\s\S]*?"description":\s*"((?:[^"\\]|\\.)*)"/.exec(html)?.[1]
+    const resum = textPla(
+      (brut ?? '')
+        .replace(/\\u([0-9a-f]{4})/gi, (_, codi: string) => String.fromCharCode(parseInt(codi, 16)))
+        .replace(/\\[nrt]/g, ' ')
+        .replace(/\\(.)/g, '$1')
+    )
+    const titol = textPla(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(cap)?.[1] ?? '')
+    const inici = iniciPirineja(`${titol}. ${resum}`, dataFi)
+    const dataInici = inici ?? (o.avui < dataFi ? o.avui : dataFi)
+    const lloc = camp('event-location-place')
+    // En un acte de diversos dies l'hora de la capçalera no vol dir res, i quan el
+    // resum no la repeteix sol ser la de publicació.
+    const hora = horaDe(camp('event-time-start').replace(/ h$/, ''))
+    const horaInici = hora && dataInici === dataFi && resum.includes(hora) ? hora : null
+    resultats.push({
+      titol,
+      dataInici,
+      dataFi,
+      ...netejaHores(horaInici, null, dataInici === dataFi),
+      municipiCodi: o.municipiDe(lloc) ?? o.municipiDe(titol),
+      lloc: (o.netejaLloc?.(lloc) ?? lloc) || null,
+      font: o.font,
+      fontId: `pj-${/\/(\d+)\.html$/.exec(cami)?.[1]}`,
+      fontNom: 'Pirineja.cat',
+      fontUrl: `${PIRINEJA}${cami}`,
+      iniciDesconegut: inici === null,
+    })
+  }
+  return resultats
+}
+
+// --------------------------------------------------------------------------
+// panxing.net. Cada paràgraf porta la classe del que és: poble, tipus d'activitat
+// (el títol, en majúscules), data i activitat («17 h • LLOC • text»). Hi ha textos
+// enganxats: el títol següent al final d'una activitat, o l'hora següent al final
+// d'un lloc.
+
+const PARTICULES = new Set('a al als amb de del dels el els en i la les o pel pels per'.split(' '))
+
+// «ESGLÉSIA DE SANT LLORENÇ» → «Església de Sant Llorenç». Es queden igual les
+// sigles (SSMM) i els números romans del principi (XII).
+function senseMajuscules(text: string): string {
+  if (text !== text.toUpperCase() && !/^\d+\p{Ll}+ [\p{Lu}\P{L}]+$/u.test(text)) return text
+  return text.replace(/[\p{L}\p{N}·]+/gu, (mot, posicio: number) => {
+    const minuscules = mot.toLowerCase()
+    const apostrof = mot.length === 1 && /['’]/.test(text[posicio + 1] ?? '')
+    if (posicio > 0 && (apostrof || PARTICULES.has(minuscules))) return minuscules
+    if (/^[^AEIOUÀÈÉÍÏÒÓÚÜ\d]{2,}$/.test(mot)) return mot
+    if (posicio === 0 && /^[IVXLC]+$/.test(mot)) return mot
+    return minuscules.charAt(0).toUpperCase() + minuscules.slice(1)
+  })
+}
+
+// Informació pràctica: no diu quin acte és.
+const PRACTIC =
+  /^(\d|obert|entrad|preu|venda|cal |inscrip|m[ée]s info|places|aforament|gratu|activitat gratu|organitza|org\.|reserv|t\. )/i
+const AMB_PROTAGONISTA =
+  /^(concert|teatre|cinema|xerrada|conferencia|exposicio|presentacio|club de lectura)\b/
+
+// El tipus sol pot ser massa genèric («QUINTO»): quan la primera frase de
+// l'activitat el conté («Quinto de Nadal») o el completa, val com a títol.
+function titolPanxing(tipus: string, text: string): string {
+  const frase = (text.split(/(?<=[.!?][”"»]?)\s*(?=[\p{Lu}“"«])/u)[0] ?? '').replace(/[.\s]+$/, '')
+  const nom = senseMajuscules(tipus)
+  if (!frase || frase.length > 120 || PRACTIC.test(frase)) return nom
+  const mots = normalitza(tipus)
+    .split(/[^a-z0-9]+/)
+    .filter((m) => m.length >= 4)
+  const net = normalitza(frase)
+  if (mots.length && mots.every((m) => new RegExp(`\\b${m}`).test(net))) return frase
+  if (/^(?:de|dels?) (?!\d|dilluns|dimarts|dimecres|dijous|divendres|dissabte)/i.test(frase)) {
+    return `${nom} ${frase.charAt(0).toLowerCase()}${frase.slice(1)}`
+  }
+  const cita = /^[“"«]/.test(frase) || AMB_PROTAGONISTA.test(normalitza(tipus))
+  return cita && frase.length <= 90 ? `${nom}: ${frase}` : nom
+}
+
+export async function baixaPanxing(
+  // `noms`: el del municipi de cada codi, per saber quan l'agenda parla d'un nucli.
+  o: FiltreAgregador & { comarca: string; noms: Record<string, string> }
+): Promise<Acte[]> {
+  const url = `https://www.panxing.net/${o.comarca}/agenda-general/`
+  const html = await baixaText(url, NAVEGADOR)
+  const paragrafs = [
+    ...html.matchAll(
+      /<p class="(agenda-pueblo|tipus-activitat|agenda-data|agenda-activitat)">([\s\S]*?)<\/p>/g
+    ),
+  ].map((m) => ({ classe: m[1], text: textPla(m[2] ?? '') }))
+  if (!paragrafs.some((p) => p.classe === 'agenda-data')) {
+    throw new Error('la pàgina d’agenda ha canviat')
+  }
+
+  const resultats: Acte[] = []
+  const vistos = new Map<string, number>()
+  let poble = ''
+  let municipiCodi: string | null = null
+  let tipus = ''
+  for (const [i, { classe, text }] of paragrafs.entries()) {
+    if (classe === 'agenda-pueblo') {
+      poble = text
+      municipiCodi = o.municipiDe(text)
+      tipus = ''
+    } else if (classe === 'tipus-activitat') {
+      // El títol d'un apartat, enganxat al del primer acte.
+      tipus = text.replace(/^(?:ACTIVITATS DE NADAL|ALTRES ACTIVITATS)(?=\p{L})/u, '')
+    } else if (classe === 'agenda-activitat') {
+      tipus = /(?:^|[.!?)]|-)([\p{Lu}\d][\p{Lu}\d'’· ,-]{9,})$/u.exec(text)?.[1] ?? tipus
+    } else if (municipiCodi && tipus) {
+      const fins = /^fins (?:al |a l['’])(.+)$/i.exec(text)?.[1]
+      const dates = datesProperes(fins ?? text, o.avui)
+      const seguent = paragrafs[i + 1]
+      const activitat = seguent?.classe === 'agenda-activitat' ? seguent.text : ''
+      // Els partits hi surten sense hora, i de vegades dos de seguits enganxats.
+      if (!dates.length || /\bvs\b/i.test(activitat)) continue
+
+      const sola = activitat.replace(/(?<=[.!?)])[\p{Lu}\d][\p{Lu}\d'’· ,-]{9,}$/u, '')
+      const horari = horariEnCatala(sola)
+      const parts = (horari ? horari.resta : sola)
+        .split('•')
+        .map((p) => p.trim())
+        .filter(Boolean)
+      const treuHora = (t = '') =>
+        t.replace(
+          /(?:\bde |\bd['’])?\d{1,2}(?:[.:]\d\d)?(?: (?:a|i) \d{1,2}(?:[.:]\d\d)?)? ?h$/i,
+          ''
+        )
+      const esLloc = !!parts[0] && treuHora(parts[0]) === treuHora(parts[0]).toUpperCase()
+      const recinte = esLloc ? senseMajuscules(treuHora(parts[0]).trim()) : ''
+      const resta = treuHora(parts[esLloc ? 1 : 0])
+        .replace(/\s*\borg(?:anitza)?(?:\.:|[.:])?\s*:?\s.*$/i, '')
+        .trim()
+      const titol = titolPanxing(tipus, resta)
+
+      // En un nucli que no és el cap del municipi, el lloc diu quin és.
+      const nucli =
+        clauPoble(poble) === clauPoble(o.noms[municipiCodi] ?? '') ? '' : senseMajuscules(poble)
+      const lloc =
+        nucli && !normalitza(recinte).includes(normalitza(nucli))
+          ? [recinte, nucli].filter(Boolean).join(', ')
+          : recinte
+
+      for (const d of dates) {
+        const inici = horari?.endema ? endema(d.dataInici) : d.dataInici
+        const dataFi = horari?.endema ? endema(d.dataFi) : d.dataFi
+        if (dataFi < o.avui) continue
+        const dataInici = fins ? o.avui : inici
+        const base = `${slug(poble)}-${slug(tipus)}-${fins ? dataFi : dataInici}`
+        const vegada = (vistos.get(base) ?? 0) + 1
+        vistos.set(base, vegada)
+        const id = vegada > 1 ? `${base}-${vegada}` : base
+        resultats.push({
+          titol,
+          dataInici,
+          dataFi,
+          horaInici: horari?.horaInici ?? null,
+          horaFi: horari?.horaFi ?? null,
+          municipiCodi,
+          lloc: lloc || null,
+          font: o.font,
+          fontId: `panx-${id}`,
+          fontNom: 'Pànxing',
+          fontUrl: `${url}#${id}`,
+          iniciDesconegut: !!fins,
+          // El tipus d'activitat fa de categoria: «QUINA» no vol dir res més.
+          subtemesFont: /^QUIN(?:A|ES|TOS?)\b/.test(tipus) ? ['jocs'] : classificaAgenda(tipus),
+        })
+      }
     }
   }
   return resultats

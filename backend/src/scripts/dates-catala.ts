@@ -1,0 +1,104 @@
+// Dates i hores escrites en català, com surten als programes i agregadors: «Dijous
+// 24 de desembre, 11h», «De 18.30 a 20 h». El que no s'entén del cert no es torna.
+
+import { normalitza } from './agenda-comu'
+import { horaDe, netejaHores, type Hores } from './hores'
+
+export const MESOS =
+  'gener febrer marc abril maig juny juliol agost setembre octubre novembre desembre'
+
+export interface DataText {
+  dataInici: string
+  dataFi: string
+  hora: string | null
+}
+
+const SETMANA = 'diumenge dilluns dimarts dimecres dijous divendres dissabte'
+
+export const endema = (dia: string) =>
+  new Date(Date.parse(dia) + 86_400_000).toISOString().slice(0, 10)
+
+const existeix = (iso: string) => {
+  const data = new Date(`${iso}T00:00:00Z`)
+  return !Number.isNaN(data.getTime()) && data.toISOString().startsWith(iso)
+}
+
+// «Dijous 24 de desembre, 11h», «Del 23 d'octubre al 9 de gener (2027)», «Dies
+// 20, 25 i 26 de desembre, 19:30h», «Dies 29 de desembre i 4 de gener». Una llista
+// de dies dona una data per dia. El que no encaixa exactament amb cap d'aquestes
+// formes no es desa.
+export function datesEnCatala(text: string, any: number): DataText[] {
+  const net = normalitza(text.replace(/\bd['’]/gi, 'de ').replace(/\bl['’]/gi, '')).replace(
+    new RegExp(`\\b(?:${SETMANA.replace(/ /g, '|')}),? (?=\\d)`, 'g'),
+    ''
+  )
+  const mes = `(${MESOS.replace(/ /g, '|')})`
+  const ANY = '(?: de (\\d{4})| \\((\\d{4})\\))?'
+  const HORA = '(?:,? (?:a les )?(\\d{1,2})(?:[.:](\\d{2}))? ?h)?\\.?$'
+  const iso = (dia: string, nomMes: string, anyData: number) =>
+    `${anyData}-${String(MESOS.split(' ').indexOf(nomMes) + 1).padStart(2, '0')}-${dia.padStart(2, '0')}`
+  const hora = (h?: string, m?: string) => (h ? horaDe(`${h.padStart(2, '0')}:${m ?? '00'}`) : null)
+
+  const rang = new RegExp(
+    `^(?:del|de) (\\d{1,2})(?: de ${mes})?${ANY} (?:al|a) (\\d{1,2}) de ${mes}${ANY}${HORA}`
+  ).exec(net)
+  if (rang) {
+    const [, dia1 = '', mes1, a1, a2, dia2 = '', mes2 = '', a3, a4, h, m] = rang
+    const primer = mes1 ?? mes2
+    const salta = MESOS.indexOf(primer) > MESOS.indexOf(mes2) ? 1 : 0
+    const anyFi = Number(a3 ?? a4 ?? any + salta)
+    // `any` és el de l'inici: un rang pot dur només l'any de fi i durar més d'un.
+    const anyInici = Number(a1 ?? a2 ?? Math.min(any, anyFi - salta))
+    const dataInici = iso(dia1, primer, anyInici)
+    const dataFi = iso(dia2, mes2, anyFi)
+    return existeix(dataInici) && existeix(dataFi) ? [{ dataInici, dataFi, hora: hora(h, m) }] : []
+  }
+  const DIA = `\\d{1,2}(?: de (?:${MESOS.replace(/ /g, '|')}))?`
+  const dies = new RegExp(`^(?:dia |dies )?(${DIA}(?:(?:,| i) ${DIA})*)${ANY}${HORA}`).exec(net)
+  if (!dies) return []
+  const [, llista = '', a1, a2, h, m] = dies
+  // El mes pot anar només al darrer dia de cada mes: «20, 25 i 26 de desembre».
+  const parts = llista.split(/,| i /).map((d) => d.trim().split(' de '))
+  let nomMes = ''
+  for (const part of [...parts].reverse()) nomMes = part[1] ??= nomMes
+  if (!parts.at(-1)?.[1]) return []
+  return parts
+    .map(([dia = '', mesDia = '']) => {
+      const salta = MESOS.indexOf(mesDia) < MESOS.indexOf(nomMes) ? 1 : 0
+      const data = iso(dia, mesDia, Number(a1 ?? a2 ?? any) + salta)
+      return { dataInici: data, dataFi: data, hora: hora(h, m) }
+    })
+    .filter((d) => existeix(d.dataInici))
+}
+
+// Un text sense any: el que deixa la data més a prop d'avui. Si diu el dia de la
+// setmana i no és el que toca, la font s'equivoca i no se'n fa cas.
+export function datesProperes(text: string, avui: string): DataText[] {
+  const any = Number(avui.slice(0, 4))
+  const lluny = ([d]: DataText[]) => Math.abs(Date.parse(d?.dataInici ?? '') - Date.parse(avui))
+  const [dates = []] = [any - 1, any, any + 1]
+    .map((a) => datesEnCatala(text, a))
+    .filter((d) => d.length > 0)
+    .sort((a, b) => lluny(a) - lluny(b))
+  const dia = SETMANA.split(' ').indexOf(normalitza(text).split(/[ ,]/)[0] ?? '')
+  const primera = dates[0]?.dataInici
+  return dia >= 0 && primera && new Date(primera).getUTCDay() !== dia ? [] : dates
+}
+
+// Horari al principi d'un text («De 18.30 a 20 h», «17 h», «18.30 i 19.15 h») i el
+// que ve darrere. «24 h» és la mitjanit de l'endemà.
+export function horariEnCatala(text: string): (Hores & { resta: string; endema: boolean }) | null {
+  const m =
+    /^(?:a partir )?(?:(?:de|a) les |de |d['’])?(\d{1,2})(?:[.:](\d\d))?(?: ?h)?(?: (a|i) (?:les )?(\d{1,2})(?:[.:](\d\d))?)? ?h\b\.?/i.exec(
+      text
+    )
+  if (!m) return null
+  const hora = (h?: string, min = '00') => (h ? horaDe(`${h.padStart(2, '0')}:${min}`) : null)
+  const endema = m[1] === '24'
+  const horaInici = endema ? null : hora(m[1], m[2])
+  return {
+    ...netejaHores(horaInici, m[3]?.toLowerCase() === 'a' ? hora(m[4], m[5]) : null, true),
+    resta: text.slice(m[0].length).trim(),
+    endema,
+  }
+}

@@ -1,7 +1,7 @@
 // Peces comunes dels importadors d'agenda per comarca: feeds iCal dels
 // ajuntaments, noms de poble, què no és un acte, deduplicació i desat. Els
 // connectors d'altres plataformes són a agenda-connectors.ts i els agregadors, a
-// agenda-agregadors.ts.
+// agenda-agregadors.ts. Amb moltes fonts, agenda-importa.ts ho lliga tot.
 
 import type { PoolClient } from 'pg'
 import { classificaAgenda, desaSubtemes } from './classifica-agenda'
@@ -19,8 +19,8 @@ export interface EsdevenimentCru extends Hores {
   fontId: string
   fontNom: string
   fontUrl: string
-  // Subtemes que dona la categoria de la mateixa font: només compten quan el
-  // classificador no en troba cap al títol.
+  // Subtemes que dona la categoria de la mateixa font: només compten quan el títol no
+  // diu què és, o només en diu el tema.
   subtemesFont?: string[]
 }
 
@@ -191,6 +191,12 @@ export function normalitza(s: string): string {
     .trim()
 }
 
+// Un nom fet identificador: «Quina del Poliesportiu» → «quina-del-poliesportiu».
+export const slug = (s: string) =>
+  normalitza(s)
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+
 export function espera(ms: number): Promise<void> {
   return new Promise((resol) => setTimeout(resol, ms))
 }
@@ -228,6 +234,11 @@ export function pobleExacte(pobles: Record<string, string>): (nom: string) => st
   return (nom) => codis.get(clauPoble(nom)) ?? null
 }
 
+// Un text que comença com un recinte o un espai públic («Local social d'Urtx»).
+const RECINTE =
+  /^(placa|esglesia|ermita|capella|museu|biblioteca|local|sala|teatre (municipal|casino|principal)|poliesportiu|palau|pista|pavello|casino|rambla|carrer|passeig|parc(?! (de nadal|infantil))|auditori|ajuntament|centre|escola municipal|alberg)\b/
+export const esRecinte = (text: string) => RECINTE.test(normalitza(text))
+
 // --------------------------------------------------------------------------
 // Què no és un acte: tràmits, serveis i agendes generals (títol sense accents ni
 // apòstrofs), i commemoracions de calendari sense lloc.
@@ -240,6 +251,13 @@ const NO_ACTE = [
   /^banca mobil/,
   /^cartellera\b/,
   /^llibret\b/,
+  /\bdeixalleria mobil\b/,
+  /\broda de premsa\b/,
+  // «Avís: …», però no «Avis i nets».
+  /^avis(os\b|:)/,
+  /^(anunci|anuncio|convocatoria)\b/,
+  /\b(vacunacio|subvencio)\b/,
+  /^activitats (de |d)?(gener|febrer|marc|abril|maig|juny|juliol|agost|setembre|octubre|novembre|desembre)\b/,
   /^(evento de prueba|evento test)\b/,
 ]
 const COMMEMORACIO = /^(dia (internacional|mundial|escolar)|aniversari de la mort)/
@@ -248,6 +266,30 @@ export function esActe(a: { titol: string; lloc: string | null }): boolean {
   const titol = normalitza(a.titol)
   if (NO_ACTE.some((patro) => patro.test(titol))) return false
   return !(COMMEMORACIO.test(titol) && !a.lloc)
+}
+
+// --------------------------------------------------------------------------
+// El que es repeteix cada setmana (mercats, quintos) ompliria l'any sencer: només
+// se'n desen els propers 90 dies, i cada importació hi afegeix les dates noves. El
+// que es repeteix un cop al mes es queda sencer.
+
+const REPETIT = 5
+const TERMINI = 90 * 86_400_000
+
+export function limitaRepetits(actes: EsdevenimentCru[], avui: string): EsdevenimentCru[] {
+  const dates = new Map<string, number[]>()
+  for (const { titol, dataInici } of actes) {
+    const clau = normalitza(titol)
+    dates.set(clau, [...(dates.get(clau) ?? []), Date.parse(dataInici)])
+  }
+  for (const d of dates.values()) d.sort((a, b) => a - b)
+  // Cinc dates o més en 90 dies, a qualsevol moment de l'any.
+  const sovint = (titol: string) =>
+    dates
+      .get(normalitza(titol))
+      ?.some((dia, i, d) => (d[i + REPETIT - 1] ?? Infinity) - dia <= TERMINI)
+  const limit = new Date(Date.parse(avui) + TERMINI).toISOString().slice(0, 10)
+  return actes.filter((a) => a.dataInici <= limit || !sovint(a.titol))
 }
 
 // --------------------------------------------------------------------------
@@ -454,7 +496,10 @@ async function desaEsdeveniment(
   )
   const id = rows[0]?.id
   const delTitol = classificaAgenda(ev.titol)
-  const codis = delTitol.length ? delTitol : (ev.subtemesFont ?? [])
+  // La categoria de la font compta quan el títol no diu què és, o només en diu el tema
+  // (a «Cavalcada de Reis», la font hi pot afegir «nens»).
+  const nomesTema = delTitol.every((codi) => codi === 'cultura-popular')
+  const codis = nomesTema ? [...new Set([...delTitol, ...(ev.subtemesFont ?? [])])] : delTitol
   if (id) await desaSubtemes(client, id, codis)
   if (id && rows[0]?.nou && codis.length === 0)
     pendents.push({ id, titol: ev.titol, url: ev.fontUrl })

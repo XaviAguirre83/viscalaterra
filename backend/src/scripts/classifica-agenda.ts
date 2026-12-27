@@ -25,6 +25,12 @@ function normalitza(s: string): string {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/['’·]/g, '').toLowerCase()
 }
 
+// «Quina» sola també és una pregunta («Quina nit!»): és el joc si en diu de qui, on
+// o per a què.
+const QUINA = ['quina', 'quines'].flatMap((quina) =>
+  ['a', 'al', 'de', 'del', 'pro', 'solidaria', 'solidaries'].map((mot) => `${quina} ${mot}`)
+)
+
 const PARAULES_CLAU: Record<string, string[]> = {
   // activitats
   benestar: ['ioga', 'yoga', 'meditacio', 'mindfulness', 'benestar'],
@@ -32,13 +38,31 @@ const PARAULES_CLAU: Record<string, string[]> = {
   formacio: ['classes de', 'formacio'],
   taller: ['taller'],
 
-  // cultura-popular
+  // cultura-popular (el tema sencer: Reis, patges i cavalcades no tenen subtema propi)
+  'cultura-popular': [
+    'cavalcada',
+    'cavalgada',
+    'patge',
+    'reis mags',
+    'reis dorient',
+    'campament reial',
+    'emissaris reials',
+  ],
   'acte-religios': ['missa', 'misa', 'processo', 'patrona', 'patro', 'pessebre', 'via crucis'],
   'ball-bastons': ['ball de bastons', 'bastoners'],
   sardanes: ['sardana'],
   correfoc: ['correfoc'],
-  festa: ['festa major', 'hesta major', 'hesta de cap dan', 'aplec', 'revetlla', 'festa popular'],
-  'focs-artificials': ['focs artificials', 'focs dartifici', 'castell de focs'],
+  festa: [
+    'festa major',
+    'hesta major',
+    'festa de cap dany',
+    'hesta de cap dan',
+    'campanades de cap dany',
+    'aplec',
+    'revetlla',
+    'festa popular',
+  ],
+  'focs-artificials': ['focs artificials', 'focs dartifici', 'castell de focs', 'focs de cap dany'],
   trabucaires: ['trabucaires', 'trabuc'],
   'trobada-castellera': ['castellera', 'castellers'],
   'trobada-gegants': ['gegants', 'geganters', 'capgrossos'],
@@ -59,15 +83,15 @@ const PARAULES_CLAU: Record<string, string[]> = {
 
   // esports
   'caminada-popular': ['caminada'],
-  'cursa-popular': ['cursa popular', 'cursa de', 'marxa popular'],
+  'cursa-popular': ['cursa popular', 'cursa de', 'marxa popular', 'sant silvestre'],
   partit: ['partit de futbol', 'partit de basquet'],
   'patinatge-gel': ['patinatge sobre gel', 'pista de gel'],
   torneig: ['torneig', 'concurs', 'competicio'],
   'torneig-escacs': ['escacs'],
 
   // fires-mercats
-  'fira-artesania': ['fira dartesania', 'mercat artesa'],
-  'fira-nadal': ['fira de nadal', 'mercat de nadal'],
+  'fira-artesania': ['fira dartesania', 'mercat dartesania', 'mercat artesa'],
+  'fira-nadal': ['fira de nadal', 'mercat de nadal', 'mercat artesanal de nadal'],
   'fira-gastronomica': ['fira gastronomica', 'mostra gastronomica'],
   'fira-medieval': ['fira medieval'],
   'mercat-setmanal': ['mercat setmanal'],
@@ -109,26 +133,60 @@ const PARAULES_CLAU: Record<string, string[]> = {
   'cata-olis': ['tast dolis', 'cata dolis'],
   'cata-vermut': ['vermut'],
   'cata-vins': ['cata de vins', 'tast de vins'],
+  jocs: [
+    'quinto',
+    ...QUINA,
+    'gran quina',
+    'bingo',
+    'joc de taula',
+    'jocs de taula',
+    'jocs gegants',
+    'jocs populars',
+    'jocs tradicionals',
+  ],
   'paellada-popular': ['paellada'],
+  rifes: ['rifa', 'rifes', 'tombola', 'sorteig de la panera'],
   'trobada-social': ['trobada social'],
   xocolatada: ['xocolatada'],
 }
 
 // Un pessebre és alhora «exposicio» i «acte-religios» (convenció documentada
 // a categories.ts): si detectem 'pessebre' per acte-religios, hi afegim
-// també exposicio, perquè un pessebre és sempre una peça exposada.
+// també exposicio, perquè un pessebre és sempre una peça exposada. Una rifa
+// també és un joc.
 const IMPLICACIONS: Record<string, string[]> = {
   pessebre: ['exposicio'],
+  rifa: ['jocs'],
+  rifes: ['jocs'],
+  tombola: ['jocs'],
+  'sorteig de la panera': ['jocs'],
+}
+
+// Només diuen quan és l'acte: compten si el títol no en diu res més concret («Concert
+// de Cap d'Any» és un concert; «Quinto de la Nit de Reis», un joc).
+const DIADES: Record<string, string> = {
+  'cap dany': 'festa',
+  'cap dan': 'festa',
+  'nit de reis': 'cultura-popular',
 }
 
 // Amb límit a l'inici de paraula: sense això, 'curs' cacaria dins 'concurs'.
 // Sense límit al final perquè hi encaixin els plurals ('concert' dins
 // 'concerts'), tret de les paraules curtes que són l'inici d'una altra
 // ('missa'/'missatge', 'patro'/'patronat'): aquestes, senceres (o en plural).
-const SENCERES = new Set(['missa', 'misa', 'cine', 'patro', 'patrona', 'circ'])
+const SENCERES = new Set(['missa', 'misa', 'cine', 'patro', 'patrona', 'circ', 'cap dan', ...QUINA])
 
-// «la formació» sol ser un grup musical («Concert de la formació…»), no un curs.
-const SENSE_DAVANT: Record<string, string> = { formacio: 'la ' }
+// El que no pot anar just davant de la paraula (expressió regular):
+//  - «la formació» sol ser un grup musical («Concert de la formació…»), no un curs.
+//  - «els quintos» són els nascuts el mateix any, no el joc.
+//  - als «jocs gegants» o la «quina dels gegants» no hi ha trobada de gegants.
+//  - la missa o l'ermita de Sant Silvestre no són la cursa.
+const SENSE_DAVANT: Record<string, string> = {
+  formacio: 'la ',
+  'sant silvestre': '(?:missa|festa|ermita|esglesia|capella)(?: major)? (?:de |a )',
+  quinto: '(?:els |dels |(?:festa|sopar|trobada) de )',
+  gegants: '(?:jocs |(?:quina|quinto) .*)',
+}
 
 function conteParaula(text: string, paraula: string): boolean {
   const escapada = paraula.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -167,6 +225,11 @@ export function classificaAgenda(titol: string, contingut?: string): string[] {
   }
   for (const [paraula, implicacions] of Object.entries(IMPLICACIONS)) {
     if (conteParaula(text, paraula)) for (const codi of implicacions) trobats.add(codi)
+  }
+  if (!trobats.size) {
+    for (const [diada, codi] of Object.entries(DIADES)) {
+      if (conteParaula(text, diada)) trobats.add(codi)
+    }
   }
   return [...trobats]
 }

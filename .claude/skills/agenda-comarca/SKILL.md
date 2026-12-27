@@ -86,18 +86,23 @@ i què descartes, i espera el vistiplau.
 
 ## 3. Integradors
 
-Un `backend/src/scripts/importa-agenda-<comarca>.ts` per comarca. Parteix d'`agenda-comu.ts` i de
-l'importador del Pallars Jussà (el model amb diverses fonts). Si necessites una funció que és dins un
-altre importador, mou-la a un fitxer comú en lloc de copiar-la.
+Un `backend/src/scripts/importa-agenda-<comarca>.ts` per comarca. Parteix de l'importador de la
+Cerdanya: llista les fonts, i `agenda-importa.ts` fa la resta. Si necessites una funció que és dins un
+altre importador, mou-la a un fitxer comú en lloc de copiar-la. Si toques un fitxer comú, comprova que
+les altres comarques donen els mateixos actes: un assaig amb el codi de main i un amb el nou, dins
+d'una transacció que es desfà.
 
 - **No inventis**: sense municipi segur, `null`; sense hora fiable, `null`; sense subtema clar, cap.
   Una dada falsa fa més mal que un buit.
 - **Tot passa per `classificaAgenda`**. El que no sap classificar arriba a l'usuari per Telegram:
   decidir-ho és cosa seva.
+- Un **subtema nou** el decideix l'usuari. Va a `categories.ts` i als quatre idiomes del frontend, i a
+  `cataleg-agenda.ts`; ho comprova `npx tsx src/scripts/comprova-cataleg-subtemes.ts`, des de
+  `backend/` i fora del contenidor (a dins no hi ha `frontend/`).
 - **Repetits** amb `desaContrastat` / `desaContrastatEntre`: mana la informació més completa, sigui
   del nivell que sigui, i no es barregen camps.
 - **Idempotent**: `font_id` estable amb el prefix del mecanisme; `font` és `agenda-<comarca>`
-  (municipals), `…-comarcal` o `…-generalitat`. Els actes passats no s'esborren.
+  (municipals), `…-comarcal`, `…-generalitat` o la de cada agregador. Els actes passats no s'esborren.
 - Un acte repetit és **una fila per data**; les dates noves hereten la classificació i no tornen a
   avisar.
 - Una font que falla no atura les altres, i les baixades van fora de la transacció.
@@ -105,10 +110,13 @@ altre importador, mou-la a un fitxer comú en lloc de copiar-la.
   importació setmanal la trepitja.
 - No tot és un acte: tràmits, serveis, «Dia internacional de…» sense lloc i informació permanent
   (això va a Llocs).
-- **Només actes públics** (ajuntament, entitats, mercats): els d'un negoci o empresa privada (el
-  karaoke d'un bar, els tastos d'un celler, les projeccions d'un cinema, les visites d'un monument
+- **Només actes públics o d'entitats**: hi entren els de l'ajuntament, centres cívics, biblioteques,
+  associacions, germandats, clubs i penyes (el quinto d'una penya barcelonista), i els mercats. Els
+  d'un negoci o empresa privada (un espectacle del Cirque du Soleil, una obra en un teatre comercial,
+  el karaoke d'un bar, els tastos d'un celler, les projeccions d'un cinema, les visites d'un monument
   que explota una societat) queden fora, encara que els anunciï turisme o l'ajuntament. Mira la sala
-  i l'organitzador.
+  i l'organitzador; si no és clar, pregunta-ho.
+- **El dia de mercat de cada poble interessa**: els mercats setmanals hi entren.
 
 També: capçalera del fitxer amb els mecanismes i les trampes, script a `backend/package.json` i tasca
 a `programats.ts` (dilluns, el següent forat de 10 minuts).
