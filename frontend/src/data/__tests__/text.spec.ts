@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { normalitza } from '../text'
+import { nomCurt, normalitza } from '../text'
 
 describe('normalitza', () => {
   it('passa a minúscules i treu els accents', () => {
@@ -17,5 +17,12 @@ describe('normalitza', () => {
   it('la dièresi i la ce trencada també es normalitzen', () => {
     expect(normalitza('Güell')).toBe('guell')
     expect(normalitza('Lluçanès')).toBe('llucanes')
+  })
+})
+
+describe('nomCurt', () => {
+  it('treu l’aclariment entre parèntesis del final, i res més', () => {
+    expect(nomCurt("Val d'Aran (entitat territorial singular)")).toBe("Val d'Aran")
+    expect(nomCurt('Alt Pirineu i Aran')).toBe('Alt Pirineu i Aran')
   })
 })

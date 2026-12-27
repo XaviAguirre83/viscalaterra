@@ -482,8 +482,8 @@ navegador): mentrestant la partida queda en pausa i, si es continua, segueix igu
 «On és...?»): el territori que es toca s'aixeca del mapa com la peça d'un
 trencaclosques, creix, es gira i ensenya el nom, que duu escrit al darrere. Si és
 el que es buscava, brilla amb una aura i, en tornar al seu lloc, els territoris
-del voltant fan un saltet, com una ona. Si no ho és, la peça «diu que no» i hi
-torna.
+del voltant fan un saltet, com una ona (amb l'última no: ve l'ona final). Si no ho
+és, la peça «diu que no» i hi torna.
 
 - **L'error ensenya el nom del territori tocat**: així també se n'aprèn. No delata
   la resposta de la ronda, i l'intent ja s'ha gastat.
@@ -495,22 +495,41 @@ torna.
   respon res: si no, un doble toc contestaria la pregunta següent sense haver-la
   vist.
 
+**L'ona final** (2026-12-27): en completar la partida, abans dels resultats, el mapa
+s'apaga i una ona que surt de l'última peça encertada el torna a encendre: cada
+territori salta, fa una volta (amb el dors daurat) i ensenya el seu nom. Quan hi són
+tots, el mapa complet resplendeix i surten els resultats.
+
+- **Els noms, un per un**: surten tots i no se'n solapen mai dos; el nom nou s'espera
+  que l'altre s'hagi pogut llegir, i llavors li pren el lloc. Amb més de 80 territoris
+  (no hi hauria temps de llegir-los) només surten els que troben lloc. Al final hi
+  queden tots els que hi caben.
+- **Durada**: com més territoris, més de pressa. Uns 5 segons amb les províncies, 10
+  amb les comarques i 12 amb tots els municipis.
+- **Es pot saltar** tocant el mapa, amb el botó «Mostra els resultats» o amb Esc. Els
+  tocs del primer segon i mig no compten: venen d'escurçar l'última peça.
+- **El mapa es veu sencer**: si s'havia apropat, abans torna a la vista inicial.
+- És a tots els jocs i modalitats. A Capital<>Comarca, cada nom porta la capital a
+  sota; en multijugador, cada peça té el color de qui l'ha conquerida.
+
 **Feedback i estètica**: a «Com es diu...?», encert → flaix verd + halo blanc que
 es fon cap al color final, i error → sacseig de la caixa (a «On és...?», la peça
-que es gira); anunci gran del nou objectiu al centre; confeti i recompte animat
-de punts al final. Tot respecta `prefers-reduced-motion` (la peça no es gira: el
-nom surt quiet sobre el territori). Els noms es construeixen amb article català
-correcte ("del Maresme", "de l'Anoia", "d'Osona" — mòdul `data/articles.ts`).
+que es gira); anunci gran del nou objectiu al centre; ona final, confeti i recompte
+animat de punts en acabar. Tot respecta `prefers-reduced-motion` (la peça no es
+gira: el nom surt quiet sobre el territori; i no hi ha ona final). Els noms es
+construeixen amb article català correcte ("del Maresme", "de l'Anoia", "d'Osona" —
+mòdul `data/articles.ts`).
 
 **Pausa**: mentre l'app està bloquejada en landscape al mòbil (overlay "Gira el
 dispositiu"), la partida es pausa i el cronòmetre no corre. Tampoc no corre amb una
 peça enlaire.
 
-**Final de partida**: modal de resultats. En solitari: punts (amb recompte animat),
-temps, encerts, errors i pistes. En multijugador: **classificació** ordenada per
-conquestes (desempat per punts) amb el guanyador destacat (🏆). Botons «Torna a
-jugar» i «Canvia la configuració». Quan existeixi l'auth real, aquí anirà el CTA
-«Registra't per sortir al rànquing» (costura prevista joc ↔ registre).
+**Final de partida**: l'ona final i, tot seguit, el modal de resultats. En solitari:
+punts (amb recompte animat), temps, encerts, errors i pistes. En multijugador:
+**classificació** ordenada per conquestes (desempat per punts) amb el guanyador
+destacat (🏆). Botons «Torna a jugar» i «Canvia la configuració». Quan existeixi
+l'auth real, aquí anirà el CTA «Registra't per sortir al rànquing» (costura prevista
+joc ↔ registre).
 
 ### Multijugador local del GeoFreak (mode conquesta)
 
@@ -615,6 +634,7 @@ Sempre les 43 comarques — **no hi ha nivells de dificultat**, ja que no hi ha 
 - Resposta escrita amb autocomplete sobre les capitals o les comarques encara no encertades. Al mapa no es clica.
 - 1–4 jugadors al mateix dispositiu, en mode conquesta: torns alterns ronda a ronda, rellotge per jugador i comarques pintades amb el color de qui les encerta.
 - 3 intents per ronda, botó «Passa» i cronòmetre.
+- En acabar, l'ona final recorre el mapa amb el nom de cada comarca i la seva capital.
 - **Pista**: 4 opcions. A la primera modalitat, només noms de capitals de comarca; a la segona, només comarques. Els distractors surten primer de la mateixa província, perquè la pista no regali la resposta. Errar amb la pista salta la ronda, i l'encert amb pista val mig encert.
 - HUD: temps, progrés (n/43), encerts ✓, errors ✗ i pistes demanades 💡. Les pistes també surten als resultats.
 - **Capitalitat compartida**: el Vallès Occidental té dues capitals, Sabadell i Terrassa (les dades de l'ICGC només porten Sabadell; la migració 003 hi afegeix Terrassa). Totes dues són respostes bones, i a la segona modalitat es pregunta per una de les dues a l'atzar.

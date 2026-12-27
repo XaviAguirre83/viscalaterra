@@ -19,7 +19,9 @@ import { useLlocsStore, type Lloc } from '@/stores/llocs'
 import { useResultatsSectio } from '@/composables/useResultatsSectio'
 import { emojiSubtema } from '@/data/subtemes'
 import { puntEtiquetaPeces, type Poligon, type Punt as PuntPla } from '@/data/puntEtiqueta'
+import { nomCurt } from '@/data/text'
 import { creaGirPeca, type GirPeca } from './girPeca'
+import type { TerritoriMapa } from './onaFinal'
 import {
   temaPerProvincia,
   temaPerVegueria,
@@ -1118,6 +1120,13 @@ interface OpcionsGiraPeca {
   enAterrar: () => void
 }
 
+// El contorn d'un territori en px del contenidor del mapa, sense arrodonir (com fa
+// latLngToContainerPoint): la peça es veu ampliada i les vores farien esglaons.
+function contornEnPx(poligon: L.Polygon): Poligon[] {
+  const origen = mapa!.getPixelOrigin().subtract(mapa!.layerPointToContainerPoint([0, 0]))
+  return pecesPlanes(poligon, (latlng) => mapa!.project(latlng).subtract(origen))
+}
+
 // Retorna false si no es pot girar (el territori encara no és al mapa); en
 // aquest cas no es crida `enAterrar`.
 function giraPeca(codi: string, { color, encert, ...opcions }: OpcionsGiraPeca): boolean {
@@ -1138,14 +1147,10 @@ function giraPeca(codi: string, { color, encert, ...opcions }: OpcionsGiraPeca):
   const tocada = tocades[0]
   if (!tocada) return false
 
-  // Sense arrodonir a píxels (com fa latLngToContainerPoint): la peça es veu
-  // ampliada i les vores farien esglaons.
-  const origen = mapa.getPixelOrigin().subtract(mapa.layerPointToContainerPoint([0, 0]))
-  const contorn = (poligon: L.Polygon) =>
-    pecesPlanes(poligon, (latlng) => mapa!.project(latlng).subtract(origen))
-
+  // Si és l'última, les veïnes no salten: tot seguit ve l'ona final.
+  const completa = jugables.every((j) => j.info.codi === codi || esEncertada(j.info))
   let veines: typeof jugables = []
-  if (encert) {
+  if (encert && !completa) {
     const mida = mapa.getSize()
     const centre = (j: (typeof jugables)[number]) =>
       mapa!.latLngToContainerPoint(j.poligon.getBounds().getCenter())
@@ -1167,13 +1172,13 @@ function giraPeca(codi: string, { color, encert, ...opcions }: OpcionsGiraPeca):
     ...opcions,
     codi,
     encert,
-    contorn: tocades.flatMap((j) => contorn(j.poligon)),
+    contorn: tocades.flatMap((j) => contornEnPx(j.poligon)),
     estilAbans,
     estilDespres: encert ? estilEncertada(tocada.info, color) : ESTIL_JUGABLE,
     marges: margesJoc,
     veines: veines.map((j) => ({
       codi: j.info.codi,
-      contorn: contorn(j.poligon),
+      contorn: contornEnPx(j.poligon),
       estil: j.estil,
     })),
   })
@@ -1184,7 +1189,112 @@ function acabaGir(): boolean {
   return gir?.acaba() ?? false
 }
 
-defineExpose({ flaixJoc, giraPeca, acabaGir })
+// ── L'ona final ────────────────────────────────────────────────────────────
+// En completar la partida, una ona surt de l'última encertada i recorre el mapa:
+// cada territori fa una volta i ensenya el nom. El dibuix és a ./onaFinal.ts.
+
+// Abans es deixa veure com acaba l'última resposta (ms).
+const RETARD_ONA = 800
+// En un territori que en pantalla fa menys d'això (px, el costat més llarg), el nom
+// va al mig de la seva caixa: buscar-ne el punt bo costa, i no es notaria.
+const MIDA_MIN_PUNT = 40
+// Com acabar-la abans d'hora, mentre s'espera o corre.
+let acabaOna: (() => void) | null = null
+
+// Retorna false si no se'n fa; en aquest cas no es crida `enAcabar`.
+function onaFinal(enAcabar: () => void): boolean {
+  if (!mapa || !props.modeJoc) return false
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false
+
+  const tanca = () => {
+    acabaOna = null
+    enAcabar()
+  }
+  const arrenca = () => {
+    try {
+      if (comencaOna(tanca)) {
+        acabaOna = () => gir?.saltaOna()
+        return
+      }
+    } catch (err) {
+      // Una animació que falla no pot deixar la partida sense resultats.
+      console.error('Error a l’ona final:', err)
+    }
+    tanca()
+  }
+  // (En allunyar-se, el mapa avisa més d'un cop: es deixa que acabi del tot.)
+  const enQuedarQuiet = () => {
+    espera = window.setTimeout(arrenca)
+  }
+  let espera = window.setTimeout(() => {
+    if (!mapa) return
+    const mig = mapa.getSize().divideBy(2)
+    const acostat = mapa.getZoom() !== zoomBase
+    if (!acostat && mapa.latLngToContainerPoint(centreBase).distanceTo(mig) < 2) {
+      arrenca()
+      return
+    }
+    // S'havia mogut el mapa: primer torna a la vista que l'ensenya sencer. (Els
+    // límits de prop en desviarien el centre; en acabar el zoom es refan.)
+    if (acostat) mapa.setMaxBounds(LIMITS_MON)
+    mapa.once('moveend', enQuedarQuiet)
+    mapa.setView(centreBase, zoomBase, { animate: true })
+  }, RETARD_ONA)
+  acabaOna = () => {
+    clearTimeout(espera)
+    mapa?.off('moveend', enQuedarQuiet)
+    tanca()
+  }
+  return true
+}
+
+function comencaOna(enAcabar: () => void): boolean {
+  const mj = props.modeJoc
+  const capa = mj && capesActives[mj.nivell]
+  if (!mapa || !capa) return false
+  amagaEtiquetaJoc()
+  // Un territori pot venir en més d'una feature.
+  const encertats = new Map<string, { info: InfoFeature; poligons: L.Polygon[] }>()
+  capa.eachLayer((layer) => {
+    const poligon = layer as L.Polygon & { feature?: GeoJSON.Feature }
+    const info = codiDeFeature(poligon.feature, mj.nivell)
+    if (!info || !esEncertada(info) || !poligon.getBounds().isValid()) return
+    const territori = encertats.get(info.codi)
+    if (territori) territori.poligons.push(poligon)
+    else encertats.set(info.codi, { info, poligons: [poligon] })
+  })
+  if (encertats.size === 0) return false
+  const territoris = [...encertats.values()].map(
+    ({ info, poligons }): TerritoriMapa => ({
+      nom: nomCurt(info.nom ?? ''),
+      detall: mj.detallsEtiqueta?.[info.codi],
+      centre: centreNom(poligons[0]!),
+      contorn: () => poligons.flatMap(contornEnPx),
+      estil: () => estilPerFeature(poligons[0]!.feature, mj.nivell),
+    })
+  )
+  const ultim = mj.codisEncertats[mj.codisEncertats.length - 1] ?? ''
+  const primer = Math.max(0, [...encertats.keys()].indexOf(ultim))
+  gir ??= creaGirPeca(mapa.getContainer())
+  return gir.onaFinal({ territoris, primer, enAcabar })
+}
+
+function centreNom(poligon: L.Polygon): PuntPla {
+  const limits = poligon.getBounds()
+  const a = mapa!.latLngToContainerPoint(limits.getNorthWest())
+  const b = mapa!.latLngToContainerPoint(limits.getSouthEast())
+  const { x, y } =
+    Math.max(b.x - a.x, b.y - a.y) < MIDA_MIN_PUNT
+      ? a.add(b).divideBy(2)
+      : mapa!.latLngToContainerPoint(posicioEtiqueta(poligon).punt)
+  return [x, y]
+}
+
+function saltaOna() {
+  acabaOna?.()
+}
+
+defineExpose({ flaixJoc, giraPeca, acabaGir, onaFinal, saltaOna })
 
 // ── Gestió de clic ─────────────────────────────────────────────────────────
 

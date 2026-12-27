@@ -25,7 +25,14 @@ const mapa = vi.hoisted(() => {
       return true
     }
   )
-  return { giraPeca, acabaGir, oblida: () => (enAterrar = null) }
+  // L'ona final dura fins que la prova la fa acabar (o la salta el jugador).
+  let enAcabar: (() => void) | null = null
+  const onaFinal = vi.fn<(enAcabar: () => void) => boolean>((avisa) => {
+    enAcabar = avisa
+    return true
+  })
+  const saltaOna = vi.fn<() => void>(() => enAcabar?.())
+  return { giraPeca, acabaGir, onaFinal, saltaOna, oblida: () => (enAterrar = enAcabar = null) }
 })
 
 vi.mock('@/components/mapa/MapaLeaflet.vue', async () => {
@@ -36,7 +43,8 @@ vi.mock('@/components/mapa/MapaLeaflet.vue', async () => {
       props: { modeJoc: { type: Object, default: null } },
       emits: ['clicJoc'],
       setup(_, { expose }) {
-        expose({ giraPeca: mapa.giraPeca, acabaGir: mapa.acabaGir, flaixJoc: vi.fn<() => void>() })
+        const { giraPeca, acabaGir, onaFinal, saltaOna } = mapa
+        expose({ giraPeca, acabaGir, onaFinal, saltaOna, flaixJoc: vi.fn<() => void>() })
         return () => crea('div', { class: 'mapa' })
       },
     }),
@@ -112,6 +120,7 @@ const unaAltra = () => codis.find((c) => c !== objectiu())!
 const pregunta = () => w.find('nav strong').text()
 const anunci = () => w.find('p.joc-sr-only').text()
 const opcionsGir = () => mapa.giraPeca.mock.lastCall![1]
+const resultats = () => w.findComponent({ name: 'ModalResultats' }).exists()
 
 enableAutoUnmount(afterEach)
 
@@ -121,6 +130,7 @@ beforeEach(() => {
   useTerritorisStore().arbre = PROVINCIES.map(([codi, nom]) => ({ codi, nom, comarques: [] }))
   mapa.oblida()
   mapa.giraPeca.mockClear()
+  mapa.onaFinal.mockClear()
   window.matchMedia = vi.fn<typeof window.matchMedia>().mockReturnValue({
     matches: false,
     addEventListener: vi.fn<MediaQueryList['addEventListener']>(),
@@ -216,6 +226,56 @@ describe('GeoFreakView — respondre tocant el mapa', () => {
     expect(geofreak.fase).toBe('partida')
     await aterra()
     expect(geofreak.fase).toBe('resultats')
+  })
+})
+
+describe('GeoFreakView — l’ona final', () => {
+  async function completa() {
+    await comenca(undefined, codis.slice(0, 1))
+    await toca(codis[0]!)
+    await aterra()
+  }
+
+  it('els resultats surten quan s’acaba l’ona', async () => {
+    await completa()
+    expect(mapa.onaFinal).toHaveBeenCalledTimes(1)
+    expect(resultats()).toBe(false)
+    // El HUD de la partida ja no hi és.
+    expect(w.findAll('button').some((b) => b.text().includes('Surt'))).toBe(false)
+    mapa.saltaOna()
+    await flushPromises()
+    expect(resultats()).toBe(true)
+  })
+
+  it('es pot saltar amb el botó o amb Esc', async () => {
+    await completa()
+    await prem('Mostra els resultats')
+    expect(resultats()).toBe(true)
+    w.unmount()
+
+    await completa()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await flushPromises()
+    expect(resultats()).toBe(true)
+  })
+
+  it('si no n’hi ha, els resultats surten de seguida', async () => {
+    mapa.onaFinal.mockReturnValueOnce(false)
+    await completa()
+    expect(resultats()).toBe(true)
+  })
+
+  it('torna a sortir a la partida següent', async () => {
+    await completa()
+    await prem('Mostra els resultats')
+    w.findComponent({ name: 'ModalResultats' }).vm.$emit('rejuga')
+    await flushPromises()
+    geofreak.comencaPartida(codis.slice(0, 1))
+    await flushPromises()
+    await toca(codis[0]!)
+    await aterra()
+    expect(mapa.onaFinal).toHaveBeenCalledTimes(2)
+    expect(resultats()).toBe(false)
   })
 })
 

@@ -5,6 +5,10 @@ export function normalitza(s: string): string {
   return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 }
 
+// El nom oficial d'alguna demarcació porta un aclariment entre parèntesis ("Val
+// d'Aran (entitat territorial singular)"): als jocs només volem el nom.
+export const nomCurt = (nom: string) => nom.replace(/\s*\(.+\)\s*$/, '')
+
 // Clau de territori per nom (sense article inicial): "el Maresme" i "Maresme"
 // → "maresme". Ha de coincidir amb la clauNom de l'script d'enriquiment
 // (backend/src/scripts/enriqueix-territoris.ts) que genera el JSON.

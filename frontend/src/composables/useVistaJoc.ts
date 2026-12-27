@@ -16,6 +16,10 @@ export interface OpcionsVistaJoc {
   // Si hi ha una resposta donada que encara s'està mostrant (la peça enlaire de
   // «On és...?»), la tanca de cop: es crida abans de sortir de la partida.
   acabaResposta?: () => void
+  // L'ona final sobre el mapa complet. Retorna false si no se'n fa (i llavors no
+  // crida `enAcabar`). `saltaOna` la fa acabar abans d'hora.
+  onaFinal: (enAcabar: () => void) => boolean
+  saltaOna: () => void
   // Torna al wizard (des de Surt o des dels resultats).
   obreConfiguracio: () => void
 }
@@ -225,6 +229,17 @@ export function useVistaJoc(joc: MotorJocStore, opcions: OpcionsVistaJoc) {
     opcions.obreConfiguracio()
   }
 
+  // ── L'ona final (en completar la partida) ────────────────────────────────
+  // Abans dels resultats, una ona recorre el mapa ensenyant un per un els noms del
+  // que s'ha encertat. Fins que no s'acaba, o se salta, els resultats s'esperen.
+  const celebrant = ref(false)
+  watch(
+    () => joc.fase,
+    (fase) => {
+      celebrant.value = fase === 'resultats' && opcions.onaFinal(() => (celebrant.value = false))
+    }
+  )
+
   // ── Revisió del mapa (en acabar) ─────────────────────────────────────────
   // Des dels resultats es pot amagar el modal i mirar el mapa complet, amb
   // els noms de tots els territoris (per memoritzar-los o situar-se), fins que
@@ -305,6 +320,8 @@ export function useVistaJoc(joc: MotorJocStore, opcions: OpcionsVistaJoc) {
     demanaSortida,
     continuaPartida,
     confirmaSortida,
+    celebrant,
+    saltaCelebracio: opcions.saltaOna,
     revisant,
     haRevisat,
     nomsRevisio,

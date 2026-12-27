@@ -13,6 +13,7 @@ import HudPartida from '@/components/jocs/HudPartida.vue'
 import CaixaResposta from '@/components/jocs/CaixaResposta.vue'
 import ModalSortida from '@/components/jocs/ModalSortida.vue'
 import ModalResultats from '@/components/jocs/ModalResultats.vue'
+import SaltaOna from '@/components/jocs/SaltaOna.vue'
 import BarraRevisio from '@/components/jocs/BarraRevisio.vue'
 import { useTerritorisStore } from '@/stores/territoris'
 import { useCapitalComarcaStore } from '@/stores/capitalComarca'
@@ -26,6 +27,7 @@ import {
 } from '@/data/capitalComarca'
 import { barreja, triaDistractors, type Candidat } from '@/data/partida'
 import { articleComarca, nomAmbArticle, nomAmbDe } from '@/data/articles'
+import { nomCurt } from '@/data/text'
 import { useVistaJoc } from '@/composables/useVistaJoc'
 import type { ModeJocMapa } from '@/stores/mapa'
 import '@/components/jocs/jocs.css'
@@ -68,6 +70,8 @@ const {
   demanaSortida,
   continuaPartida,
   confirmaSortida,
+  celebrant,
+  saltaCelebracio,
   revisant,
   haRevisat,
   nomsRevisio,
@@ -77,6 +81,8 @@ const {
 } = useVistaJoc(joc, {
   ambResposta: () => true,
   focusResposta: () => caixaRef.value?.focus(),
+  onaFinal: (enAcabar) => mapaRef.value?.onaFinal(enAcabar) ?? false,
+  saltaOna: () => mapaRef.value?.saltaOna(),
   obreConfiguracio,
 })
 
@@ -90,14 +96,13 @@ const dadesError = computed(() => territoris.error !== null && territoris.arbre 
 
 // ── Comarques i capitals ───────────────────────────────────────────────────
 
-// Codi → nom de cada comarca, sense l'aclariment entre parèntesis d'algun nom
-// oficial. Les transfrontereres surten sota dues províncies a l'arbre, però
-// són una sola comarca.
+// Codi → nom de cada comarca. Les transfrontereres surten sota dues províncies a
+// l'arbre, però són una sola comarca.
 const nomsComarca = computed(() => {
   const m = new Map<string, string>()
   territoris.arbre?.forEach((p) =>
     p.comarques.forEach((c) => {
-      if (!m.has(c.codi)) m.set(c.codi, c.nom.replace(/\s*\(.+\)\s*$/, ''))
+      if (!m.has(c.codi)) m.set(c.codi, nomCurt(c.nom))
     })
   )
   return m
@@ -417,6 +422,9 @@ const modeJocMapa = computed<ModeJocMapa>(() => ({
           @surt="confirmaSortida"
         />
       </template>
+
+      <!-- ── L'ona final (els resultats s'esperen) ───────────────────────── -->
+      <SaltaOna v-else-if="celebrant" @salta="saltaCelebracio" />
 
       <!-- ── Revisió del mapa (des dels resultats) ───────────────────────── -->
       <BarraRevisio

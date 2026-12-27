@@ -6,6 +6,7 @@ import {
   encabeix,
   encaixaNom,
   escalaPeca,
+  giraPla,
   llocPeca,
   momentGir,
   projecta,
@@ -166,6 +167,49 @@ describe('projecta', () => {
     const sense = peca([rectangle(0, 0, 100, 100)])
     const gir = quieta({ gir: 0.6 })
     expect(projecta(amb, gir).parets.length).toBeGreaterThan(projecta(sense, gir).parets.length)
+  })
+})
+
+describe('giraPla', () => {
+  // Tan petita que la perspectiva no hi compta.
+  const petita = peca([rectangle(0, 0, 2, 1)])
+  const girs = [0, 0.6, 1.4, 1.8, Math.PI, 4, 5.5, 2 * Math.PI]
+
+  it('és el mateix gir que fa la peça gran, sense la perspectiva', () => {
+    for (const gir of girs) {
+      const { matriu, normal, deCara, llum } = giraPla(gir)
+      const { davant, darrere } = projecta(petita, quieta({ gir, gruix: 6 }))
+      const [a, b, c, d] = matriu
+      const [e, f] = [200 + normal[0] * 3, 300 + normal[1] * 3]
+      davant.anells[0]!.forEach(([x, y], i) => {
+        const [px, py] = petita.peces[0]![0]![i]!
+        expect(x).toBeCloseTo(a * px + c * py + e, 0)
+        expect(y).toBeCloseTo(b * px + d * py + f, 0)
+      })
+      expect(deCara).toBe(davant.visible)
+      expect(llum).toBeCloseTo((deCara ? davant : darrere).llum)
+    }
+  })
+
+  it('al seu lloc, i en acabar la volta, és tal com es veu al mapa', () => {
+    for (const gir of [0, 2 * Math.PI]) {
+      const { matriu, normal, deCara, llum } = giraPla(gir)
+      matriu.forEach((v, i) => expect(v).toBeCloseTo([1, 0, 0, 1][i]!))
+      normal.forEach((v) => expect(v).toBeCloseTo(0))
+      expect(deCara).toBe(true)
+      expect(llum).toBeCloseTo(1)
+    }
+  })
+
+  it('mai no queda justa de cantell, que no se’n veuria res', () => {
+    for (const cantell of [Math.PI / 2, (3 * Math.PI) / 2]) {
+      for (const desviacio of [-0.06, -0.001, 0.001, 0.06]) {
+        const { matriu, deCara } = giraPla(cantell + desviacio)
+        const [a, b, c, d] = matriu
+        expect(Math.abs(a * d - b * c)).toBeCloseTo(0.08)
+        expect(deCara).toBe(Math.cos(cantell + desviacio) > 0)
+      }
+    }
   })
 })
 

@@ -400,6 +400,7 @@
       "continua": "Continua jugant",
       "surt": "Surt de la partida"
     },
+    "mostraResultats": "Mostra els resultats",
     "tornaConfig": "Canvia la configuració",
     "resultats": {
       "titol": "Partida completada!",
