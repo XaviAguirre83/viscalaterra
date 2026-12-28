@@ -25,7 +25,11 @@ export const NAVEGADOR = { headers: { 'User-Agent': UA_NAVEGADOR } }
 
 // «Ajuntament d'Arbolí», «Ajuntament de la Febró».
 export const nomAjuntament = (municipi: string) =>
-  /^h?[aeiouàèéíòóú]/i.test(municipi) ? `Ajuntament d'${municipi}` : `Ajuntament de ${municipi}`
+  /^els? /.test(municipi)
+    ? `Ajuntament d${municipi}`
+    : /^h?[aeiouàèéíòóú]/i.test(municipi)
+      ? `Ajuntament d'${municipi}`
+      : `Ajuntament de ${municipi}`
 
 export async function baixaText(url: string, init?: RequestInit): Promise<string> {
   const res = await fetchAmbReintents(url, 3, init)

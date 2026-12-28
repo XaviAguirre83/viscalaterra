@@ -68,7 +68,7 @@ const PARAULES_CLAU: Record<string, string[]> = {
   'focs-artificials': ['focs artificials', 'focs dartifici', 'castell de focs', 'focs de cap dany'],
   trabucaires: ['trabucaires', 'trabuc'],
   'trobada-castellera': ['castellera', 'castellers'],
-  'trobada-gegants': ['gegants', 'geganters', 'capgrossos'],
+  'trobada-gegants': ['gegants', 'geganters', 'gegantera', 'capgrossos'],
 
   // divulgacio
   exposicio: ['exposicio'],
@@ -82,10 +82,16 @@ const PARAULES_CLAU: Record<string, string[]> = {
     'club de lectura',
     'grup de lectura',
     'aula dextensio',
+    'tertulia',
+    'club descriptura',
+    'club de conversa',
+    'grup de conversa',
+    'conversa en',
+    'converses a la carta',
   ],
 
   // esports
-  'caminada-popular': ['caminada'],
+  'caminada-popular': ['caminada', 'marxa nordica', 'excursio a peu', 'excursions a peu'],
   'cursa-popular': [
     'cursa popular',
     'cursa de',
@@ -110,7 +116,16 @@ const PARAULES_CLAU: Record<string, string[]> = {
 
   // espectacles
   ball: ['ball popular', 'ball de diumenge', 'havaneres', 'silent disco'],
-  cinema: ['cinema', 'cine', 'documental', 'docs del mes', 'pellicula', 'curtmetratge'],
+  cinema: [
+    'cinema',
+    'cine',
+    'cineclub',
+    'cineforum',
+    'documental',
+    'docs del mes',
+    'pellicula',
+    'curtmetratge',
+  ],
   'cinema-fresca': ['cinema a la fresca'],
   concert: ['concert', 'jazz', 'orquestra simfonica', 'femap'],
   dansa: ['dansa'],
@@ -129,7 +144,7 @@ const PARAULES_CLAU: Record<string, string[]> = {
     'fer cagar la tronca',
   ],
   circ: ['circ'],
-  contacontes: ['contacontes'],
+  contacontes: ['contacontes', 'hora del conte'],
   'festa-escuma': ['festa de lescuma', 'escuma party'],
   gincana: ['gincana', 'recerca del tresor', 'troba la bola'],
   inflables: ['inflables', 'castell inflable'],

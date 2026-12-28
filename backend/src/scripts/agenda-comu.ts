@@ -19,6 +19,8 @@ export interface EsdevenimentCru extends Hores {
   fontId: string
   fontNom: string
   fontUrl: string
+  // La categoria que en diu la font, tal com ve.
+  categoria?: string
   // Subtemes que dona la categoria de la mateixa font: només compten quan el títol no
   // diu què és, o només en diu el tema.
   subtemesFont?: string[]
@@ -109,6 +111,12 @@ function textICS(valor: string): string {
   return valor.replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1')
 }
 
+// Algun Plone separa la categoria lletra a lletra («C,i,n,e,m,a»).
+function categoriaICS(valor: string): string {
+  const net = textICS(valor)
+  return netejaTitol(/^.(,.)+$/u.test(net) ? net.replace(/(.),/gu, '$1') : net)
+}
+
 function parseICS(text: string): Record<string, string>[] {
   const events: Record<string, string>[] = []
   let actual: Record<string, string> | null = null
@@ -176,6 +184,7 @@ export async function baixaPlone(m: MunicipiPlone, font: string): Promise<Esdeve
       fontId: `plone-${vevent.UID}`,
       fontNom: `Ajuntament de ${m.nom}`,
       fontUrl: vevent.URL ?? m.base,
+      ...(vevent.CATEGORIES ? { categoria: categoriaICS(vevent.CATEGORIES) } : {}),
     })
   }
   return resultats

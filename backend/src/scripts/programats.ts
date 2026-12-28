@@ -69,6 +69,11 @@ const TASQUES: TascaProgramada[] = [
     horari: '10 7 * * 1',
     fitxer: 'importa-agenda-ripolles.js',
   },
+  {
+    nom: 'agenda-maresme',
+    horari: '20 7 * * 1',
+    fitxer: 'importa-agenda-maresme.js',
+  },
 ]
 
 // Marge perquè el servidor acabi d'arrencar.

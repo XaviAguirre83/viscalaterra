@@ -14,6 +14,8 @@ El que ja és comú i només cal cridar:
   repetits amb poques fonts (`desaContrastat`).
 - `agenda-connectors.ts`: `baixaTribe`, `eventsLd`, `baixaGeneralitat`, `baixaDiputacio` i
   `baixaDiputacioNova` (Tarragona) i `baixaDiputacioGirona`.
+- `agenda-connectors-barcelona.ts`: `baixaAgendaPhp`, `baixaWebDiba` i `baixaDadesDiba` (província de
+  Barcelona).
 - `agenda-agregadors.ts`: costadaurada.info, femturisme, surtdecasa, pirineja i Pànxing.
 - `dates-catala.ts`: dates i hores escrites en text («Dies 29 de desembre i 4 de gener», «De 18.30 a
   20 h»), amb any o sense.
@@ -27,6 +29,8 @@ El que ja és comú i només cal cridar:
 - Sense User-Agent de navegador respon 403 (`baixaPlone` ja l'envia). Un calendari privat respon 200
   amb la pàgina d'entrada (llança un error). `LOCATION` és opcional. Alguns donen actes vells com a
   «futurs»: filtra per `dataFi`.
+- Plone 6 (Palafolls) no té iCal: `/++api++/@search?portal_type=Event&metadata_fields=start…`, amb
+  `Accept: application/json` i les hores en UTC.
 - Els calendaris públics buits es poden incloure: no costa res i poden reviure.
 
 ## EventON (WordPress; `evcal_calendar_` a l'HTML)
@@ -91,6 +95,29 @@ El que ja és comú i només cal cridar:
 - Són totes al mateix servidor, que talla les connexions després d'unes desenes de peticions
   seguides: demana-hi poc i a poc a poc, també quan facis proves.
 
+## Webs de la Diputació de Barcelona (`/media/repository/` a l'HTML)
+
+- Dues versions, i `baixaWebDiba` llegeix totes dues: la nova (`article-item`, `tplVcards`) i la vella
+  (`agenda_item`, sense l'any al llistat). Les dates bones i la fi són a la fitxa; el lloc, de vegades
+  només al llistat.
+- El camí és `/actualitat/agenda`, menys a Malgrat (`/comunicacio/agenda`).
+- El servidor de staging no hi arriba (no hi ha connexió amb cap web que allotja la Diputació, ni amb
+  les seves dades obertes): vegeu el document de pendents.
+
+## Dades obertes de la Diputació de Barcelona (`do.diba.cat/api/dataset`)
+
+- `actesturisme_ca` (sense hora; amb museus oberts tot l'any i activitats d'empreses: mira
+  `organitza`) i `actesbiblioteques_ca` (amb hora; tot l'històric, i sencer arriba tallat: es demana per
+  mesos). Ho fa `baixaDadesDiba`, per codi de municipi.
+- A les biblioteques, un rang llarg és un club o un curs que es fa algun dia de la setmana.
+
+## agenda.php (ISO-8859-1; `document.php?id=`, `fins_data2`)
+
+- Gestor de nou ajuntaments del Maresme: `baixaAgendaPhp`. `?pag=N` només avança si es torna la galeta
+  de sessió; sense, dona sempre la primera pàgina. No hi ha cap API.
+- Un acte de diversos dies surt repetit cada dia; l'etiqueta «\*fins al» porta totes les dates i hores,
+  sense any.
+
 ## Dades obertes d'un ajuntament (Reus, CSV)
 
 - Porta categoria, que serveix de subtema quan el títol no diu què és (`subtemesFont`). Alguns rangs
@@ -109,7 +136,8 @@ El que ja és comú i només cal cridar:
 
 - Una pàgina per mes (`…/month.calendar/2027/01/15/-`); el títol i l'hora són a l'etiqueta de cada
   acte, amb les entitats escapades dues vegades.
-- Model: Sant Joan de les Abadesses, a `importa-agenda-ripolles.ts`.
+- Model: Sant Joan de les Abadesses, a `importa-agenda-ripolles.ts`. Amb la vista de llista
+  (`list.events/-?start=10`), Teià, a `importa-agenda-maresme.ts`: l'hora és a la fitxa.
 
 ## LSVR (`/wp-json/wp/v2/lsvr_event`)
 
@@ -151,7 +179,7 @@ El que ja és comú i només cal cridar:
 ## Trampes comunes
 
 - Prova cada font també **des del servidor** (`ssh vlt-staging 'curl …'`), fitxes incloses: n'hi ha que
-  responen al portàtil i bloquegen el servidor. Les que bloquegen s'apunten al document de pendents.
+  responen al portàtil i bloquegen el servidor. Que `curl` hi arribi no vol dir que Node també (Ripoll). Les que bloquegen s'apunten al document de pendents.
 - Una llista pot estar limitada sense dir-ho (Ripollès Turisme només ensenya 16 actes i ignora
   `/page/2/`): els altres surten del mapa del web (`…-sitemap.xml`), amb la data de modificació.
 - Un enllaç compartit per diverses dates fa que els repetits es confonguin (es reconeixen per
