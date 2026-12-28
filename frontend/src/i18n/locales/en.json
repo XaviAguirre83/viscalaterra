@@ -351,23 +351,18 @@
     }
   },
   "jocs": {
-    "juga": "Play",
     "properament": "Coming soon",
     "geofreak": {
       "nom": "Geodèria",
       "desc": "Show off your knowledge of Catalan geography!"
     },
     "capitalComarca": {
-      "nom": "Comarques i capitals",
-      "desc": "Match each comarca with its capital, one way or the other."
+      "nom": "Counties and capitals",
+      "desc": "Match each county with its capital, one way or the other."
     },
-    "escutmaster": {
-      "nom": "EscutMaster",
-      "desc": "Can you recognise the coats of arms of the Catalan territories?"
-    },
-    "banderamaster": {
-      "nom": "BanderaMaster",
-      "desc": "Identify the flags of comarques and municipalities."
+    "escutsBanderes": {
+      "nom": "Coats of arms and flags",
+      "desc": "Can you recognise the coats of arms and flags of counties and municipalities?"
     }
   },
   "partida": {

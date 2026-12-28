@@ -351,25 +351,18 @@
     }
   },
   "jocs": {
-    "titol": "Jeux",
-    "subtitol": "Apprends le territoire en jouant",
-    "juga": "Jouer",
     "properament": "Bientôt disponible",
     "geofreak": {
       "nom": "Geodèria",
       "desc": "Montre tes connaissances géographiques de la Catalogne !"
     },
     "capitalComarca": {
-      "nom": "Comarques i capitals",
-      "desc": "Associe chaque comarca à sa capitale, dans un sens ou dans l'autre."
+      "nom": "Comarques et capitales",
+      "desc": "Associe chaque comarque à sa capitale, dans un sens ou dans l'autre."
     },
-    "escutmaster": {
-      "nom": "EscutMaster",
-      "desc": "Reconnais-tu les blasons héraldiques des démarcations catalanes ?"
-    },
-    "banderamaster": {
-      "nom": "BanderaMaster",
-      "desc": "Identifie les drapeaux des comarques et des communes."
+    "escutsBanderes": {
+      "nom": "Blasons et drapeaux",
+      "desc": "Reconnais-tu les blasons et les drapeaux des comarques et des communes ?"
     }
   },
   "partida": {

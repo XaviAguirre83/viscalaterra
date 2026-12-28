@@ -351,23 +351,18 @@
     }
   },
   "jocs": {
-    "juga": "Jugar",
     "properament": "Próximamente",
     "geofreak": {
       "nom": "Geodèria",
       "desc": "¡Demuestra tus conocimientos geográficos de Cataluña!"
     },
     "capitalComarca": {
-      "nom": "Comarques i capitals",
+      "nom": "Comarcas y capitales",
       "desc": "Relaciona cada comarca con su capital, en un sentido o en el otro."
     },
-    "escutmaster": {
-      "nom": "EscutMaster",
-      "desc": "¿Reconoces los escudos heráldicos de las demarcaciones catalanas?"
-    },
-    "banderamaster": {
-      "nom": "BanderaMaster",
-      "desc": "Identifica las banderas de comarcas y municipios."
+    "escutsBanderes": {
+      "nom": "Escudos y banderas",
+      "desc": "¿Reconoces los escudos y las banderas de comarcas y municipios?"
     }
   },
   "partida": {
