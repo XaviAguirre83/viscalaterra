@@ -157,8 +157,10 @@ dubtes. Commit, PR i desplegament, només amb el permís de l'usuari.
 
 1. Branca `feat/agenda-<comarca>`, PR, CI en verd, fusió.
 2. Actions → «Desplega a staging».
-3. El botó **no executa importadors**. L'usuari el llança des del portàtil (demana la contrasenya de
-   sudo):
+3. Una comarca **sense cap acte** s'importa sola un minut després d'arrencar el servidor
+   (`programats.ts`; el `nom` de la tasca ha de ser el començament de `font`). Si ja en té, el botó no
+   executa l'importador: s'espera a dilluns o l'usuari el llança des del portàtil (demana la contrasenya
+   de sudo):
    ```bash
    ssh -t vlt-staging 'cd ~/viscalaterra && sudo docker compose -f docker-compose.prod.yml exec -T backend node dist/scripts/importa-agenda-<comarca>.js'
    ```
