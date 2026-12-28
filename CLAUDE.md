@@ -102,7 +102,7 @@ npm workspaces: `frontend` y `backend` son paquetes independientes. Las dependen
 - **Layout global**: `App.vue` — flex column `height: 100dvh` (amb fallback `100vh`; el dvh evita que el que s'ancora a baix quedi sota la barra del navegador mòbil): `CabeceraApp` (110px, `flex-shrink: 0`) + `RouterView` (`flex: 1; min-height: 0`) + `PeuApp` (peu amb enllaços legals, ocult dins dels jocs, `/jocs/*`). A l'arrencada llança `auth.comprovaSessio()` per restaurar la sessió, i en tancar-la en una ruta que la demana torna a `/llocs` (`vigilaTancamentSessio`).
 - **Estado global**: Pinia (`frontend/src/stores/`). Stores activos:
   - `territoris` — árbol provincial completo (província → comarca → municipi), municipis seleccionats, helpers de selección global y per-provincia (distinción necesaria por las comarques transfrontereres)
-  - `mapa` — zoom/centro del mapa, `capesVisibles` (toggles de líneas), `nivellSeleccio` (nivel de selección, radio) y el tipo `ModeJocMapa`
+  - `mapa` — zoom/centro del mapa, `nivellSeleccio` (nivel de selección, radio), `capesVisibles` (líneas que el usuario enciende con el ojo; si una capa se dibuja lo dice `esVisible()`, que incluye siempre la del nivel elegido) y el tipo `ModeJocMapa`
   - `filtres` — selecció del Què? (una per secció: Llocs i Agenda tenen catàleg i selecció propis; la secció la fixa `PanellFiltres` segons la ruta) + selecció temporal del Quan?
   - `auth` — sesión de usuario (cookie `HttpOnly` que pone y borra el servidor: el JS nunca ve el token; `comprovaSessio()` pregunta a `/api/auth/jo` una sola vez al arrancar: la lanza `App.vue` y la esperan las rutas que piden sesión). También guarda si el modal de entrada (`ModalAuth`) está abierto y el destino al que ir al entrar (`obreModal(desti)`)
   - `geofreak` — configuración del juego Geodèria (antes GeoFreak; el código conserva ese nombre) + el motor de partida común (detalle en § Secció Jocs)
@@ -173,12 +173,12 @@ El model viu a `frontend/src/data/temporal.ts` (mòdul pur, sense Vue, testejabl
 
 ### Sistema de 4 nivells territorials al mapa
 
-`MapaLeaflet.vue` carrega **simultàniament** les 4 capes territorials (provincies, vegueries, comarques, municipis). La **visibilitat és lliure**: `mapaStore.capesVisibles` (un `Set`) decideix quines es dibuixen (qualsevol combinació; per defecte només `provincies`). La capa **interactiva** (hover/clic/selecció) la tria l'usuari als quadres de valors del panell `info-territori` (`mapaStore.nivellSeleccio`, comportament radio: sempre exactament una; per defecte `provincies`) i és **independent** de la visibilitat de línies — es pot seleccionar per comarques amb només les línies de província visibles.
+`MapaLeaflet.vue` carrega **simultàniament** les 4 capes territorials (provincies, vegueries, comarques, municipis). La capa **interactiva** (hover/clic/selecció) la tria l'usuari als rètols del panell `info-territori` (`mapaStore.nivellSeleccio`, comportament radio: sempre exactament una; per defecte `provincies`). Les seves línies **es dibuixen sempre**; a més, l'usuari hi pot afegir les de qualsevol altre nivell amb l'ull de cada rètol (`mapaStore.capesVisibles`, un `Set`; per defecte només `provincies`). Qui decideix si una capa es dibuixa és `mapaStore.esVisible(nivell)`.
 
 - **Estil de línia fix per capa** (`ESTIL_DELIMITACIO`): provincies 4px/0.85 → vegueries 3px/0.7 → comarques 2px/0.55 → municipis 1px/0.4. Una capa no visible es dibuixa amb opacitat 0. El contorn de Catalunya (comunitat) és a banda, sempre visible (pane propi, gruix 4).
 - **Resolució per capa** (`resolucioPerCapa`): provincies/vegueries mai van més enllà de 250000; comarques fins a 100000; municipis fins a 5000.
 - **Caché**: capes carregades reutilitzades en canviar de zoom (key `${nivell}-${resolucio}`).
-- **Toggles de capa**: les capçaleres del panell `info-territori` activen/desactiven cada capa (`alternaCapa`); vegeu secció següent. Ja no és un control Leaflet independent ni un selector de nivell únic.
+- **Triar i mostrar**: el rètol tria el nivell (`defineixNivellSeleccio`) i l'ull n'activa o desactiva les línies (`alternaCapa`, que no fa res sobre el nivell triat); vegeu secció següent.
 
 #### Sistema de panes i interactivitat
 
@@ -192,12 +192,14 @@ La interactivitat es gestiona exclusivament via CSS, **no** via l'opció `intera
 - L'especificitat de les regles és (0,3,1) i (0,4,1), superiors a la regla de Leaflet `.leaflet-pane > svg path.leaflet-interactive` (0,2,2) que posa `pointer-events: auto`.
 - Els handlers `mouseover/mouseout/click` comproven igualment `if (nivell !== nivellEfectiu.value) return` com a seguretat addicional (en mode joc el nivell el mana el joc; altrament és `nivellSeleccio`).
 
-#### Panell d'informació, toggles de capa i nivell de selecció (`info-territori`)
+#### Panell d'informació, nivell de selecció i línies (`InfoTerritori.vue`)
 
-Panell Vue posicionat `absolute` a la part superior centrada del mapa (`top: 10px; left: 50%; transform: translateX(-50%)`). Té dues files:
+Component `components/mapa/InfoTerritori.vue`, posicionat `absolute` a la part superior centrada del mapa. Té quatre rètols —Província · Vegueria · Comarca · Municipi—, cadascun amb el nom del nivell a dalt i, a sota, el del territori assenyalat. A cada rètol hi ha dos botons:
 
-- **Fila de capçaleres** — 4 botons (`<button role="checkbox">`) amb `pointer-events: auto`: Província · Vegueria · Comarca · Municipi. Cada un **activa/desactiva la seva capa de línies** (`mapaStore.alternaCapa(nivell)`); les visibles es marquen amb subratllat i text fosc, la resta en gris. La visibilitat és lliure (qualsevol combinació). Només afecta el dibuix, no la interactivitat.
-- **Fila de valors** — 4 botons amb comportament **radio** (`aria-pressed`, un i només un actiu): el triat fixa el **nivell de selecció** del mapa (`mapaStore.defineixNivellSeleccio`) — hover, clic i selecció operen sobre aquest nivell, sigui quina sigui la visibilitat de línies. L'actiu es marca amb una pastilla verda. Els mateixos botons mostren el valor en `mouseover` sobre la capa interactiva; les cel·les de Província i Vegueria suporten múltiples valors (dominant + secundari en gris més clar) per a les comarques transfrontereres.
+- **El rètol sencer** fixa el **nivell de selecció** del mapa (`aria-pressed`; un i només un): hover, clic i selecció operen sobre aquest nivell. El triat es pinta tot en verd de marca.
+- **L'ull** mostra o amaga les **línies** d'aquell nivell (obert / ratllat); només afecta el dibuix, no la interactivitat. El del nivell triat és sempre obert i no es pot tancar: mai es tria per un nivell sense veure'n els límits. En canviar de nivell, les línies de l'anterior tornen a com l'usuari les tenia.
+
+Els noms de Província i Vegueria poden ser més d'un (dominant + secundari, més clar) a les comarques transfrontereres.
 
 Comportament segons la capa interactiva (la que rep el hover):
 
@@ -208,7 +210,7 @@ Comportament segons la capa interactiva (la que rep el hover):
 | Comarques  | prov. dominant (+2a si transfronterera) | veg. dominant (+2a si Anoia) | nom comarca | —            |
 | Municipis  | nom província                           | nom vegueria                 | nom comarca | nom municipi |
 
-La lògica de resolució viu a `filesHover` (computed reactiu sobre `hoverInfo` ref).
+La lògica de resolució viu a `nomsHover` (computed reactiu sobre `hoverInfo` ref, a `MapaLeaflet.vue`), que el panell rep com a prop `noms`.
 
 #### Selecció visual al mapa
 
@@ -362,17 +364,17 @@ En mòbil: **1 columna** amb 4 files (una per província). Les províncies son c
 
 ### Panell d'informació territorial (`info-territori`)
 
-En mòbil: graella **2×2** — cada cel·la té el selector a dalt i el valor just a sota:
+En mòbil: banda a tot l'ample, enganxada sota la barra de navegació, amb els rètols en graella **2×2** (nivell a dalt, nom a sota i l'ull a la dreta, de 44 × 44 px):
 
 ```
-Província  │ Vegueria
-val-prov   │ val-veg
-───────────────────────
-Comarca    │ Municipi
-val-comarca│ val-muni
+Província  👁 │ Vegueria   👁
+nom          │ nom
+──────────────────────────────
+Comarca    👁 │ Municipi   👁
+nom          │ nom
 ```
 
-Les cel·les tenen `min-width: 0` per evitar que text llarg eixampli les columnes (trunca amb `…`).
+Els noms que no hi caben fan marquee (en desktop, trunquen amb `…`). Com que la banda tapa la part de dalt del mapa, la vista base puja mitja banda (`centreInicial`): Catalunya queda centrada al tros que es veu.
 
 ### Controls de zoom del mapa
 

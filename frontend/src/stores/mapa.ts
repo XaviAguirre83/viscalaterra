@@ -48,21 +48,23 @@ export const useMapaStore = defineStore('mapa', () => {
   const zoom = ref(ZOOM_INICIAL)
   const centre = ref<[number, number]>(CENTRE_INICIAL)
 
-  // Capes de delimitació visibles (combinació LLIURE): cada tipus s'activa o
-  // desactiva independentment. El subratllat del panell marca les visibles.
-  // Per defecte, només províncies. NOMÉS controla el dibuix de línies — la
-  // interactivitat la mana nivellSeleccio, independent d'aquesta visibilitat.
+  // Capes de delimitació que l'usuari vol veure (combinació LLIURE): l'ull de
+  // cada rètol del panell. Per defecte, només províncies. NOMÉS controla el
+  // dibuix de línies — la interactivitat la mana nivellSeleccio. Per saber si
+  // una capa es dibuixa, esVisible(): la del nivell triat es veu sempre.
   const capesVisibles = ref<Set<NivellTerritorial>>(new Set<NivellTerritorial>(['provincies']))
 
   // Nivell de selecció al mapa (hover/clic): exactament UN dels quatre, triat
-  // als quadres de valors del panell info-territori (comportament radio).
+  // als rètols del panell info-territori (comportament radio).
   const nivellSeleccio = ref<NivellTerritorial>('provincies')
 
   function esVisible(nivell: NivellTerritorial): boolean {
-    return capesVisibles.value.has(nivell)
+    return nivell === nivellSeleccio.value || capesVisibles.value.has(nivell)
   }
 
   function alternaCapa(nivell: NivellTerritorial) {
+    // Les línies del nivell triat no es poden amagar.
+    if (nivell === nivellSeleccio.value) return
     // Es reassigna el Set (nova identitat) perquè els watchers reaccionin.
     const nou = new Set(capesVisibles.value)
     if (nou.has(nivell)) nou.delete(nivell)
