@@ -36,32 +36,32 @@ function obreJoc(joc: (typeof JOCS)[number]) {
           v-for="joc in JOCS"
           :key="joc.id"
           type="button"
-          class="joc-targeta"
+          class="jocs-targeta"
           :class="{
-            'joc-targeta--inactiva': !joc.disponible,
-            'joc-targeta--imatge': 'imatge' in joc,
+            'jocs-targeta--inactiva': !joc.disponible,
+            'jocs-targeta--imatge': 'imatge' in joc,
           }"
           :disabled="!joc.disponible"
           @click="obreJoc(joc)"
         >
           <img
             v-if="'imatge' in joc"
-            class="joc-targeta__imatge"
+            class="jocs-targeta__imatge"
             :src="joc.imatge"
             :alt="$t(`jocs.${joc.id}.nom`)"
             width="702"
             height="732"
           />
           <template v-else>
-            <span class="joc-targeta__icona" aria-hidden="true">{{ joc.icona }}</span>
-            <span class="joc-targeta__nom">{{ $t(`jocs.${joc.id}.nom`) }}</span>
+            <span class="jocs-targeta__icona" aria-hidden="true">{{ joc.icona }}</span>
+            <span class="jocs-targeta__nom">{{ $t(`jocs.${joc.id}.nom`) }}</span>
           </template>
-          <span class="joc-targeta__desc">{{ $t(`jocs.${joc.id}.desc`) }}</span>
-          <span v-if="joc.disponible && !('imatge' in joc)" class="joc-targeta__cta"
+          <span class="jocs-targeta__desc">{{ $t(`jocs.${joc.id}.desc`) }}</span>
+          <span v-if="joc.disponible && !('imatge' in joc)" class="jocs-targeta__cta"
             >{{ $t('jocs.juga') }}
-            <span class="joc-targeta__fletxa" aria-hidden="true">→</span></span
+            <span class="jocs-targeta__fletxa" aria-hidden="true">→</span></span
           >
-          <span v-else-if="!joc.disponible" class="joc-targeta__badge">{{
+          <span v-else-if="!joc.disponible" class="jocs-targeta__badge">{{
             $t('jocs.properament')
           }}</span>
         </button>
@@ -97,7 +97,7 @@ function obreJoc(joc: (typeof JOCS)[number]) {
   margin: 0 auto;
 }
 
-.joc-targeta {
+.jocs-targeta {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -118,13 +118,13 @@ function obreJoc(joc: (typeof JOCS)[number]) {
 }
 
 /* Entrada escalonada de les targetes */
-.joc-targeta:nth-child(2) {
+.jocs-targeta:nth-child(2) {
   animation-delay: 0.07s;
 }
-.joc-targeta:nth-child(3) {
+.jocs-targeta:nth-child(3) {
   animation-delay: 0.14s;
 }
-.joc-targeta:nth-child(4) {
+.jocs-targeta:nth-child(4) {
   animation-delay: 0.21s;
 }
 
@@ -135,18 +135,18 @@ function obreJoc(joc: (typeof JOCS)[number]) {
   }
 }
 
-.joc-targeta:not(:disabled):hover {
+.jocs-targeta:not(:disabled):hover {
   transform: translateY(-4px);
   border-color: var(--verd-200, #bdd5bd);
   box-shadow: var(--ombra-3, 0 10px 24px rgba(26, 38, 53, 0.14));
 }
 
-.joc-targeta--inactiva {
+.jocs-targeta--inactiva {
   cursor: default;
   opacity: 0.72;
 }
 
-.joc-targeta__icona {
+.jocs-targeta__icona {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -159,18 +159,18 @@ function obreJoc(joc: (typeof JOCS)[number]) {
   transition: transform var(--mou-pop, 0.25s);
 }
 
-.joc-targeta:not(:disabled):hover .joc-targeta__icona {
+.jocs-targeta:not(:disabled):hover .jocs-targeta__icona {
   transform: scale(1.1) rotate(-4deg);
 }
 
-.joc-targeta--inactiva .joc-targeta__icona {
+.jocs-targeta--inactiva .jocs-targeta__icona {
   background: var(--pedra-150, #edefe9);
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.05);
   filter: grayscale(0.6);
 }
 
 /* La icona sencera és el botó: sense marc ni fons de targeta */
-.joc-targeta--imatge {
+.jocs-targeta--imatge {
   justify-content: center;
   padding: 0 8px;
   background: none;
@@ -178,12 +178,12 @@ function obreJoc(joc: (typeof JOCS)[number]) {
   box-shadow: none;
 }
 
-.joc-targeta--imatge:not(:disabled):hover {
+.jocs-targeta--imatge:not(:disabled):hover {
   border-color: transparent;
   box-shadow: none;
 }
 
-.joc-targeta__imatge {
+.jocs-targeta__imatge {
   display: block;
   width: 100%;
   max-width: 270px;
@@ -191,24 +191,24 @@ function obreJoc(joc: (typeof JOCS)[number]) {
   transition: transform var(--mou-pop, 0.25s);
 }
 
-.joc-targeta:not(:disabled):hover .joc-targeta__imatge {
+.jocs-targeta:not(:disabled):hover .jocs-targeta__imatge {
   transform: scale(1.05) rotate(-2deg);
 }
 
-.joc-targeta__nom {
+.jocs-targeta__nom {
   font-family: var(--font-display);
   font-size: 1.1rem;
   font-weight: 700;
   color: var(--color-text-fort, #1a2635);
 }
 
-.joc-targeta__desc {
+.jocs-targeta__desc {
   font-size: var(--text-sm);
   color: var(--color-text-secundari, #737373);
   line-height: 1.4;
 }
 
-.joc-targeta__cta {
+.jocs-targeta__cta {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -223,19 +223,19 @@ function obreJoc(joc: (typeof JOCS)[number]) {
   transition: background var(--mou-rapid, 0.15s);
 }
 
-.joc-targeta__fletxa {
+.jocs-targeta__fletxa {
   transition: transform var(--mou-mig, 0.2s);
 }
 
-.joc-targeta:not(:disabled):hover .joc-targeta__cta {
+.jocs-targeta:not(:disabled):hover .jocs-targeta__cta {
   background: var(--color-marca-fosc, #1e4e1e);
 }
 
-.joc-targeta:not(:disabled):hover .joc-targeta__fletxa {
+.jocs-targeta:not(:disabled):hover .jocs-targeta__fletxa {
   transform: translateX(3px);
 }
 
-.joc-targeta__badge {
+.jocs-targeta__badge {
   margin-top: 8px;
   padding: 6px 16px;
   border-radius: var(--radi-pastilla, 18px);
@@ -259,17 +259,17 @@ function obreJoc(joc: (typeof JOCS)[number]) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .joc-targeta {
+  .jocs-targeta {
     animation: none;
   }
 
-  .joc-targeta:not(:disabled):hover {
+  .jocs-targeta:not(:disabled):hover {
     transform: none;
   }
 
-  .joc-targeta:not(:disabled):hover .joc-targeta__icona,
-  .joc-targeta:not(:disabled):hover .joc-targeta__imatge,
-  .joc-targeta:not(:disabled):hover .joc-targeta__fletxa {
+  .jocs-targeta:not(:disabled):hover .jocs-targeta__icona,
+  .jocs-targeta:not(:disabled):hover .jocs-targeta__imatge,
+  .jocs-targeta:not(:disabled):hover .jocs-targeta__fletxa {
     transform: none;
   }
 }
