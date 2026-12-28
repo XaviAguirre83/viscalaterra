@@ -48,7 +48,7 @@ const colorTorn = computed(() => props.jugadors?.[props.tornActual]?.color ?? ''
   </div>
   <!-- Marcadors i, a sota, la caixa de resposta: en un sol contenidor en
        columna, així mai se solapen. -->
-  <div class="joc-hud-dalt">
+  <div class="joc-hud-dalt" :class="{ 'joc-hud-dalt--sol': !jugadors }">
     <div class="joc-xip joc-xip--marcadors">
       <!-- Marcador de conquestes per jugador (multijugador) -->
       <template v-if="jugadors">
@@ -158,6 +158,27 @@ const colorTorn = computed(() => props.jugadors?.[props.tornActual]?.color ?? ''
 .joc-hud-dalt > *,
 .joc-hud-dalt > :slotted(*) {
   pointer-events: auto;
+}
+
+/* En pantalles amples la caixa va a l'esquerra, al costat del control de
+   zoom: ni ella ni els suggeriments tapen mai el territori (el mapa
+   s'enquadra a la dreta; vegeu els marges del mapa a cada vista). */
+@media (min-width: 1100px) {
+  .joc-hud-dalt > :slotted(.joc-pregunta) {
+    align-self: flex-start;
+    width: 320px;
+    margin-left: 48px;
+  }
+}
+
+/* I a la mateixa fila que els marcadors, si és segur que no la tapen: amb un
+   sol jugador, que no passen de 505px. Amb més, ocupen mitja pantalla. */
+@media (min-width: 1280px) {
+  .joc-hud-dalt--sol > :slotted(.joc-pregunta) {
+    position: absolute;
+    top: 0;
+    left: 12px;
+  }
 }
 
 /* Pastilles flotants del HUD */

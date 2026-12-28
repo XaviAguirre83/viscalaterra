@@ -243,18 +243,6 @@ defineExpose({
   background: var(--joc-pista-viu);
 }
 
-/* En pantalles amples la caixa va a l'esquerra, al costat del control de
-   zoom: ni ella ni els suggeriments tapen mai el territori (el mapa
-   s'enquadra a la dreta; vegeu els marges del mapa a cada vista). */
-@media (min-width: 1100px) {
-  .joc-pregunta {
-    position: absolute;
-    top: 0;
-    left: 60px;
-    width: 320px;
-  }
-}
-
 @media (max-width: 768px) {
   .joc-suggeriments button,
   .joc-opcions button {
