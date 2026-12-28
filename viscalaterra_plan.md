@@ -588,11 +588,13 @@ per torns al mateix dispositiu, sense xarxa:
 
 - El rànking **distingeix entre modalitats**: rànking nom→mapa i rànking mapa→nom per separat.
 
-### EscutMaster i BanderaMaster (jocs previstos)
+### Escuts i banderes (joc previst)
 
-**BanderaMaster funciona exactament amb la mateixa mecànica que EscutMaster** — l'única diferència és que les imatges són banderes en lloc d'escuts. Tot el que es descriu a continuació s'aplica a ambdós jocs.
+> **Nom** (2026-12-28): havien de ser dos jocs, **EscutMaster** i **BanderaMaster**, amb la mateixa mecànica. Passen a ser-ne un de sol, **Escuts i banderes**. Queda per decidir com s'hi tria si es juga amb escuts, amb banderes o amb totes dues coses. El nom es tradueix a cada idioma, també a la icona.
 
-Jocs d'identificació d'escuts heràldics i banderes de les demarcacions catalanes. Mecànica general idèntica a Geodèria (rondes infinites, comptadors encerts/errors, cronòmetre, rànking per modalitat, mode convidat i registrat).
+**La mecànica és la mateixa amb escuts que amb banderes**: només canvien les imatges.
+
+Joc d'identificació d'escuts heràldics i banderes de les demarcacions catalanes. Mecànica general idèntica a Geodèria (rondes infinites, comptadors encerts/errors, cronòmetre, rànking per modalitat, mode convidat i registrat).
 
 **Diferències respecte a Geodèria:**
 
@@ -632,6 +634,8 @@ Joc d'associació entre comarques i les seves capitals. Ruta: `/jocs/capital-com
 > **Nom i mecànica** (2026-11-21): abans "Capitals de comarca". Rebatejat **Capital<>Comarca** perquè es juga en tots dos sentits. Es respon sempre escrivint: la idea inicial de clicar al mapa (fer hover pels municipis de la comarca fins a trobar-ne la capital, amb zoom automàtic a la comarca) queda descartada.
 >
 > **Nom** (2026-12-27): **Capital<>Comarca** → **Comarques i capitals**, que es llegeix natural. L'adreça i els noms interns del codi (`capitalComarca`) no canvien.
+>
+> **Traducció** (2026-12-28): el nom es tradueix a cada idioma, també a la icona ("Comarcas y capitales", "Counties and capitals", "Comarques et capitales"). Geodèria no: és un nom propi.
 
 Sempre les 43 comarques — **no hi ha nivells de dificultat**, ja que no hi ha marge on variar-la significativament. La dificultat ve donada únicament per la modalitat. Rànking separat per modalitat; la puntuació és la fórmula comuna dels jocs sense multiplicador de nivell (temps i ràtio d'encerts).
 

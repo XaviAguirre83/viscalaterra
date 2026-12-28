@@ -1,9 +1,9 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import router from '@/router'
-import { i18n } from '@/i18n'
+import { i18n, IDIOMES } from '@/i18n'
 import JocsView from '../JocsView.vue'
 
 function munta() {
@@ -12,20 +12,44 @@ function munta() {
   })
 }
 
+afterEach(() => {
+  i18n.global.locale.value = 'ca'
+})
+
 describe('JocsView — les icones dels jocs', () => {
   it.each([
     ['Geodèria', '/jocs/geoderia'],
     ['Comarques i capitals', '/jocs/capital-comarca'],
-  ])('la de %s fa de botó: sense «Juga-hi», obre el joc', async (nom, ruta) => {
+  ])('la de %s fa de botó i obre el joc', async (nom, ruta) => {
     // Sense navegar de debò: carregar la vista del joc (amb el mapa) és lent.
     const push = vi.spyOn(router, 'push').mockResolvedValue(undefined)
-    const targeta = munta().get(`.jocs-targeta--imatge:has(img[alt="${nom}"])`)
-    expect(targeta.find('.jocs-targeta__cta').exists()).toBe(false)
-
-    await targeta.trigger('click')
+    await munta().get(`.jocs-targeta:has(img[alt="${nom}"])`).trigger('click')
     expect(push).toHaveBeenCalledWith(ruta)
     expect(router.resolve(ruta).matched).toHaveLength(1)
     push.mockRestore()
+  })
+
+  it('Escuts i banderes encara no es pot jugar', () => {
+    const targeta = munta().get('.jocs-targeta:has(img[alt="Escuts i banderes"])')
+    expect(targeta.attributes()).toHaveProperty('disabled')
+    expect(targeta.text()).toContain('Properament')
+  })
+
+  it.each(IDIOMES)('en «%s», cada icona porta el nom del joc en aquell idioma', (idioma) => {
+    i18n.global.locale.value = idioma
+    const icones = munta().findAll('img')
+    expect(icones.map((i) => i.attributes('src')?.split('/').pop())).toEqual([
+      'geoderia.webp',
+      `comarques-i-capitals-${idioma}.webp`,
+      `escuts-i-banderes-${idioma}.webp`,
+    ])
+  })
+
+  it('en canviar d’idioma, les icones canvien a l’instant', async () => {
+    const menu = munta()
+    i18n.global.locale.value = 'en'
+    await menu.vm.$nextTick()
+    expect(menu.get('img[alt="Counties and capitals"]').attributes('src')).toContain('-en.webp')
   })
 
   it('no fa servir cap classe de jocs.css, que es queda carregat en tornar d’un joc', () => {

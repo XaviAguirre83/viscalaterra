@@ -452,6 +452,11 @@ previ demostrable (domini `.cat`, dates) + nul·litat de la marca del tercer per
 
 ## 5. Decisions preses (registre)
 
+- **2026-12-28** — EscutMaster i BanderaMaster, encara per fer, seran **un sol joc: Escuts i
+  banderes**. Com s'hi tria entre escuts i banderes queda per decidir. Icona pròpia a
+  `docs/marca/escuts-i-banderes.svg`. El nom d'aquest joc i el de Comarques i capitals es
+  **tradueixen a cada idioma**, també dins la icona; Geodèria és un nom propi i no es tradueix.
+
 - **2026-12-27** — El joc Capital<>Comarca passa a dir-se **Comarques i capitals**: es llegeix
   natural i s'entén a la primera. L'adreça no canvia (`/jocs/capital-comarca`). Icona pròpia, de
   l'estil de la de Geodèria, a `docs/marca/comarques-i-capitals.svg`.
