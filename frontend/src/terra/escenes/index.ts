@@ -3,8 +3,9 @@
  *
  * Una capa SVG sota el text del poema que il·lustra cada vers a temps. Tot és
  * un sol viatge: una càmera de tràveling lateral recorre el país (del mapa als
- * Pirineus, al mar, als camps, a la plaça, a Montserrat i a la taula) i cada
- * escena planta les seves figures allà on la càmera passarà quan soni el vers.
+ * Pirineus, al mar, als camps, a la plaça, a Montserrat, a les festes de l'any i
+ * a la taula) i cada escena planta les seves figures allà on la càmera passarà
+ * quan soni el vers.
  *
  * Les escenes pengen d'un timeline fill del timeline mestre del poema: mateix
  * rellotge, mateix bucle, i es poden treure sense tocar el text.
@@ -20,8 +21,9 @@ import { escenaCastell } from './e3-castell'
 import { escenaCercavila } from './e4-cercavila'
 import { escenaSardana } from './e5-sardana'
 import { escenaMontserrat } from './e6-montserrat'
-import { escenaTaula } from './e7-taula'
-import { escenaVisca } from './e8-visca'
+import { escenaFestes } from './e7-festes'
+import { escenaTaula } from './e8-taula'
+import { escenaVisca } from './e9-visca'
 import { clausCamera, creaCamera, creaGuio } from './guio'
 import {
   ALCADA,
@@ -184,6 +186,7 @@ function construeix(
     () => munta((e) => escenaCercavila(e, poble!)),
     () => munta(escenaSardana),
     () => munta(escenaMontserrat),
+    () => munta(escenaFestes),
     () => munta(escenaTaula),
     () => munta(escenaVisca),
   ]

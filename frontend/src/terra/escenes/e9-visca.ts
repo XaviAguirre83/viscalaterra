@@ -1,5 +1,5 @@
 /**
- * Escenes 8 i 9 · El brindis i el clam («Del mar a la muntanya… VISCA LA TERRA!»).
+ * Escenes 9 i 10 · El brindis i el clam («Del mar a la muntanya… VISCA LA TERRA!»).
  *
  * El viatge es resumeix en quatre emblemes —el mar, la muntanya, la plaça i
  * la taula—, salta el tap del cava, s'alcen les copes i, amb el clam final,

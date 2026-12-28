@@ -27,6 +27,8 @@ describe('creaGuio', () => {
     expect(normalitzaMot('TERRA!')).toBe('terra')
     expect(normalitzaMot('terra,')).toBe('terra')
     expect(normalitzaMot('clamem...')).toBe('clamem')
+    expect(normalitzaMot('festes:')).toBe('festes')
+    expect(normalitzaMot('pal…')).toBe('pal')
     expect(normalitzaMot("l'onada")).toBe("l'onada")
   })
 

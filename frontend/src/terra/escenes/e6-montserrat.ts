@@ -70,7 +70,7 @@ export function escenaMontserrat(e: Escenari): void {
   const tAbadia = q("l'abadia")
   const tEscolanets = q('escolanets')
   const tVeu = q('veu', 1) // la primera «veu» és la de la tramuntana
-  const tFi = guio.frase('taula').entra
+  const tFi = guio.frase('festes').entra
 
   const xM = e.on(tMorena, 50)
   const yM = 37

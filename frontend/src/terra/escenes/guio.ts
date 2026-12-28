@@ -28,7 +28,7 @@ export interface Guio {
 }
 
 /** Paraula comparable: minúscules i sense la puntuació enganxada al final. */
-export const normalitzaMot = (mot: string) => mot.toLowerCase().replace(/[.,!…]+$/, '')
+export const normalitzaMot = (mot: string) => mot.toLowerCase().replace(/[.,:!…]+$/, '')
 
 export function creaGuio(resoltes: FraseResolta[] = resolFrases()): Guio {
   const aparicions = new Map<string, { t: number; iFrase: number }[]>()
@@ -154,14 +154,24 @@ export function clausCamera(guio: Guio): ClauVelocitat[] {
     [guio.frase('rosa', 1).entra + 0.6, 320],
     [q('rosa', 1) + 0.5, 5],
     [q('silenci') + 0.1, 5],
-    // 7 · La taula: un salt per arribar-hi i un tràveling que la recorre.
+    // 7 · L'any en festes: carrer avall de la tardor al Nadal, i un salt fins al
+    // pla on cremen les fogueres.
+    [guio.frase('festes').entra - 0.2, 330],
+    [guio.frase('festes').entra + 0.7, 330],
+    [q('festes') - 0.2, 42],
+    [q('regal') + 0.3, 42],
+    [guio.frase('fogueres').entra - 0.3, 330],
+    [guio.frase('fogueres').entra + 0.3, 330],
+    [q('joan'), 7],
+    [q('canigó') + 0.4, 7],
+    // 8 · La taula: un salt per arribar-hi i un tràveling que la recorre.
     [guio.frase('taula').entra - 0.2, 340],
     [guio.frase('taula').entra + 0.8, 340],
     [q('visc', 1) + 1.6, 8],
     [q('taula') + 0.3, 8],
     [q('calçots') - 0.1, 52],
     [q('ronda') + 0.1, 52],
-    // 8 i 9 · El final passa a càmera quieta.
+    // 9 i 10 · El final passa a càmera quieta.
     [guio.frase('mar', 1).entra + 0.3, 0],
     [guio.durada, 0],
   ]
