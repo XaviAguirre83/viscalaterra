@@ -374,6 +374,7 @@
     },
     "jugadorN": "Jugador {n}",
     "torn": "Turno de {nom}",
+    "jugantA": "Jugando a",
     "modalitat": "Modalidad",
     "somhi": "¡Vamos!",
     "escriuNom": "Escribe el nombre…",
@@ -442,8 +443,8 @@
       "comarca": "comarcas",
       "municipi": "municipios"
     },
-    "jugantA": "Jugando a {plural} {nomDe} ({tipus})",
-    "jugantTot": "Jugando a {plural} de toda Cataluña",
+    "jugantA": "{plural} {nomDe} ({tipus})",
+    "jugantTot": "{plural} de toda Cataluña",
     "triaContenidor": {
       "vegueria": "¿Qué veguería?",
       "provincia": "¿Qué provincia?",
@@ -458,7 +459,7 @@
     }
   },
   "capitalComarca": {
-    "context": "Jugando a capitales de comarca",
+    "context": "capitales de comarca",
     "modalitats": {
       "quinaCapital": "¿Cuál es la capital de...?",
       "quinaCapitalDesc": "Te damos la comarca, escribe su capital",

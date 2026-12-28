@@ -374,6 +374,7 @@
     },
     "jugadorN": "Joueur {n}",
     "torn": "Tour de {nom}",
+    "jugantA": "Jouer aux",
     "modalitat": "Mode de jeu",
     "somhi": "C'est parti !",
     "escriuNom": "Écris le nom…",
@@ -442,8 +443,8 @@
       "comarca": "comarques",
       "municipi": "communes"
     },
-    "jugantA": "Jouer aux {plural} {nomDe} ({tipus})",
-    "jugantTot": "Jouer aux {plural} de toute la Catalogne",
+    "jugantA": "{plural} {nomDe} ({tipus})",
+    "jugantTot": "{plural} de toute la Catalogne",
     "triaContenidor": {
       "vegueria": "Quelle vegueria ?",
       "provincia": "Quelle province ?",
@@ -458,7 +459,7 @@
     }
   },
   "capitalComarca": {
-    "context": "Jouer aux capitales de comarque",
+    "context": "capitales de comarque",
     "modalitats": {
       "quinaCapital": "Quelle est la capitale de... ?",
       "quinaCapitalDesc": "On te donne la comarque, écris sa capitale",

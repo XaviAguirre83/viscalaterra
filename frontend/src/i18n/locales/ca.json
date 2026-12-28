@@ -374,6 +374,7 @@
     },
     "jugadorN": "Jugador {n}",
     "torn": "Torn de {nom}",
+    "jugantA": "Jugant a",
     "modalitat": "Modalitat",
     "somhi": "Som-hi!",
     "escriuNom": "Escriu el nom…",
@@ -442,8 +443,8 @@
       "comarca": "comarques",
       "municipi": "municipis"
     },
-    "jugantA": "Jugant a {plural} {nomDe} ({tipus})",
-    "jugantTot": "Jugant a {plural} de tota Catalunya",
+    "jugantA": "{plural} {nomDe} ({tipus})",
+    "jugantTot": "{plural} de tota Catalunya",
     "triaContenidor": {
       "vegueria": "Quina vegueria?",
       "provincia": "Quina província?",
@@ -458,7 +459,7 @@
     }
   },
   "capitalComarca": {
-    "context": "Jugant a capitals de comarca",
+    "context": "capitals de comarca",
     "modalitats": {
       "quinaCapital": "Quina és la capital de...?",
       "quinaCapitalDesc": "Et donem la comarca, escriu-ne la capital",

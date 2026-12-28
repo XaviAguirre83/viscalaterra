@@ -374,6 +374,7 @@
     },
     "jugadorN": "Player {n}",
     "torn": "{nom}'s turn",
+    "jugantA": "Playing",
     "modalitat": "Game mode",
     "somhi": "Let's go!",
     "escriuNom": "Type the name…",
@@ -442,8 +443,8 @@
       "comarca": "counties",
       "municipi": "municipalities"
     },
-    "jugantA": "Playing the {plural} of {nom} ({tipus})",
-    "jugantTot": "Playing {plural} of all of Catalonia",
+    "jugantA": "{plural} of {nom} ({tipus})",
+    "jugantTot": "{plural} of all of Catalonia",
     "triaContenidor": {
       "vegueria": "Which vegueria?",
       "provincia": "Which province?",
@@ -458,7 +459,7 @@
     }
   },
   "capitalComarca": {
-    "context": "Playing county capitals",
+    "context": "county capitals",
     "modalitats": {
       "quinaCapital": "What's the capital of...?",
       "quinaCapitalDesc": "We give you the county, type its capital",
