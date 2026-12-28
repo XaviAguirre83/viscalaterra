@@ -1,10 +1,11 @@
 // La peça que es gira (mòdul pur, sense canvas ni Leaflet).
 //
-// A «On és...?», el territori que es toca s'aixeca del mapa com la peça d'un
-// trencaclosques, es gira i ensenya el nom que duu escrit al darrere. Aquí hi
-// ha la geometria: un prisma amb el contorn del territori, girat en 3D i
-// projectat amb perspectiva; a quina mida i on s'ensenya; com s'hi encaixa el
-// nom, i què fa a cada instant. El dibuix és a components/mapa/girPeca.ts.
+// Als jocs, el territori que es respon (tocant-lo o escrivint-ne el nom)
+// s'aixeca del mapa com la peça d'un trencaclosques, es gira i ensenya el que duu
+// escrit al darrere. Aquí hi ha la geometria: un prisma amb el contorn del
+// territori, girat en 3D i projectat amb perspectiva; a quina mida i on s'ensenya;
+// com s'hi encaixa el nom, i què fa a cada instant. El dibuix és a
+// components/mapa/girPeca.ts.
 //
 // Coordenades en píxels del mapa: x cap a la dreta, y cap avall i z cap a qui
 // mira. Els temps, en segons.
@@ -300,11 +301,12 @@ function caixaPeca(peca: Peca): Caixa {
   return caixa
 }
 
-// Quant creix la peça quan és a dalt (menys d'1 si, tan gran, no hi cabria).
-export function escalaPeca(peca: Peca, vista: Vista): number {
+// Quant creix la peça quan és a dalt (menys d'1 si, tan gran, no hi cabria). Al mòbil,
+// si a més del nom ha de dur un detall, una mica més.
+export function escalaPeca(peca: Peca, vista: Vista, ambDetall = false): number {
   const [x0, y0, x1, y1] = espaiLliure(vista)
   const [a, b, c, d] = caixaPeca(peca)
-  const costat = limita(vista.amplada * 0.29, COSTAT_MIN, COSTAT_MAX)
+  const costat = limita(vista.amplada * (ambDetall ? 0.38 : 0.29), COSTAT_MIN, COSTAT_MAX)
   const cap = Math.min((x1 - x0) / (c - a), (y1 - y0) / (d - b))
   return Math.min(Math.max(costat / Math.sqrt(peca.area), ESCALA_MIN), cap)
 }
@@ -332,10 +334,18 @@ export function llocPeca(peca: Peca, escala: number, nom: NomEncaixat, vista: Vi
 
 // ── El nom, al dors ────────────────────────────────────────────────────────
 
+// El que la peça duu escrit al darrere.
+export interface Dors {
+  nom: string
+  // A sota i més petit (la comarca d'una capital, per exemple).
+  detall?: string
+}
+
 export interface NomEncaixat {
-  linies: string[]
-  // Cos de lletra (px).
+  // Cos de lletra del nom (px).
   cos: number
+  // El nom i, a sota, el detall. `y`: el mig de la línia, respecte del del conjunt.
+  linies: { text: string; cos: number; amplada: number; y: number }[]
   // Mida (px) del conjunt: el símbol ✓ o ✕ i, a sota, les línies.
   amplada: number
   alcada: number
@@ -343,45 +353,59 @@ export interface NomEncaixat {
   sobresurt: boolean
 }
 
-// Alçades relatives al cos: cada línia, i el símbol amb el seu espai.
+// Alçades relatives al cos: cada línia (i el símbol, que és rodó), i l'espai que
+// ocupa el símbol fins al nom.
 export const ALCADA_LINIA = 1.04
-export const ALCADA_SIMBOL = 1.3
+const ALCADA_SIMBOL = 1.3
 const COS_MIN = 16
 const COS_SOBRESURT = 17
+// El detall va amb la lletra més petita, però que es llegeixi (px).
+const COS_DETALL = 0.62
+const COS_DETALL_MIN = 13
+// I sencer: partir-lo ha de fer créixer la lletra almenys un 20 %.
+const COST_PARTIR_DETALL = 1.2
+
+// Un text amb la seva amplada, amb cos 1.
+interface Mesurat {
+  text: string
+  amplada: number
+}
+
+// Un article o una preposició no poden acabar una línia («Conca de | Barberà»). Als
+// noms oficials, són les paraules curtes en minúscula.
+const ENLLAC = /^\p{Ll}{1,4}$/u
 
 // Per a cada nombre de línies possible, el repartiment de paraules que fa la
 // línia més llarga tan curta com es pot. `mesura` dona l'amplada d'un text amb
 // cos 1.
-function reparteix(nom: string, mesura: (text: string) => number) {
-  const mots = nom.split(' ')
-  const amplades = mots.map(mesura)
+function reparteix(nom: string, mesura: (text: string) => number): Mesurat[][] {
+  const mots = nom.split(' ').map((text): Mesurat => ({ text, amplada: mesura(text) }))
   const espai = mesura(' ')
-  const millors: { linies: string[]; amplada: number }[] = []
+  const llargada = (linies: Mesurat[]) => Math.max(...linies.map((l) => l.amplada))
+  const millors: Mesurat[][] = []
   // Cada bit diu si hi ha salt de línia després d'aquella paraula.
   for (let salts = 0; salts < 1 << (mots.length - 1); salts++) {
-    const linies = [mots[0]!]
-    const llargs = [amplades[0]!]
+    if (mots.some((mot, i) => salts & (1 << i) && ENLLAC.test(mot.text))) continue
+    const linies = [{ ...mots[0]! }]
     for (let i = 1; i < mots.length; i++) {
-      const ultima = linies.length - 1
-      if (salts & (1 << (i - 1))) {
-        linies.push(mots[i]!)
-        llargs.push(amplades[i]!)
-      } else {
-        linies[ultima] = `${linies[ultima]} ${mots[i]}`
-        llargs[ultima] = llargs[ultima]! + espai + amplades[i]!
+      const [mot, ultima] = [mots[i]!, linies[linies.length - 1]!]
+      if (salts & (1 << (i - 1))) linies.push({ ...mot })
+      else {
+        ultima.text += ` ${mot.text}`
+        ultima.amplada += espai + mot.amplada
       }
     }
-    const amplada = Math.max(...llargs)
     const n = linies.length - 1
-    if (!millors[n] || amplada < millors[n].amplada) millors[n] = { linies, amplada }
+    if (!millors[n] || llargada(linies) < llargada(millors[n])) millors[n] = linies
   }
-  return millors
+  // (Pot no haver-n'hi cap amb aquell nombre de línies.)
+  return millors.filter(Boolean)
 }
 
 // El nom amb la lletra més gran que cap dins la peça vista pel darrere (amb
-// menys línies, si n'hi ha més d'una opció).
+// menys línies, si n'hi ha més d'una opció), i el detall a sota.
 export function encaixaNom(
-  nom: string,
+  { nom, detall }: Dors,
   peca: Peca,
   escala: number,
   cosMaxim: number,
@@ -391,33 +415,55 @@ export function encaixaNom(
     peca.peces[0]!.map((anell) => anell.map((punt) => giraPunt(punt, escala))),
     1
   )
+  const detalls = detall ? reparteix(detall, mesura) : [[]]
   const opcions = reparteix(nom, mesura)
-  const munta = (o: (typeof opcions)[number], cos: number, sobresurt: boolean): NomEncaixat => ({
-    linies: o.linies,
-    cos,
-    amplada: o.amplada * cos,
-    alcada: (o.linies.length * ALCADA_LINIA + ALCADA_SIMBOL) * cos,
-    sobresurt,
-  })
-  // Una quadrícula de punts del rectangle del nom (amb una mica d'aire), tots a dins.
-  const hiCap = ({ amplada, alcada }: NomEncaixat) => {
-    for (let i = -4; i <= 4; i++) {
-      for (let j = -2; j <= 2; j++) {
-        const x = (i / 4) * (amplada / 2 + 6)
-        const y = (j / 2) * (alcada / 2 + 3)
-        if (distanciaVora(x, y, dors) <= 0) return false
+    .flatMap((delNom) => detalls.map((delDetall) => ({ delNom, delDetall })))
+    .sort((a, b) => a.delNom.length + a.delDetall.length - b.delNom.length - b.delDetall.length)
+  function munta({ delNom, delDetall }: (typeof opcions)[number], cos: number): NomEncaixat {
+    const linies: NomEncaixat['linies'] = []
+    let alcada = cos * ALCADA_SIMBOL
+    const afegeix = (textos: Mesurat[], c: number) => {
+      for (const { text, amplada } of textos) {
+        linies.push({ text, cos: c, amplada: amplada * c, y: alcada + (c * ALCADA_LINIA) / 2 })
+        alcada += c * ALCADA_LINIA
       }
     }
-    return true
+    afegeix(delNom, cos)
+    afegeix(delDetall, Math.max(COS_DETALL_MIN, cos * COS_DETALL))
+    for (const linia of linies) linia.y -= alcada / 2
+    const amplada = Math.max(...linies.map((l) => l.amplada))
+    return { cos, linies, amplada, alcada, sobresurt: false }
   }
-  for (let cos = cosMaxim; cos >= COS_MIN; cos--) {
-    for (const o of opcions) {
-      const encaixat = munta(o, cos, false)
-      if (hiCap(encaixat)) return encaixat
+  // El símbol i cada línia, amb una mica d'aire als costats, han de quedar a dins.
+  function hiCap({ cos, linies, alcada }: NomEncaixat): boolean {
+    const diametre = cos * ALCADA_LINIA
+    const simbol = { cos, amplada: diametre, y: (diametre - alcada) / 2 }
+    return [simbol, ...linies].every((fila) => {
+      const mitja = (fila.cos * ALCADA_LINIA) / 2
+      for (let i = -4; i <= 4; i++) {
+        const x = (i / 4) * (fila.amplada / 2 + 6)
+        if (distanciaVora(x, fila.y - mitja, dors) <= 0) return false
+        if (distanciaVora(x, fila.y + mitja, dors) <= 0) return false
+      }
+      return true
+    })
+  }
+  let millor: NomEncaixat | null = null
+  let nota = 0
+  for (const o of opcions) {
+    const pes = COST_PARTIR_DETALL ** -o.delDetall.length
+    // (Quan en troba una que hi cap, `nota` ja descarta les més petites.)
+    for (let cos = cosMaxim; cos >= COS_MIN && cos * pes > nota; cos--) {
+      const encaixat = munta(o, cos)
+      if (hiCap(encaixat)) {
+        millor = encaixat
+        nota = cos * pes
+      }
     }
   }
+  if (millor) return millor
   return opcions
-    .map((o) => munta(o, COS_SOBRESURT, true))
+    .map((o) => ({ ...munta(o, COS_SOBRESURT), sobresurt: true }))
     .reduce((a, b) =>
       Math.max(b.amplada, b.alcada * 1.5) < Math.max(a.amplada, a.alcada * 1.5) ? b : a
     )

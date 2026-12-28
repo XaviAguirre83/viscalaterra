@@ -17,6 +17,7 @@ import { useMapaOpcionsStore } from '@/stores/mapaOpcions'
 import { useEnriquimentStore, type Credit } from '@/stores/enriquiment'
 import { useLlocsStore, type Lloc } from '@/stores/llocs'
 import { useResultatsSectio } from '@/composables/useResultatsSectio'
+import type { Dors } from '@/data/peca3d'
 import { emojiSubtema } from '@/data/subtemes'
 import { puntEtiquetaPeces, type Poligon, type Punt as PuntPla } from '@/data/puntEtiqueta'
 import { nomCurt } from '@/data/text'
@@ -977,145 +978,25 @@ function estilHoverPerFeature(
   }
 }
 
-// ── Feedback visual del joc ────────────────────────────────────────────────
-//
-// Encert d'una resposta escrita (animació sobre el canvas, per rAF): verd intens
-// amb un halo blanc al contorn; halo, verd i gruix es fonen progressivament cap
-// a l'estil definitiu d'encertada (color de tema). Les respostes que es donen
-// tocant el mapa giren la peça (giraPeca, més avall).
-
-const VERD_ENCERT = '#27a35f'
-
-function hexARgb(hex: string): [number, number, number] {
-  // Accepta #rgb i #rrggbb (expandeix la forma curta a llarga).
-  let h = hex.replace('#', '')
-  if (h.length === 3)
-    h = h
-      .split('')
-      .map((c) => c + c)
-      .join('')
-  const n = parseInt(h, 16)
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-}
-
-function lerpColor(a: string, b: string, t: number): string {
-  const [r1, g1, b1] = hexARgb(a)
-  const [r2, g2, b2] = hexARgb(b)
-  const c = (x: number, y: number) => Math.round(x + (y - x) * t)
-  return `rgb(${c(r1, r2)}, ${c(g1, g2)}, ${c(b1, b2)})`
-}
-
-// Una animació viva per demarcació (un clic ràpid cancel·la l'anterior).
-const animacionsFlaix = new Map<string, number>()
-
-function flaixJoc(codi: string) {
-  const mj = props.modeJoc
-  if (!mj || !mapa) return
-  const capa = capesActives[mj.nivell]
-  if (!capa) return
-
-  const previ = animacionsFlaix.get(codi)
-  if (previ !== undefined) cancelAnimationFrame(previ)
-
-  const objectius: (L.Path & { feature?: GeoJSON.Feature })[] = []
-  capa.eachLayer((layer) => {
-    const geo = layer as L.Path & { feature?: GeoJSON.Feature }
-    if (geo.feature && codiDeFeature(geo.feature, mj.nivell)?.codi === codi) objectius.push(geo)
-  })
-  const primer = objectius[0]
-  if (!primer?.feature) return
-
-  const info = codiDeFeature(primer.feature, mj.nivell)
-  const tema = info ? temaDeInfo(info) : TEMA_NEUTRE
-
-  const acabaAmbEstilNormal = () => {
-    animacionsFlaix.delete(codi)
-    objectius.forEach((o) => {
-      if (o.feature) o.setStyle(estilPerFeature(o.feature, mj.nivell))
-    })
-  }
-
-  // Amb reduced-motion: marca breu estàtica, sense interpolacions.
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    objectius.forEach((o) =>
-      o.setStyle({
-        color: tema.vora,
-        weight: 2,
-        opacity: 1,
-        fillColor: VERD_ENCERT,
-        fillOpacity: 0.9,
-      })
-    )
-    setTimeout(acabaAmbEstilNormal, 250)
-    return
-  }
-
-  // Halo blanc del contorn (capa temporal amb la mateixa geometria, dibuixada
-  // per sobre dins el mateix canvas del nivell).
-  const halo = L.geoJSON(
-    {
-      type: 'FeatureCollection',
-      features: objectius.map((o) => o.feature!),
-    } as GeoJSON.FeatureCollection,
-    {
-      ...({ renderer: canvasRenderers[mj.nivell] } as L.GeoJSONOptions),
-      pane: PANE_NOMS[mj.nivell],
-      interactive: false,
-      style: { color: '#ffffff', weight: 14, opacity: 0.85, fillOpacity: 0 },
-    }
-  ).addTo(mapa)
-
-  const durada = 1600
-  const inici = performance.now()
-
-  const pas = (ara: number) => {
-    const t = Math.min(1, (ara - inici) / durada)
-    const suau = 1 - Math.pow(1 - t, 2) // ease-out quadràtic
-
-    // Destí del fos: el color del jugador (conquesta multijugador, llegit en
-    // viu — la prop s'actualitza just després de respondre) o el de tema.
-    const colorFinal = props.modeJoc?.colorsEncertats?.[codi] ?? tema.base
-    const voraFinal = props.modeJoc?.colorsEncertats?.[codi] ?? tema.vora
-    halo.setStyle({ weight: 14 * (1 - suau), opacity: 0.85 * (1 - suau) })
-    objectius.forEach((o) =>
-      o.setStyle({
-        color: lerpColor('#ffffff', voraFinal, suau),
-        weight: 3 - 1.5 * suau,
-        opacity: 1,
-        fillColor: lerpColor(VERD_ENCERT, colorFinal, suau),
-        fillOpacity: 1 - 0.2 * suau,
-      })
-    )
-
-    if (t < 1 && mapa) {
-      animacionsFlaix.set(codi, requestAnimationFrame(pas))
-      return
-    }
-    mapa?.removeLayer(halo)
-    acabaAmbEstilNormal()
-  }
-
-  animacionsFlaix.set(codi, requestAnimationFrame(pas))
-}
-
-// ── La peça que es gira («On és...?») ──────────────────────────────────────
-// En tocar un territori, s'aixeca del mapa com una peça de trencaclosques, es
-// gira i ensenya el nom; si és l'encertat, torna al seu lloc amb una aura i les
-// veïnes salten. El dibuix és a ./girPeca.ts; aquí es passen els territoris a
-// píxels i es diu amb quin estil es pinta cadascun.
+// ── La peça que es gira ────────────────────────────────────────────────────
+// El territori que s'ha respost, tocant-lo o escrivint-ne el nom, s'aixeca del
+// mapa com una peça de trencaclosques, es gira i ensenya el nom; si és l'encertat,
+// torna al seu lloc amb una aura i les veïnes salten. El dibuix és a ./girPeca.ts;
+// aquí es passen els territoris a píxels i es diu amb quin estil es pinta cadascun.
 
 let gir: GirPeca | null = null
 // Quantes veïnes salten, com a molt (les més properes que es veuen).
 const MAX_VEINES = 40
 
-interface OpcionsGiraPeca {
-  nom: string
+interface OpcionsGiraPeca extends Dors {
   encert: boolean
   // Color del jugador que la conquereix (multijugador), o null per al del tema.
   color: string | null
   // Durada relativa (1 = normal; menys, més ràpid) i encerts seguits.
   ritme: number
   ratxa: number
+  // Quant s'espera abans d'enlairar-se (s).
+  retard: number
   // La peça ja és al seu lloc: ara compta la resposta.
   enAterrar: () => void
 }
@@ -1187,6 +1068,11 @@ function giraPeca(codi: string, { color, encert, ...opcions }: OpcionsGiraPeca):
 // Si hi ha una peça enlaire, la fa aterrar de cop. Retorna si n'hi havia.
 function acabaGir(): boolean {
   return gir?.acaba() ?? false
+}
+
+// Com tocar el mapa: la fa aterrar, si no és un rebot de la mateixa resposta.
+function escurcaGir() {
+  gir?.escurca()
 }
 
 // ── L'ona final ────────────────────────────────────────────────────────────
@@ -1294,7 +1180,7 @@ function saltaOna() {
   acabaOna?.()
 }
 
-defineExpose({ flaixJoc, giraPeca, acabaGir, onaFinal, saltaOna })
+defineExpose({ giraPeca, acabaGir, escurcaGir, onaFinal, saltaOna })
 
 // ── Gestió de clic ─────────────────────────────────────────────────────────
 
@@ -1927,8 +1813,6 @@ onMounted(() => {
 
 onUnmounted(() => {
   cancelAnimationFrame(feinaEtiquetes)
-  animacionsFlaix.forEach((id) => cancelAnimationFrame(id))
-  animacionsFlaix.clear()
   gir?.destrueix()
   gir = null
   // Si es desmunta en plena partida (navegació directa a una altra secció),

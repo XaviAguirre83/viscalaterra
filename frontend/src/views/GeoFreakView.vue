@@ -54,7 +54,6 @@ const caixaRef = ref<InstanceType<typeof CaixaResposta> | null>(null)
 const {
   confirmantSortida,
   mostrantResposta,
-  defineixMostrantResposta,
   esMobil,
   esAmple,
   pasWizard,
@@ -70,7 +69,9 @@ const {
   textTorn,
   clauRonda,
   anunciResultat,
-  anunciaResultat,
+  respon,
+  segueixLaRonda,
+  passa,
   demanaSortida,
   continuaPartida,
   confirmaSortida,
@@ -83,11 +84,9 @@ const {
   tornaAResultats,
   margesRevisio,
 } = useVistaJoc(geofreak, {
-  ambResposta: () => geofreak.configuracio.modalitat === 'comEsDiu',
-  focusResposta: () => caixaRef.value?.focus(),
-  acabaResposta: () => mapaRef.value?.acabaGir(),
-  onaFinal: (enAcabar) => mapaRef.value?.onaFinal(enAcabar) ?? false,
-  saltaOna: () => mapaRef.value?.saltaOna(),
+  mapa: mapaRef,
+  caixa: caixaRef,
+  dors: (codi) => ({ nom: nomsJoc.value.get(codi) ?? codi }),
   obreConfiguracio,
 })
 
@@ -279,7 +278,7 @@ const margesMapa = computed(() => {
   const resposta = geofreak.configuracio.modalitat === 'comEsDiu'
   // Amb la pista demanada, la caixa creix amb les 4 opcions i el mapa es
   // re-enquadra: cal veure el territori sencer per triar entre elles.
-  const opcions = geofreak.pista ? (esMobil.value ? 106 : 90) : 0
+  const opcions = opcionsPista.value ? (esMobil.value ? 106 : 90) : 0
   return {
     dalt: marcadors + (resposta && !esAmple.value ? 74 + opcions : 0),
     baix: 84,
@@ -376,56 +375,6 @@ const candidats = computed(() => {
     .map((codi) => ({ codi, nom: nomsJoc.value.get(codi) ?? codi }))
 })
 
-// Amb més territoris que aquests, la peça es gira més de pressa: una partida
-// amb tots els municipis són centenars de respostes.
-const TERRITORIS_RITME_RAPID = 60
-
-// Clic al mapa («On és...?»): la peça tocada s'aixeca, es gira i ensenya el seu
-// nom, encertada o no. La resposta compta quan torna al seu lloc: fins llavors
-// la pregunta no canvia i el rellotge és parat.
-function gestionaClicJoc(codi: string) {
-  const encert = codi === geofreak.partida?.objectiu
-  const nom = nomsJoc.value.get(codi) ?? codi
-  const respon = () => {
-    defineixMostrantResposta(false)
-    anunciaResultat(geofreak.respon(codi), encert ? undefined : nom)
-  }
-  defineixMostrantResposta(true)
-  let enlaire = false
-  try {
-    enlaire =
-      mapaRef.value?.giraPeca(codi, {
-        nom,
-        encert,
-        color: geofreak.esMultijugador ? (geofreak.jugadorActual?.color ?? null) : null,
-        ritme: geofreak.totalObjectius > TERRITORIS_RITME_RAPID ? 0.7 : 1,
-        ratxa: encert ? geofreak.ratxa : 0,
-        enAterrar: respon,
-      }) ?? false
-  } catch (err) {
-    // Una animació que falla no pot deixar la partida encallada, en pausa.
-    console.error('Error girant la peça', err)
-  }
-  if (!enlaire) respon()
-}
-
-// Pista i Passa amb una peça enlaire: primer la fan aterrar. Si la resposta ha
-// canviat la ronda, el toc era per a l'anterior i ja no compta (retorna false).
-function segueixLaRonda(): boolean {
-  const ronda = clauRonda.value
-  mapaRef.value?.acabaGir()
-  return geofreak.fase === 'partida' && clauRonda.value === ronda
-}
-
-// Resposta escrita («Com es diu...?»): flaix a l'encert i, a l'error,
-// sacseig de la caixa.
-function respon(codi: string) {
-  const resultat = geofreak.respon(codi)
-  if (resultat === 'encert') mapaRef.value?.flaixJoc(codi)
-  else if (resultat === 'error' || resultat === 'salt') caixaRef.value?.sacseja()
-  anunciaResultat(resultat)
-}
-
 // ── Pista ──────────────────────────────────────────────────────────────────
 
 // Construeix les 4 opcions (objectiu + 3 distractors) i les activa al store.
@@ -459,22 +408,15 @@ function demanaPista() {
   geofreak.activaPista(barreja([objectiu, ...triaDistractors(objectiu, grups)]))
 }
 
-// Opcions de la pista amb nom (botons a «Com es diu...?»).
+// Opcions de la pista amb nom (botons a «Com es diu...?»). En triar-ne una es tanquen.
 const opcionsPista = computed(() =>
-  geofreak.pista
+  geofreak.pista && !mostrantResposta.value
     ? geofreak.pista.map((codi) => ({ codi, nom: nomsJoc.value.get(codi) ?? codi }))
     : null
 )
 
 // La pista es pot demanar si la ronda no en té ja i queda més d'una candidata.
 const pistaDisponible = computed(() => !geofreak.pista && candidats.value.length > 1)
-
-function passa() {
-  if (!segueixLaRonda()) return
-  geofreak.passaRonda()
-  caixaRef.value?.neteja()
-  if (geofreak.configuracio.modalitat === 'comEsDiu') caixaRef.value?.focus()
-}
 
 // ── Inici i final de partida ───────────────────────────────────────────────
 
@@ -512,7 +454,7 @@ const resumPartida = computed(() => {
       </BarraJoc>
     </PanellFiltres>
     <div class="joc-cos">
-      <MapaLeaflet ref="mapaRef" :mode-joc="modeJocMapa" @clic-joc="gestionaClicJoc" />
+      <MapaLeaflet ref="mapaRef" :mode-joc="modeJocMapa" @clic-joc="respon" />
 
       <!-- Feedback per a lectors de pantalla (no només color/animació) -->
       <p class="joc-sr-only" role="status" aria-live="assertive">
@@ -635,6 +577,7 @@ const resumPartida = computed(() => {
             :placeholder="$t('partida.escriuNom')"
             :etiqueta="$t('geofreak.modalitats.comEsDiu')"
             @respon="respon"
+            @salta="mapaRef?.escurcaGir()"
           />
         </HudPartida>
 

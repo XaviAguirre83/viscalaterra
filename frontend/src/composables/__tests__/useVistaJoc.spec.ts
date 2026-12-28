@@ -1,14 +1,15 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { defineComponent, h, reactive } from 'vue'
+import { defineComponent, h, reactive, ref } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router'
 import ca from '@/i18n/locales/ca.json'
-import { useVistaJoc, type MotorJocStore } from '../useVistaJoc'
+import type { ResultatRonda } from '@/data/partida'
+import { useVistaJoc, type MotorJocStore, type OpcionsVistaJoc } from '../useVistaJoc'
 
 const i18n = createI18n({ legacy: false, locale: 'ca', messages: { ca } })
 
-// Joc de prova: només el que fan servir la pausa i la sortida.
+// Joc de prova: només el que fan servir la pausa, les respostes i la sortida.
 function jocDeProva(fase: string, encertades: number) {
   return reactive({
     fase,
@@ -21,6 +22,11 @@ function jocDeProva(fase: string, encertades: number) {
     },
     pausada: false,
     esMultijugador: false,
+    jugadorActual: null,
+    tornActual: 0,
+    totalObjectius: 2,
+    ratxa: 0,
+    respon: vi.fn<(codi: string) => ResultatRonda>(() => 'encert'),
     pausa: vi.fn<() => void>(),
     repren: vi.fn<() => void>(),
   })
@@ -30,19 +36,38 @@ let joc: ReturnType<typeof jocDeProva>
 let vista: ReturnType<typeof useVistaJoc>
 let router: Router
 const obreConfiguracio = vi.fn<() => void>()
-const acabaResposta = vi.fn<() => void>()
-// Sense ona final, si la prova no diu el contrari.
-const onaFinal = vi.fn<(enAcabar: () => void) => boolean>()
-const saltaOna = vi.fn<() => void>()
+type Mapa = NonNullable<OpcionsVistaJoc['mapa']['value']>
+type Caixa = NonNullable<OpcionsVistaJoc['caixa']['value']>
+// El mapa: la peça es queda enlaire fins que se la fa aterrar. Sense ona final, si la
+// prova no diu el contrari.
+let enAterrar: (() => void) | null = null
+const acabaGir = vi.fn<Mapa['acabaGir']>(() => {
+  const aterra = enAterrar
+  enAterrar = null
+  aterra?.()
+  return aterra !== null
+})
+const giraPeca = vi.fn<Mapa['giraPeca']>((_codi, opcions) => {
+  enAterrar = opcions.enAterrar
+  return true
+})
+const onaFinal = vi.fn<Mapa['onaFinal']>()
+const saltaOna = vi.fn<Mapa['saltaOna']>()
+const mapa = ref<Mapa>({ giraPeca, acabaGir, onaFinal, saltaOna })
+// Sense caixa, es respon tocant el mapa.
+const caixa = ref<Caixa | null>(null)
+const caixaFalsa = (): Caixa => ({
+  focus: vi.fn<Caixa['focus']>(),
+  neteja: vi.fn<Caixa['neteja']>(),
+  sacseja: vi.fn<Caixa['sacseja']>(),
+})
 
 const VistaJoc = defineComponent({
   setup() {
     vista = useVistaJoc(joc as unknown as MotorJocStore, {
-      ambResposta: () => false,
-      focusResposta: () => {},
-      acabaResposta,
-      onaFinal,
-      saltaOna,
+      mapa,
+      caixa,
+      dors: (codi) => ({ nom: `nom de ${codi}`, detall: caixa.value ? 'detall' : undefined }),
       obreConfiguracio,
     })
     return () => h('div', 'joc')
@@ -65,17 +90,27 @@ async function muntaAlJoc(fase = 'partida', encertades = 1) {
 }
 
 const ruta = () => router.currentRoute.value.path
+let pantalla: { matches: boolean } & Pick<
+  MediaQueryList,
+  'addEventListener' | 'removeEventListener'
+>
 
 beforeEach(() => {
   obreConfiguracio.mockClear()
-  acabaResposta.mockReset()
+  enAterrar = null
+  acabaGir.mockClear()
+  giraPeca.mockClear()
+  caixa.value = null
   onaFinal.mockReset().mockReturnValue(false)
   // jsdom no té matchMedia: ni horitzontal ni mòbil.
-  window.matchMedia = vi.fn<typeof window.matchMedia>().mockReturnValue({
+  pantalla = {
     matches: false,
     addEventListener: vi.fn<MediaQueryList['addEventListener']>(),
     removeEventListener: vi.fn<MediaQueryList['removeEventListener']>(),
-  } as unknown as MediaQueryList)
+  }
+  window.matchMedia = vi
+    .fn<typeof window.matchMedia>()
+    .mockReturnValue(pantalla as unknown as MediaQueryList)
 })
 
 describe('useVistaJoc — sortir de la vista en plena partida', () => {
@@ -136,38 +171,48 @@ describe('useVistaJoc — sortir de la vista en plena partida', () => {
   })
 })
 
-// La peça enlaire de «On és...?»: la resposta ja està donada, però encara no compta.
+// La peça enlaire: la resposta ja està donada, però encara no compta. (Com es respon,
+// amb el mapa o la caixa de cada joc, es prova a GeoFreakView i a CapitalComarcaView.)
 describe('useVistaJoc — mentre es mostra una resposta', () => {
-  it('el rellotge és parat, i torna a córrer en acabar', async () => {
+  it('el rellotge és parat, i torna a córrer quan compta', async () => {
     await muntaAlJoc()
-    vista.defineixMostrantResposta(true)
+    await vista.respon('a')
+    expect(vista.mostrantResposta.value).toBe(true)
     expect(joc.pausa).toHaveBeenCalledTimes(1)
     expect(joc.repren).not.toHaveBeenCalled()
-    vista.defineixMostrantResposta(false)
+    expect(joc.respon).not.toHaveBeenCalled()
+    acabaGir()
+    expect(vista.mostrantResposta.value).toBe(false)
     expect(joc.repren).toHaveBeenCalledTimes(1)
+    expect(joc.respon).toHaveBeenCalledExactlyOnceWith('a')
   })
 
-  it('en acabar, segueix parat si encara es demana la confirmació de sortida', async () => {
+  it('si mentrestant el mòbil s’ha posat en horitzontal, compta però segueix parat', async () => {
     await muntaAlJoc()
-    vista.defineixMostrantResposta(true)
-    vista.demanaSortida()
-    vista.defineixMostrantResposta(false)
+    await vista.respon('a')
+    pantalla.matches = true
+    acabaGir()
+    expect(joc.respon).toHaveBeenCalled()
     expect(joc.repren).not.toHaveBeenCalled()
   })
 
   it('«Surt» i navegar fora la tanquen abans de mirar si hi ha progrés', async () => {
-    // Encara no hi havia res jugat: la resposta que es mostrava és la primera.
-    const compta = () => {
-      joc.partida.encertades = ['a']
+    // Encara no hi havia res jugat: la resposta que es mostra és la primera.
+    async function responLaPrimera() {
+      await muntaAlJoc('partida', 0)
+      joc.respon.mockImplementation((codi) => {
+        joc.partida.encertades = [codi]
+        return 'encert'
+      })
+      await vista.respon('a')
     }
-    await muntaAlJoc('partida', 0)
-    acabaResposta.mockImplementation(compta)
+    await responLaPrimera()
     vista.demanaSortida()
-    expect(acabaResposta).toHaveBeenCalledTimes(1)
+    expect(joc.respon).toHaveBeenCalledTimes(1)
     expect(vista.confirmantSortida.value).toBe(true)
     expect(obreConfiguracio).not.toHaveBeenCalled()
 
-    await muntaAlJoc('partida', 0)
+    await responLaPrimera()
     await router.push('/llocs')
     await flushPromises()
     expect(ruta()).toBe('/joc')
@@ -175,29 +220,41 @@ describe('useVistaJoc — mentre es mostra una resposta', () => {
   })
 
   it('si era l’última, «Surt» deixa veure els resultats i navegar fora no pregunta', async () => {
-    const acaba = () => {
-      joc.fase = 'resultats'
+    async function responLUltima() {
+      await muntaAlJoc()
+      joc.respon.mockImplementation(() => {
+        joc.fase = 'resultats'
+        return 'encert'
+      })
+      await vista.respon('a')
     }
-    await muntaAlJoc()
-    acabaResposta.mockImplementation(acaba)
+    await responLUltima()
     vista.demanaSortida()
     expect(vista.confirmantSortida.value).toBe(false)
     expect(obreConfiguracio).not.toHaveBeenCalled()
 
-    await muntaAlJoc()
+    await responLUltima()
     await router.push('/llocs')
     await flushPromises()
     expect(ruta()).toBe('/llocs')
   })
 
-  it('l’error s’anuncia amb el nom del territori tocat', async () => {
+  it('el resultat també es diu per text: en un error, amb el que ensenya la peça', async () => {
+    async function anunci(resultat: ResultatRonda) {
+      joc.respon.mockReturnValueOnce(resultat)
+      await vista.respon('b')
+      acabaGir()
+      await flushPromises()
+      return vista.anunciResultat.value
+    }
+    // Tocant el mapa: quin territori s'ha tocat.
     await muntaAlJoc()
-    vista.anunciaResultat('error', 'Osona')
-    await flushPromises()
-    expect(vista.anunciResultat.value).toBe('Incorrecte, torna-ho a provar. Has tocat: Osona.')
-    vista.anunciaResultat('encert')
-    await flushPromises()
-    expect(vista.anunciResultat.value).toBe('Correcte!')
+    expect(await anunci('encert')).toBe('Correcte!')
+    expect(await anunci('error')).toBe('Incorrecte, torna-ho a provar. Has tocat: nom de b.')
+    // Escrivint, això ja se sap; el detall, no.
+    caixa.value = caixaFalsa()
+    expect(await anunci('error')).toBe('Incorrecte, torna-ho a provar. nom de b: detall.')
+    expect(await anunci('encert')).toBe('Correcte!')
   })
 })
 

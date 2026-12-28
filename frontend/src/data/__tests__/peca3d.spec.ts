@@ -13,6 +13,7 @@ import {
   saltet,
   simplificaPeca,
   type EstatPeca,
+  type NomEncaixat,
   type Peca,
   type Vista,
 } from '../peca3d'
@@ -229,6 +230,13 @@ describe('on i a quina mida s’ensenya', () => {
     expect(escalaPeca(p, mobil) * 4).toBeGreaterThanOrEqual(108)
   })
 
+  it('al mòbil, si ha de dur un detall creix una mica més', () => {
+    const p = peca([rectangle(100, 300, 4, 4)])
+    expect(escalaPeca(p, mobil, true)).toBeGreaterThan(1.2 * escalaPeca(p, mobil))
+    const ample: Vista = { ...mobil, amplada: 1280, alcada: 690 }
+    expect(escalaPeca(p, ample, true)).toBe(escalaPeca(p, ample))
+  })
+
   it('una de gran només s’acosta una mica, i mai no surt de l’espai lliure', () => {
     expect(escalaPeca(peca([rectangle(50, 200, 220, 200)]), mobil)).toBeCloseTo(1.15)
     expect(escalaPeca(peca([rectangle(0, 0, 2000, 2000)]), mobil)).toBeLessThan(0.3)
@@ -245,7 +253,7 @@ describe('on i a quina mida s’ensenya', () => {
     for (const [x, y] of racons) {
       const p = peca([rectangle(x, y, 6, 5)])
       const escala = escalaPeca(p, mobil)
-      const nom = encaixaNom('Sant Iscle de Vallalta', p, escala, 34, mesura)
+      const nom = encaixaNom({ nom: 'Sant Iscle de Vallalta' }, p, escala, 34, mesura)
       const lloc = llocPeca(p, escala, nom, mobil)
       const [x0, y0, x1, y1] = caixa(p, escala, lloc)
       expect(x0).toBeGreaterThanOrEqual(0)
@@ -267,31 +275,88 @@ describe('on i a quina mida s’ensenya', () => {
 describe('encaixaNom', () => {
   const mesura = (text: string) => text.length * 0.55
   const quadrada = peca([rectangle(0, 0, 100, 100)])
+  const rodona = peca([
+    Array.from({ length: 41 }, (_, i): Punt => {
+      const angle = ((i % 40) / 20) * Math.PI
+      return [60 * Math.cos(angle), 60 * Math.sin(angle)]
+    }),
+  ])
+  type Linia = NomEncaixat['linies'][number]
+  const textos = (nom: NomEncaixat) => nom.linies.map((l) => l.text)
 
   it('un nom curt hi cap en una línia, amb la lletra més gran', () => {
-    const nom = encaixaNom('Ger', quadrada, 1.5, 34, mesura)
-    expect(nom).toMatchObject({ linies: ['Ger'], cos: 34, sobresurt: false })
+    const nom = encaixaNom({ nom: 'Ger' }, quadrada, 1.5, 34, mesura)
+    expect(nom).toMatchObject({ cos: 34, sobresurt: false })
+    expect(textos(nom)).toEqual(['Ger'])
   })
 
   it('un de llarg es parteix per paraules, sense perdre’n cap', () => {
     const text = 'Sant Vicenç de Montalt'
-    const nom = encaixaNom(text, quadrada, 1.5, 34, mesura)
+    const nom = encaixaNom({ nom: text }, quadrada, 1.5, 34, mesura)
     expect(nom.linies.length).toBeGreaterThan(1)
-    expect(nom.linies.join(' ')).toBe(text)
+    expect(textos(nom).join(' ')).toBe(text)
     expect(nom.sobresurt).toBe(false)
     expect(nom.amplada).toBeLessThan(150)
   })
 
+  it('cap línia no acaba en un article o una preposició', () => {
+    // Tan estreta que ha de partir tant com pot.
+    const estreta = peca([rectangle(0, 0, 60, 300)])
+    const linies = (nom: string) => textos(encaixaNom({ nom }, estreta, 1, 34, mesura))
+    expect(linies('Conca de Barberà')).toEqual(['Conca', 'de Barberà'])
+    expect(linies('el Pont de Suert')).toEqual(['el Pont', 'de Suert'])
+    expect(linies('Vilanova i la Geltrú')).toEqual(['Vilanova', 'i la Geltrú'])
+  })
+
   it('el que no hi cap de cap manera sobresurt, però es llegeix', () => {
-    const nom = encaixaNom('Castellfollit', peca([rectangle(0, 0, 30, 200)]), 1, 34, mesura)
+    const estreta = peca([rectangle(0, 0, 30, 200)])
+    const nom = encaixaNom({ nom: 'Castellfollit' }, estreta, 1, 34, mesura)
     expect(nom.sobresurt).toBe(true)
     expect(nom.cos).toBeGreaterThanOrEqual(16)
   })
 
   it('el nom oficial més llarg de Catalunya també', () => {
     const text = "Cruïlles, Monells i Sant Sadurní de l'Heura"
-    const nom = encaixaNom(text, quadrada, 1.1, 34, mesura)
-    expect(nom.linies.join(' ')).toBe(text)
+    expect(textos(encaixaNom({ nom: text }, quadrada, 1.1, 34, mesura)).join(' ')).toBe(text)
+  })
+
+  it('el detall va a sota, més petit però llegible, sense trepitjar el nom', () => {
+    for (const cosMaxim of [40, 17]) {
+      const dors = { nom: 'Vilanova i la Geltrú', detall: 'Garraf' }
+      const nom = encaixaNom(dors, quadrada, 1.8, cosMaxim, mesura)
+      expect(textos(nom).join(' ')).toBe('Vilanova i la Geltrú Garraf')
+      const [ultima, detall] = nom.linies.slice(-2) as [Linia, Linia]
+      expect(detall.text).toBe('Garraf')
+      expect(detall.cos).toBeLessThan(ultima.cos)
+      expect(detall.cos).toBeGreaterThanOrEqual(13)
+      expect(detall.y - ultima.y).toBeGreaterThanOrEqual((detall.cos + ultima.cos) / 2)
+      // I tot plegat queda dins l'alçada que es diu que fa.
+      expect(detall.y + detall.cos / 2).toBeLessThanOrEqual(nom.alcada / 2)
+    }
+  })
+
+  it('el detall només es parteix si així la lletra creix prou', () => {
+    const linies = (nom: string, detall: string) =>
+      textos(encaixaNom({ nom, detall }, rodona, 1, 40, mesura))
+    expect(linies('Valls', 'Alt Camp')).toEqual(['Valls', 'Alt Camp'])
+    expect(linies('Selva', 'Santa Coloma de Farners')).toEqual([
+      'Selva',
+      'Santa Coloma',
+      'de Farners',
+    ])
+  })
+
+  it('cada línia queda dins la peça, encara que un rectangle amb totes no hi cabés', () => {
+    // A dalt i a baix d'una rodona, on és més estreta, hi van el símbol i el detall.
+    const nom = encaixaNom({ nom: 'Mataró', detall: 'Maresme' }, rodona, 1, 40, mesura)
+    const { darrere } = projecta(rodona, quieta({ x: 0, y: 0, gir: Math.PI, gruix: 0 }))
+    const aDins = (x: number, y: number) => distanciaVora(x, y, darrere.anells) > 0
+    expect(nom.sobresurt).toBe(false)
+    for (const { amplada, y, cos } of nom.linies) {
+      expect(aDins(-amplada / 2, y - cos / 2)).toBe(true)
+      expect(aDins(amplada / 2, y + cos / 2)).toBe(true)
+    }
+    expect(aDins(-nom.amplada / 2, -nom.alcada / 2)).toBe(false)
   })
 })
 

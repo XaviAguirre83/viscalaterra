@@ -9,19 +9,20 @@ const emit = defineEmits<{ salta: [] }>()
 // perdria sencera.
 const ANTIREBOT = 1500
 const inici = performance.now()
+const esRebot = () => performance.now() - inici < ANTIREBOT
 
 function enTocar() {
-  if (performance.now() - inici >= ANTIREBOT) emit('salta')
+  if (!esRebot()) emit('salta')
 }
 
 function onKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape') emit('salta')
 }
 
-// Si l'última resposta s'ha enviat amb la tecla de retorn i encara no s'ha deixat
-// anar, no ha de prémer el botó.
-function onRepeticio(e: KeyboardEvent) {
-  if (e.repeat) e.preventDefault()
+// La tecla de retorn que ha enviat l'última resposta, o que n'escurçava la peça, no ha
+// de prémer el botó.
+function onRetorn(e: KeyboardEvent) {
+  if (e.repeat || esRebot()) e.preventDefault()
 }
 
 // El botó té el focus d'entrada: amb teclat o lector de pantalla no cal buscar-lo.
@@ -41,7 +42,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
       type="button"
       class="joc-salta__boto"
       @click.stop="emit('salta')"
-      @keydown="onRepeticio"
+      @keydown.enter="onRetorn"
     >
       {{ $t('partida.mostraResultats') }}
     </button>
