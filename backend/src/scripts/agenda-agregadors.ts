@@ -197,7 +197,7 @@ function programaSurtdecasa(html: string, avui: string): Sessio[] {
 }
 
 export async function baixaSurtdecasa(
-  o: FiltreAgregador & { edicio: 'camp' | 'pirineus' }
+  o: FiltreAgregador & { edicio: 'camp' | 'pirineus' | 'barcelona' }
 ): Promise<EsdevenimentCru[]> {
   const actes = new Map<string, { titol: string; municipiCodi: string }>()
   for (let pagina = 0; pagina < 10; pagina++) {
