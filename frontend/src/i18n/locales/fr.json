@@ -478,6 +478,8 @@
     "error": "Les données de la carte n'ont pas pu être chargées.",
     "nivellAria": "Couches de la carte et niveau de sélection",
     "seleccioPer": "Sélectionner sur la carte par {nivell}",
+    "liniesDe": "Lignes sur la carte : {nivell}",
+    "liniesSempre": "Les lignes du niveau choisi sont toujours affichées",
     "amplia": "Agrandir l'image"
   },
   "orientacio": {

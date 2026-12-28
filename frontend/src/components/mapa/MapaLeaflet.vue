@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, watch, ref, computed, nextTick } from 'vue'
+import { onMounted, onUnmounted, watch, ref, computed } from 'vue'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import 'leaflet.markercluster'
@@ -22,6 +22,7 @@ import { emojiSubtema } from '@/data/subtemes'
 import { puntEtiquetaPeces, type Poligon, type Punt as PuntPla } from '@/data/puntEtiqueta'
 import { nomCurt } from '@/data/text'
 import { creaGirPeca, type GirPeca } from './girPeca'
+import InfoTerritori from './InfoTerritori.vue'
 import type { TerritoriMapa } from './onaFinal'
 import {
   temaPerProvincia,
@@ -454,10 +455,9 @@ const cacheLayers: Record<string, L.GeoJSON> = {}
 const cachePromeses: Record<string, Promise<L.GeoJSON | null>> = {}
 
 // ── Sistema de delimitacions ───────────────────────────────────────────────
-// Cada nivell té una línia FIXA (gruix + opacitat). La visibilitat és LLIURE:
-// es mostren les capes que l'usuari activa al panell (qualsevol combinació). El
-// contorn de Catalunya (comunitat) sempre és visible (gruix 4, vegeu
-// carregaMascaraCatalunya).
+// Cada nivell té una línia FIXA (gruix + opacitat). Es mostren les del nivell
+// triat i, a més, les que l'usuari activi amb l'ull de cada rètol. El contorn de
+// Catalunya (comunitat) sempre és visible (gruix 4, vegeu carregaMascaraCatalunya).
 const ESTIL_DELIMITACIO: Record<NivellTerritorial, { weight: number; opacity: number }> = {
   provincies: { weight: 4, opacity: 0.85 },
   vegueries: { weight: 3, opacity: 0.7 },
@@ -465,16 +465,10 @@ const ESTIL_DELIMITACIO: Record<NivellTerritorial, { weight: number; opacity: nu
   municipis: { weight: 1, opacity: 0.4 },
 }
 
-// Visibilitat lliure: cada capa es mostra si està als toggles del panell.
-function liniaVisible(capa: NivellTerritorial): boolean {
-  return mapaStore.capesVisibles.has(capa)
-}
-
-// Línia d'una capa: gruix fix; opacitat fixa si és visible al nivell actiu, o 0
-// (amagada) si és un nivell més fi que l'actiu.
+// Línia d'una capa: gruix fix; opacitat fixa si és visible, o 0 (amagada) si no.
 function estilLinia(nivell: NivellTerritorial): { weight: number; opacity: number } {
   const base = ESTIL_DELIMITACIO[nivell]
-  return { weight: base.weight, opacity: liniaVisible(nivell) ? base.opacity : 0 }
+  return { weight: base.weight, opacity: mapaStore.esVisible(nivell) ? base.opacity : 0 }
 }
 
 // ── Extracció de codis ─────────────────────────────────────────────────────
@@ -514,70 +508,28 @@ const carregant = ref(false)
 // Estat d'error: actiu si falla la descàrrega de capes (xarxa intermitent al mòbil).
 const errorMapa = ref(false)
 
-const filesHover = computed(() => {
-  if (!hoverInfo.value) return null
-  const { nivell, nom, nomProvincia, nomsProvincia, nomVegueria, nomsVegueria, nomComarca } =
-    hoverInfo.value
-
-  let provincies: string[]
-  let vegueries: string[]
-  switch (nivell) {
-    case 'provincies':
-      provincies = nom ? [nom] : []
-      vegueries = []
-      break
-    case 'vegueries':
-      provincies = []
-      vegueries = nom ? [nom] : []
-      break
-    case 'comarques':
-      provincies = nomsProvincia ?? []
-      vegueries = nomsVegueria ?? []
-      break
-    case 'municipis':
-      provincies = nomProvincia ? [nomProvincia] : []
-      vegueries = nomVegueria ? [nomVegueria] : []
-      break
-  }
-
+// Noms del territori assenyalat, per a cada rètol del panell info-territori. Els
+// que el seu nivell no porta (vegeu codiDeFeature) queden buits.
+const nomsHover = computed<Record<NivellTerritorial, string[]> | null>(() => {
+  const info = hoverInfo.value
+  if (!info) return null
+  const llista = (nom?: string) => (nom ? [nom] : [])
   return {
-    provincies,
-    vegueries,
-    comarca: nivell === 'comarques' || nivell === 'municipis' ? (nomComarca ?? '—') : '—',
-    municipi: nivell === 'municipis' ? nom : '—',
+    provincies: info.nomsProvincia ?? llista(info.nomProvincia),
+    vegueries: info.nomsVegueria ?? llista(info.nomVegueria),
+    comarques: llista(info.nomComarca),
+    municipis: info.nivell === 'municipis' ? llista(info.nom) : [],
   }
 })
 
-// Referència al panell info-territori per ajustar el carrusel (mòbil).
-const infoTerritoriEl = ref<HTMLElement | null>(null)
+// Panell info-territori: se'n mesura l'alçada i s'hi atura la propagació de clics.
+const infoTerritori = ref<InstanceType<typeof InfoTerritori> | null>(null)
+const infoTerritoriEl = computed(() => (infoTerritori.value?.$el as HTMLElement) ?? null)
 // Observador de la mida del panell info-territori (per situar el ⚙️ just a sota
 // en mòbil, on la banda ocupa tot l'ample enganxada a dalt).
 let infoTerritoriRO: ResizeObserver | null = null
 // Botó ⚙️ d'opcions del mapa (per aturar-hi la propagació de clics cap a Leaflet).
 const opcionsBtnEl = ref<HTMLElement | null>(null)
-
-// En mòbil el valor es mostra a la dreta de l'etiqueta; si no hi cap, fa
-// marquee (vaivé) en lloc de truncar. Mesura cada valor i activa/desactiva
-// l'animació segons si desborda la seva cel·la.
-function ajustaCarrusel() {
-  const arrel = infoTerritoriEl.value
-  if (!arrel) return
-  const mobil = window.matchMedia('(max-width: 768px)').matches
-  arrel.querySelectorAll<HTMLElement>('.info-territori__val-cel').forEach((cel) => {
-    const inner = cel.querySelector<HTMLElement>('.info-territori__val-inner')
-    if (!inner) return
-    const sobra = inner.scrollWidth - cel.clientWidth
-    if (mobil && sobra > 2) {
-      cel.classList.add('info-territori__val-cel--scroll')
-      cel.style.setProperty('--marquee-dist', `-${sobra}px`)
-      cel.style.setProperty('--marquee-dur', `${Math.max(2, sobra / 25)}s`)
-    } else {
-      cel.classList.remove('info-territori__val-cel--scroll')
-      cel.style.removeProperty('--marquee-dist')
-      cel.style.removeProperty('--marquee-dur')
-    }
-  })
-}
 
 // Exposa l'alçada del panell info-territori com a variable CSS al contenidor del
 // mapa, perquè el ⚙️ es pugui situar just a sota en mòbil.
@@ -588,12 +540,10 @@ function mesuraInfoTerritori() {
   cont?.style.setProperty('--info-territori-h', `${el.offsetHeight}px`)
 }
 
-watch(filesHover, () => void nextTick(ajustaCarrusel))
 onMounted(() => {
-  window.addEventListener('resize', ajustaCarrusel)
   window.addEventListener('keydown', onTeclaEsc)
-  // Segueix l'alçada del panell info-territori (canvia amb valors llargs o
-  // comarques transfrontereres) per posar-hi el ⚙️ just a sota en mòbil.
+  // Segueix l'alçada del panell info-territori (canvia amb la mida de la
+  // finestra i de la lletra) per posar-hi el ⚙️ just a sota en mòbil.
   if (infoTerritoriEl.value && 'ResizeObserver' in window) {
     infoTerritoriRO = new ResizeObserver(mesuraInfoTerritori)
     infoTerritoriRO.observe(infoTerritoriEl.value)
@@ -606,7 +556,6 @@ onMounted(() => {
   if (opcionsBtnEl.value) L.DomEvent.disableClickPropagation(opcionsBtnEl.value)
 })
 onUnmounted(() => {
-  window.removeEventListener('resize', ajustaCarrusel)
   window.removeEventListener('keydown', onTeclaEsc)
   infoTerritoriRO?.disconnect()
   infoTerritoriRO = null
@@ -918,10 +867,8 @@ function estilPerFeature(
   }
 
   // Capes superiors: sense farcit. Si és la capa activa i té selecció, destaca
-  // la vora amb el color temàtic per indicar que conté territori seleccionat —
-  // però només si les seves línies són visibles (el nivell de selecció és
-  // independent dels toggles de visibilitat i no ha de fer aparèixer línies).
-  if (esCapaActiva && liniaVisible(nivell)) {
+  // la vora amb el color temàtic per indicar que conté territori seleccionat.
+  if (esCapaActiva) {
     const estat = estatSeleccioFeature(info, nivell)
     if (estat !== 'cap') {
       const tema = temaDeInfo(info)
@@ -1718,7 +1665,17 @@ onMounted(() => {
   // minZoom del muntatge següent i el mapa queda clavat sense poder allunyar
   // (i al mòbil cada visita al joc restava un nivell acumulativament).
   zoomInicial = ZOOM_INICIAL - (mobil ? 1 : 0)
+  // En mòbil el panell info-territori és una banda que tapa la part de dalt: el
+  // centre puja mitja banda i Catalunya queda centrada al tros de mapa que es veu.
+  // (Si no, en pantalles baixes la Val d'Aran quedava a sota, i el mapa, quiet.)
+  const banda = mobil ? (infoTerritoriEl.value?.offsetHeight ?? 0) : 0
   centreInicial = CENTRE_INICIAL
+  if (banda) {
+    const crs = L.CRS.EPSG3857
+    const punt = crs.latLngToPoint(L.latLng(CENTRE_INICIAL), zoomInicial)
+    const { lat, lng } = crs.pointToLatLng(punt.subtract([0, banda / 2]), zoomInicial)
+    centreInicial = [lat, lng]
+  }
   zoomBase = zoomInicial
   centreBase = centreInicial
 
@@ -1880,7 +1837,7 @@ watch(
 )
 
 // Quan canvien les capes visibles, re-aplica estils (només afecta el dibuix de
-// línies; la interactivitat la mana nivellSeleccio, independent).
+// línies; la interactivitat la mana nivellSeleccio).
 watch(
   () => mapaStore.capesVisibles,
   () => {
@@ -1889,7 +1846,7 @@ watch(
   }
 )
 
-// Quan l'usuari canvia el nivell de selecció (quadres de valors del panell),
+// Quan l'usuari canvia el nivell de selecció (els rètols del panell),
 // re-aplica estils i mou la interactivitat al pane corresponent. (En mode joc
 // el panell està amagat i el nivell el mana el joc.)
 watch(
@@ -1938,132 +1895,7 @@ watch(
 <template>
   <div id="mapa-contenidor" class="mapa-contenidor">
     <!-- Panell ocult en mode joc: mostrar el nom en hover faria trivial el GeoFreak -->
-    <div v-if="!modeJoc" ref="infoTerritoriEl" class="info-territori">
-      <div class="info-territori__grid" role="group" :aria-label="$t('mapa.nivellAria')">
-        <div class="info-territori__cel">
-          <button
-            type="button"
-            class="info-territori__cap"
-            :class="{ 'info-territori__cap--actiu': mapaStore.esVisible('provincies') }"
-            role="checkbox"
-            :aria-checked="mapaStore.esVisible('provincies')"
-            @click="mapaStore.alternaCapa('provincies')"
-          >
-            {{ $t('nivells.provincia') }}
-          </button>
-          <button
-            type="button"
-            class="info-territori__val-cel"
-            :class="{ 'info-territori__val-cel--actiu': mapaStore.nivellSeleccio === 'provincies' }"
-            :aria-pressed="mapaStore.nivellSeleccio === 'provincies'"
-            :aria-label="$t('mapa.seleccioPer', { nivell: $t('nivells.provincia') })"
-            :title="$t('mapa.seleccioPer', { nivell: $t('nivells.provincia') })"
-            @click="mapaStore.defineixNivellSeleccio('provincies')"
-          >
-            <span class="info-territori__val-inner">
-              <template v-if="filesHover?.provincies.length">
-                <span
-                  v-for="(p, i) in filesHover.provincies"
-                  :key="p"
-                  :class="{ 'info-territori__val--secundari': i > 0 }"
-                  >{{ i > 0 ? `, ${p}` : p }}</span
-                >
-              </template>
-              <span v-else class="info-territori__val--buit">—</span>
-            </span>
-          </button>
-        </div>
-        <div class="info-territori__cel">
-          <button
-            type="button"
-            class="info-territori__cap"
-            :class="{ 'info-territori__cap--actiu': mapaStore.esVisible('vegueries') }"
-            role="checkbox"
-            :aria-checked="mapaStore.esVisible('vegueries')"
-            @click="mapaStore.alternaCapa('vegueries')"
-          >
-            {{ $t('nivells.vegueria') }}
-          </button>
-          <button
-            type="button"
-            class="info-territori__val-cel"
-            :class="{ 'info-territori__val-cel--actiu': mapaStore.nivellSeleccio === 'vegueries' }"
-            :aria-pressed="mapaStore.nivellSeleccio === 'vegueries'"
-            :aria-label="$t('mapa.seleccioPer', { nivell: $t('nivells.vegueria') })"
-            :title="$t('mapa.seleccioPer', { nivell: $t('nivells.vegueria') })"
-            @click="mapaStore.defineixNivellSeleccio('vegueries')"
-          >
-            <span class="info-territori__val-inner">
-              <template v-if="filesHover?.vegueries.length">
-                <span
-                  v-for="(v, i) in filesHover.vegueries"
-                  :key="v"
-                  :class="{ 'info-territori__val--secundari': i > 0 }"
-                  >{{ i > 0 ? `, ${v}` : v }}</span
-                >
-              </template>
-              <span v-else class="info-territori__val--buit">—</span>
-            </span>
-          </button>
-        </div>
-        <div class="info-territori__cel">
-          <button
-            type="button"
-            class="info-territori__cap"
-            :class="{ 'info-territori__cap--actiu': mapaStore.esVisible('comarques') }"
-            role="checkbox"
-            :aria-checked="mapaStore.esVisible('comarques')"
-            @click="mapaStore.alternaCapa('comarques')"
-          >
-            {{ $t('nivells.comarca') }}
-          </button>
-          <button
-            type="button"
-            class="info-territori__val-cel"
-            :class="{ 'info-territori__val-cel--actiu': mapaStore.nivellSeleccio === 'comarques' }"
-            :aria-pressed="mapaStore.nivellSeleccio === 'comarques'"
-            :aria-label="$t('mapa.seleccioPer', { nivell: $t('nivells.comarca') })"
-            :title="$t('mapa.seleccioPer', { nivell: $t('nivells.comarca') })"
-            @click="mapaStore.defineixNivellSeleccio('comarques')"
-          >
-            <span class="info-territori__val-inner">
-              <span
-                :class="{ 'info-territori__val--buit': !filesHover || filesHover.comarca === '—' }"
-                >{{ filesHover?.comarca ?? '—' }}</span
-              >
-            </span>
-          </button>
-        </div>
-        <div class="info-territori__cel">
-          <button
-            type="button"
-            class="info-territori__cap"
-            :class="{ 'info-territori__cap--actiu': mapaStore.esVisible('municipis') }"
-            role="checkbox"
-            :aria-checked="mapaStore.esVisible('municipis')"
-            @click="mapaStore.alternaCapa('municipis')"
-          >
-            {{ $t('nivells.municipi') }}
-          </button>
-          <button
-            type="button"
-            class="info-territori__val-cel"
-            :class="{ 'info-territori__val-cel--actiu': mapaStore.nivellSeleccio === 'municipis' }"
-            :aria-pressed="mapaStore.nivellSeleccio === 'municipis'"
-            :aria-label="$t('mapa.seleccioPer', { nivell: $t('nivells.municipi') })"
-            :title="$t('mapa.seleccioPer', { nivell: $t('nivells.municipi') })"
-            @click="mapaStore.defineixNivellSeleccio('municipis')"
-          >
-            <span class="info-territori__val-inner">
-              <span
-                :class="{ 'info-territori__val--buit': !filesHover || filesHover.municipi === '—' }"
-                >{{ filesHover?.municipi ?? '—' }}</span
-              >
-            </span>
-          </button>
-        </div>
-      </div>
-    </div>
+    <InfoTerritori v-if="!modeJoc" ref="infoTerritori" :noms="nomsHover" />
 
     <!-- Engranatge d'opcions del mapa (escut/bandera, capes…): cantonada
          superior dreta, fent simetria amb el control de zoom (superior esq.). -->
@@ -2207,215 +2039,15 @@ watch(
   color: #2d6a2d;
 }
 
-.info-territori {
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1000;
-  /* Deixa ~60px lliures a cada costat dins el mapa perquè el control de zoom
-     (esq.) i el ⚙️ (dreta) no es muntin sobre el recuadre en finestres estretes. */
-  width: min(760px, calc(100vw - 120px));
-  /* Vidre glaçat: el mapa es continua intuint per sota del panell */
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  padding: 8px 12px;
-  border-radius: var(--radi-md, 10px);
-  font-family: inherit;
-  /* Una mica més gran, els noms llargs («Santa Coloma de Gramenet») ja no hi
-     caben sencers. */
-  font-size: 0.8rem;
-  box-shadow: var(--ombra-2, 0 1px 5px rgba(0, 0, 0, 0.4));
-  pointer-events: none;
-}
-
-/* Quatre columnes del mateix ample (Província/Vegueria/Comarca/Municipi) */
-.info-territori__grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  column-gap: 16px;
-  pointer-events: auto;
-}
-
-.info-territori__cel {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-/* Estat marcat/desmarcat de les dues files: només fons pintat, sense vores
-   ni subratllats. El fons s'estén amb box-shadow (spread) en lloc de padding
-   per no alterar el layout ni les mesures del marquee mòbil (ajustaCarrusel). */
-.info-territori__cap {
-  background: none;
-  border: none;
-  border-radius: 4px;
-  padding: 0;
-  margin: 0;
-  font-family: inherit;
-  font-size: 0.75rem;
-  font-weight: 700;
-  /* Igual que la fila de valors: així els fons pintats de les dues files
-     tenen exactament el mateix gruix. */
-  line-height: 17px;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  color: var(--color-text-secundari, #737373);
-  cursor: pointer;
-  text-align: left;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transition:
-    color 0.15s,
-    background 0.15s,
-    box-shadow 0.15s;
-}
-
-/* Només en dispositius amb punter real: en tàctil el :hover s'enganxa després
-   de tocar i el selector semblaria encara actiu. */
-@media (hover: hover) {
-  .info-territori__cap:hover {
-    color: #444;
-    background: #f0f0ec;
-    box-shadow: 0 0 0 3px #f0f0ec;
-  }
-}
-
-/* Capa visible: fons neutre (la fila de valors, en verd, marca la selecció). */
-.info-territori__cap--actiu {
-  color: #1a1a1a;
-  background: #e4e4de;
-  box-shadow: 0 0 0 3px #e4e4de;
-}
-
-.info-territori__val-cel span {
-  color: #1a1a1a;
-}
-
-/* Quadre de valor: botó amb comportament radio — el triat (un i només un dels
-   quatre) determina el nivell de selecció al mapa (hover/clic). */
-.info-territori__val-cel {
-  min-width: 0;
-  overflow: hidden;
-  background: none;
-  border: none;
-  border-radius: 4px;
-  padding: 0;
-  margin: 0;
-  font: inherit;
-  line-height: 17px;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    background 0.15s,
-    box-shadow 0.15s;
-}
-
-@media (hover: hover) {
-  .info-territori__val-cel:hover {
-    background: #f0f0ec;
-    box-shadow: 0 0 0 3px #f0f0ec;
-  }
-}
-
-/* Nivell de selecció actiu: fons verd suau, sense anell ni vora. */
-.info-territori__val-cel--actiu {
-  background: #e8f0e8;
-  box-shadow: 0 0 0 3px #e8f0e8;
-}
-
-/* Valor en una sola línia; els valors múltiples (comarques transfrontereres)
-   es mostren separats per coma. Si no hi cap, … en desktop / marquee en mòbil. */
-.info-territori__val-inner {
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 @media (max-width: 768px) {
-  /* Enganxat a la barra de navegació, a tota l'amplada, sense marge ni cantons */
-  .info-territori {
-    top: 0;
-    left: 0;
-    right: 0;
-    width: 100%;
-    max-width: none;
-    transform: none;
-    border: none;
-    border-radius: 0;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
-  }
-
   /* La banda PVCM ocupa tot l'ample a dalt (top:0); el ⚙️ es col·loca just a sota
      de la banda (alçada mesurada a --info-territori-h), a la cantonada superior
      dreta, per coherència amb el desktop. */
   .mapa-opcions-btn {
-    top: calc(var(--info-territori-h, 72px) + 8px);
+    top: calc(var(--info-territori-h, 100px) + 8px);
     bottom: auto;
     right: 10px;
   }
-
-  /* 4 columnes: [etiqueta · valor] × 2. Les columnes "auto" igualen l'ample de
-     les etiquetes, així els valors de Província/Comarca (i Vegueria/Municipi)
-     queden alineats verticalment entre les dues files. */
-  .info-territori__grid {
-    grid-template-columns: auto 1fr auto 1fr;
-    align-items: baseline;
-    column-gap: 8px;
-    row-gap: 8px;
-  }
-
-  /* La cel·la es dissol: etiqueta i valor passen a ser items directes del grid */
-  .info-territori__cel {
-    display: contents;
-  }
-
-  /* Una mica més d'aire entre la parella esquerra i la dreta */
-  .info-territori__cel:nth-child(2) .info-territori__cap,
-  .info-territori__cel:nth-child(4) .info-territori__cap {
-    padding-left: 8px;
-  }
-
-  /* En mòbil el valor pot fer marquee: cal ample natural (inline-block) i que
-     el recort el faci la finestra (.info-territori__val-cel), no l'inner. */
-  .info-territori__val-inner {
-    display: inline-block;
-    overflow: visible;
-    text-overflow: clip;
-  }
-
-  .info-territori__val-cel--scroll .info-territori__val-inner {
-    animation: info-marquee var(--marquee-dur, 4s) linear infinite alternate;
-  }
-}
-
-@keyframes info-marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(var(--marquee-dist, 0));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .info-territori__val-cel--scroll .info-territori__val-inner {
-    animation: none;
-  }
-}
-
-.info-territori__val--buit {
-  color: #bbb;
-}
-
-.info-territori__val--secundari {
-  color: #888;
 }
 
 /* ── Escut/bandera abaix-centre (panell d'opcions) ─────────────────────── */

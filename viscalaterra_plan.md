@@ -199,9 +199,9 @@ opcionalment, Què?
 
 > El mapa carrega **sempre les 4 capes territorials alhora** (Província, Vegueria, Comarca, Municipi), cadascuna al seu propi _pane_ i dibuixada sobre Canvas (una capa = un canvas) per rendiment. El contorn de Catalunya sempre és visible com a marc exterior.
 
-### Capes de delimitació (visibilitat lliure)
+### Capes de delimitació
 
-No hi ha un únic "nivell actiu". L'usuari **activa o desactiva cada capa de manera independent** (qualsevol combinació) des de les capçaleres del panell superior. Per defecte només es mostra **Província**.
+Les línies del **nivell triat** per seleccionar es veuen sempre. A més, l'usuari pot **mostrar o amagar les de cada un dels altres nivells** (qualsevol combinació) amb l'ull del seu rètol, al panell superior. Per defecte només es mostra **Província**.
 
 Cada capa té un estil de línia **fix** (com més gran el territori, més gruixuda i opaca la línia):
 
@@ -212,14 +212,14 @@ Cada capa té un estil de línia **fix** (com més gran el territori, més gruix
 | Comarca   | 2 px  | 0,55     |
 | Municipi  | 1 px  | 0,40     |
 
-- Una capa desactivada no dibuixa la seva línia (opacitat 0), però segueix carregada a memòria.
+- Una capa amagada no dibuixa la seva línia (opacitat 0), però segueix carregada a memòria.
 - El **contorn de Catalunya** és a banda: línia gruixuda sempre visible.
 
 ### Capa interactiva i selecció
 
-- La capa **interactiva** (hover, clic, selecció) la **tria l'usuari** als quadres de valors del panell info-territori: comportament radio, un i només un nivell actiu (per defecte Província). És **independent** dels toggles de visibilitat de línies — es pot seleccionar per comarques encara que només es vegin les línies de província.
+- La capa **interactiva** (hover, clic, selecció) la **tria l'usuari** tocant un dels rètols del panell superior: un i només un nivell actiu (per defecte Província). Mai es tria per un nivell sense veure'n les línies.
 - **Clic** sobre una demarcació de la capa interactiva: toggle que selecciona/deselecciona tots els seus municipis (cascada cap a la unitat mínima). Vegueries i comarques transfrontereres seleccionen tots els seus municipis independentment de la província.
-- **Farcit de color només als municipis**: únicament la capa de municipis es pinta (seleccionat ple 0,70 · parcial 0,55). Les capes superiors mai s'omplen; si la capa interactiva és superior, conté selecció i les seves línies són visibles, se'n ressalta la **vora** amb el color temàtic. Així, fent zoom out d'una selecció de 3 municipis, es veuen exactament aquells 3 municipis pintats.
+- **Farcit de color només als municipis**: únicament la capa de municipis es pinta (seleccionat ple 0,70 · parcial 0,55). Les capes superiors mai s'omplen; si la capa interactiva és superior i conté selecció, se'n ressalta la **vora** amb el color temàtic. Així, fent zoom out d'una selecció de 3 municipis, es veuen exactament aquells 3 municipis pintats.
 - **Hover**: feedback visual temporal (farcit suau amb el to del tema); no persisteix.
 - **Clic dret / pulsació llarga** sobre la demarcació interactiva → obre la **fitxa de territori** (enllaços externs, escut/bandera…).
 
@@ -238,13 +238,12 @@ Cada capa té un estil de línia **fix** (com més gran el territori, més gruix
 - **Límits de desplaçament dinàmics**: els límits de moviment es calculen automàticament en funció de la mida del viewport i el zoom actual, garantint sempre que qualsevol punt de Catalunya sigui accessible sense poder anar a territoris irrellevants. Es recalculen en cada canvi de zoom i en redimensionar la finestra.
 - **Vista base generalitzada**: aquest sistema (zoom mínim + centre de retorn + límits) opera sobre una «vista base» que normalment és Catalunya i, en mode joc amb territori contenidor, passa a ser el bbox del contenidor.
 
-### Panell de capes i context (part superior central del mapa)
+### Panell de rètols (part superior central del mapa)
 
-Graella 2×2 (Província · Vegueria · Comarca · Municipi) amb un doble rol:
+Quatre rètols (Província · Vegueria · Comarca · Municipi), en fila en desktop i en graella 2×2 en mòbil:
 
-- **Capçaleres = interruptors de capa**: cada capçalera activa/desactiva la seva capa (subratllada = visible). És el control de la "visibilitat lliure" descrita a dalt.
-- **Cel·les de valor = selector de nivell + context del hover**: cada cel·la és un botó amb comportament radio — el triat (pastilla verda; un i només un) fixa el **nivell de selecció** del mapa. Alhora, en passar el cursor per la capa interactiva, mostren la jerarquia de la demarcació (província → vegueria → comarca → municipi).
-
+- **El rètol diu i tria**: ensenya el nom del territori que s'assenyala (província → vegueria → comarca → municipi) i, en tocar-lo, el seu nivell passa a ser el **nivell de selecció** del mapa. El triat, un i només un, es pinta en verd.
+- **L'ull de cada rètol mostra o amaga les línies** d'aquell nivell. El del nivell triat és sempre obert.
 - Si una comarca transfronterera pertany a més d'una província o vegueria, es mostren totes, en ordre de dominància (ex. Cerdanya → "Girona, Lleida").
 - En mode joc (Geodèria) el panell s'amaga: mostrar el nom en hover faria trivial el joc.
 

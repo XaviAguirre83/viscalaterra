@@ -6,7 +6,7 @@ beforeEach(() => {
   setActivePinia(createPinia())
 })
 
-describe('mapa — capes visibles (toggles de línies)', () => {
+describe("mapa — capes visibles (l'ull de cada rètol)", () => {
   it('arrenca amb només provincies visible', () => {
     const m = useMapaStore()
     expect([...m.capesVisibles]).toEqual(['provincies'])
@@ -14,6 +14,7 @@ describe('mapa — capes visibles (toggles de línies)', () => {
 
   it('alternaCapa activa i desactiva lliurement qualsevol combinació', () => {
     const m = useMapaStore()
+    m.defineixNivellSeleccio('vegueries')
     m.alternaCapa('comarques')
     m.alternaCapa('municipis')
     expect(m.esVisible('provincies')).toBe(true)
@@ -31,7 +32,7 @@ describe('mapa — capes visibles (toggles de línies)', () => {
   })
 })
 
-describe('mapa — nivell de selecció (radio dels quadres de valors)', () => {
+describe('mapa — nivell de selecció (radio dels rètols)', () => {
   it('arrenca seleccionant per provincies', () => {
     const m = useMapaStore()
     expect(m.nivellSeleccio).toBe('provincies')
@@ -45,11 +46,19 @@ describe('mapa — nivell de selecció (radio dels quadres de valors)', () => {
     expect(m.nivellSeleccio).toBe('municipis')
   })
 
-  it('és independent de la visibilitat de les capes', () => {
+  it('les línies del nivell triat es veuen sempre i no es poden amagar', () => {
     const m = useMapaStore()
+    m.defineixNivellSeleccio('comarques')
+    expect(m.esVisible('comarques')).toBe(true)
+    m.alternaCapa('comarques')
+    expect(m.esVisible('comarques')).toBe(true)
+  })
+
+  it("en canviar de nivell, les línies de l'anterior tornen a com les tenia l'usuari", () => {
+    const m = useMapaStore()
+    m.defineixNivellSeleccio('comarques') // l'ull de comarques no s'ha obert mai
     m.defineixNivellSeleccio('municipis')
-    m.alternaCapa('provincies') // amaga l'única capa visible
-    expect(m.capesVisibles.size).toBe(0)
-    expect(m.nivellSeleccio).toBe('municipis')
+    expect(m.esVisible('comarques')).toBe(false)
+    expect(m.esVisible('provincies')).toBe(true) // oberta per defecte
   })
 })

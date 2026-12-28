@@ -478,6 +478,8 @@
     "error": "Could not load the map data.",
     "nivellAria": "Map layers and selection level",
     "seleccioPer": "Select on the map by {nivell}",
+    "liniesDe": "Lines on the map: {nivell}",
+    "liniesSempre": "The lines of the chosen level are always shown",
     "amplia": "Enlarge image"
   },
   "orientacio": {
