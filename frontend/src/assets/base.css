@@ -113,6 +113,15 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Els botons i els camps no hereten la lletra de la pàgina: el navegador els posa
+   la seva. Només se'n canvia el tipus; la mida i el gruix els diu cada component. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
 /* ── Detalls globals ───────────────────────────────────────────────────── */
 
 ::selection {
