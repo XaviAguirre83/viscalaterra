@@ -1,19 +1,20 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
-import { normalitza } from '@/data/text'
+import { creaCercador } from '@/data/cercaNoms'
 import type { Candidat } from '@/data/partida'
+import type { Dors } from '@/data/peca3d'
 import { teclatObert } from './teclat'
 import './jocs.css'
 
-// Caixa de resposta escrita: input amb autocomplete sobre els candidats vius,
-// navegable amb el teclat (fletxes + Enter + Esc). Amb la pista activa, les 4
-// opcions substitueixen els suggeriments. Només emet codis de candidats
-// vàlids: decidir si és encert o error és cosa del joc, que pot demanar el
-// sacseig (sacseja) per donar feedback d'error.
+// Caixa de resposta escrita: input amb una llista de noms que ajuda a escriure'l
+// (data/cercaNoms.ts), navegable amb el teclat (fletxes + Enter + Esc). Amb la
+// pista activa, les 4 opcions la substitueixen. Només emet candidats: decidir si
+// és encert o error és cosa del joc, que pot demanar el sacseig (sacseja) o un
+// avís curt (avisa) per dir-ho.
 
 const props = defineProps<{
-  // Respostes possibles. Un codi pot tenir més d'un nom (p. ex. les dues
-  // capitals del Vallès Occidental).
+  // Els noms que es poden escriure, siguin o no al joc: la llista no ha de dir quins hi
+  // són. Un codi en pot tenir més d'un (p. ex. les dues capitals del Vallès Occidental).
   candidats: Candidat[]
   // Les 4 opcions de la pista, o null si no s'ha demanat.
   opcionsPista: Candidat[] | null
@@ -22,7 +23,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  respon: [codi: string]
+  respon: [codi: string, nom: string]
   // Enter sense res escrit: qui ja ha respost i no vol esperar l'animació.
   salta: []
 }>()
@@ -32,11 +33,8 @@ const input = ref<HTMLInputElement | null>(null)
 const llista = ref<HTMLElement | null>(null)
 const sacsejant = ref(false)
 
-const suggeriments = computed(() => {
-  const q = normalitza(text.value.trim())
-  if (!q) return []
-  return props.candidats.filter((c) => normalitza(c.nom).includes(q)).slice(0, 7)
-})
+const cercador = computed(() => creaCercador(props.candidats))
+const suggeriments = computed(() => cercador.value.suggereix(text.value))
 
 // ── Navegació amb teclat pels suggeriments ─────────────────────────────────
 
@@ -70,6 +68,21 @@ function sacseja() {
   })
 }
 
+// El que es diu d'una resposta que no fa girar cap peça («Granollers · fora del
+// Maresme»). Se'n va sol, o quan es torna a escriure.
+const DURADA_AVIS = 4000
+const avis = ref<(Dors & { esError: boolean }) | null>(null)
+let apagaAvis: ReturnType<typeof setTimeout> | null = null
+function avisa(dors: Dors, esError: boolean) {
+  avis.value = { ...dors, esError }
+  if (apagaAvis) clearTimeout(apagaAvis)
+  apagaAvis = setTimeout(() => (avis.value = null), DURADA_AVIS)
+  if (esError) sacseja()
+}
+watch(text, (escrit) => {
+  if (escrit) avis.value = null
+})
+
 // A punt per escriure. En pantalla tàctil, al contrari: el teclat taparia mig mapa, on
 // es veu la resposta, i només surt en tocar la caixa. (Una tauleta amb teclat de debò
 // no en mostra cap: hi conserva el focus.)
@@ -80,8 +93,9 @@ function enfoca() {
 
 // Respon un candidat: el joc decideix (i pot sacsejar) i la caixa queda buida, a
 // punt per a la ronda següent.
-function respon(codi: string) {
-  emit('respon', codi)
+function respon({ codi, nom }: Candidat) {
+  avis.value = null
+  emit('respon', codi, nom)
   text.value = ''
   enfoca()
 }
@@ -92,33 +106,26 @@ function respon(codi: string) {
 // resposta vàlida equivocada). Amb la tecla mantinguda, només compta el primer.
 function envia(e: KeyboardEvent) {
   if (e.repeat) return
-  const ressaltat = suggeriments.value[index.value]
-  if (ressaltat) {
-    respon(ressaltat.codi)
-    return
-  }
-  const q = normalitza(text.value.trim())
-  if (!q) {
+  if (!text.value.trim()) {
     emit('salta')
     return
   }
-  const exacte = props.candidats.find((c) => normalitza(c.nom) === q)
-  const unic = exacte ?? (suggeriments.value.length === 1 ? suggeriments.value[0] : undefined)
-  if (unic) {
-    respon(unic.codi)
-    return
-  }
-  sacseja()
+  const unic = suggeriments.value.length === 1 ? suggeriments.value[0] : undefined
+  const triat = suggeriments.value[index.value] ?? cercador.value.exacte(text.value) ?? unic
+  if (triat) respon(triat)
+  else sacseja()
 }
 
 onUnmounted(() => {
   if (apagaSacseig) clearTimeout(apagaSacseig)
+  if (apagaAvis) clearTimeout(apagaAvis)
 })
 
 defineExpose({
   focus: enfoca,
   neteja: escNeteja,
   sacseja,
+  avisa,
 })
 </script>
 
@@ -139,13 +146,16 @@ defineExpose({
       @keydown.up.prevent="mou(-1)"
       @keydown.esc.prevent="escNeteja"
     />
+    <p v-if="avis" class="joc-avis" :class="{ 'joc-avis--error': avis.esError }">
+      <strong>{{ avis.nom }}</strong> · {{ avis.detall }}
+    </p>
     <!-- Pista activa: les 4 opcions substitueixen els suggeriments -->
     <div v-if="opcionsPista" class="joc-opcions">
       <button
         v-for="o in opcionsPista"
         :key="`${o.codi}·${o.nom}`"
         type="button"
-        @mousedown.prevent="respon(o.codi)"
+        @mousedown.prevent="respon(o)"
       >
         {{ o.nom }}
       </button>
@@ -155,7 +165,7 @@ defineExpose({
         <button
           type="button"
           :class="{ 'joc-suggeriment--actiu': i === index }"
-          @mousedown.prevent="respon(s.codi)"
+          @mousedown.prevent="respon(s)"
         >
           {{ s.nom }}
         </button>
@@ -202,6 +212,17 @@ defineExpose({
   animation: joc-sacseig 0.3s;
   border-color: var(--joc-error);
   box-shadow: 0 0 0 3px rgba(176, 48, 48, 0.15);
+}
+
+.joc-avis {
+  margin: 8px 4px 0;
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  color: var(--color-text-secundari);
+}
+
+.joc-avis--error {
+  color: var(--joc-error);
 }
 
 .joc-suggeriments {
@@ -264,6 +285,25 @@ defineExpose({
   .joc-suggeriments button,
   .joc-opcions button {
     min-height: 44px;
+  }
+}
+
+/* En pantalla tàctil, en pastilles, unes quantes per fila: el teclat tapa mitja pantalla, i
+   en una columna només se'n veurien una o dues. */
+@media (pointer: coarse) {
+  .joc-suggeriments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+  }
+
+  .joc-suggeriments button {
+    min-height: 44px;
+    padding: 6px 12px;
+    background: var(--color-fons);
+    border: 1px solid var(--color-vora-forta);
+    border-radius: var(--radi-pastilla);
+    font-size: var(--text-sm);
   }
 }
 

@@ -60,6 +60,7 @@ const caixaFalsa = (): Caixa => ({
   focus: vi.fn<Caixa['focus']>(),
   neteja: vi.fn<Caixa['neteja']>(),
   sacseja: vi.fn<Caixa['sacseja']>(),
+  avisa: vi.fn<Caixa['avisa']>(),
 })
 
 const VistaJoc = defineComponent({
@@ -68,6 +69,7 @@ const VistaJoc = defineComponent({
       mapa,
       caixa,
       dors: (codi) => ({ nom: `nom de ${codi}`, detall: caixa.value ? 'detall' : undefined }),
+      foraDeJoc: (codi) => (codi === 'x' ? 'fora d’aquí' : null),
       obreConfiguracio,
     })
     return () => h('div', 'joc')
@@ -176,7 +178,7 @@ describe('useVistaJoc — sortir de la vista en plena partida', () => {
 describe('useVistaJoc — mentre es mostra una resposta', () => {
   it('el rellotge és parat, i torna a córrer quan compta', async () => {
     await muntaAlJoc()
-    await vista.respon('a')
+    await vista.respon('a', 'A')
     expect(vista.mostrantResposta.value).toBe(true)
     expect(joc.pausa).toHaveBeenCalledTimes(1)
     expect(joc.repren).not.toHaveBeenCalled()
@@ -189,7 +191,7 @@ describe('useVistaJoc — mentre es mostra una resposta', () => {
 
   it('si mentrestant el mòbil s’ha posat en horitzontal, compta però segueix parat', async () => {
     await muntaAlJoc()
-    await vista.respon('a')
+    await vista.respon('a', 'A')
     pantalla.matches = true
     acabaGir()
     expect(joc.respon).toHaveBeenCalled()
@@ -204,7 +206,7 @@ describe('useVistaJoc — mentre es mostra una resposta', () => {
         joc.partida.encertades = [codi]
         return 'encert'
       })
-      await vista.respon('a')
+      await vista.respon('a', 'A')
     }
     await responLaPrimera()
     vista.demanaSortida()
@@ -226,7 +228,7 @@ describe('useVistaJoc — mentre es mostra una resposta', () => {
         joc.fase = 'resultats'
         return 'encert'
       })
-      await vista.respon('a')
+      await vista.respon('a', 'A')
     }
     await responLUltima()
     vista.demanaSortida()
@@ -242,7 +244,7 @@ describe('useVistaJoc — mentre es mostra una resposta', () => {
   it('el resultat també es diu per text: en un error, amb el que ensenya la peça', async () => {
     async function anunci(resultat: ResultatRonda) {
       joc.respon.mockReturnValueOnce(resultat)
-      await vista.respon('b')
+      await vista.respon('b', 'B')
       acabaGir()
       await flushPromises()
       return vista.anunciResultat.value
@@ -255,6 +257,39 @@ describe('useVistaJoc — mentre es mostra una resposta', () => {
     caixa.value = caixaFalsa()
     expect(await anunci('error')).toBe('Incorrecte, torna-ho a provar. nom de b: detall.')
     expect(await anunci('encert')).toBe('Correcte!')
+  })
+})
+
+// Escrivint es pot respondre un nom que no té cap peça per girar.
+describe('useVistaJoc — respostes sense peça', () => {
+  beforeEach(() => (caixa.value = caixaFalsa()))
+
+  it('una de fora del joc és un error, i compta de seguida', async () => {
+    await muntaAlJoc()
+    joc.respon.mockReturnValueOnce('salt')
+    await vista.respon('x', 'Vic')
+    await flushPromises()
+    expect(giraPeca).not.toHaveBeenCalled()
+    expect(joc.respon).toHaveBeenCalledExactlyOnceWith('x')
+    expect(joc.pausa).not.toHaveBeenCalled()
+    expect(caixa.value!.avisa).toHaveBeenCalledExactlyOnceWith(
+      { nom: 'Vic', detall: 'fora d’aquí' },
+      true
+    )
+    expect(vista.anunciResultat.value).toBe('Incorrecte. Aquesta ronda se salta. Vic: fora d’aquí.')
+  })
+
+  it('una de ja encertada no compta, només s’avisa', async () => {
+    await muntaAlJoc()
+    await vista.respon('e0', 'Alella')
+    await flushPromises()
+    expect(giraPeca).not.toHaveBeenCalled()
+    expect(joc.respon).not.toHaveBeenCalled()
+    expect(caixa.value!.avisa).toHaveBeenCalledExactlyOnceWith(
+      { nom: 'Alella', detall: "ja s'ha encertat" },
+      false
+    )
+    expect(vista.anunciResultat.value).toBe("Alella: ja s'ha encertat.")
   })
 })
 

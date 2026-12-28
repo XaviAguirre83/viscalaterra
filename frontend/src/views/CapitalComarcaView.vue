@@ -86,6 +86,7 @@ const {
   mapa: mapaRef,
   caixa: caixaRef,
   dors,
+  foraDeJoc: (codi) => (nomsComarca.value.has(codi) ? null : t('capitalComarca.noEsCapital')),
   obreConfiguracio,
 })
 
@@ -210,13 +211,12 @@ const vives = computed(() => {
   return codisJoc.value.filter((c) => !encertades.has(c))
 })
 
-// Respostes possibles: les capitals de les comarques vives o els seus noms.
+// Els noms que es poden escriure: tots els municipis o totes les comarques, perquè la
+// llista no digui quins municipis són capital ni què queda per encertar.
 const candidats = computed<Candidat[]>(() =>
   esQuinaCapital.value
-    ? candidatsCapitals(capitals.value, vives.value)
-    : vives.value
-        .map((codi) => ({ codi, nom: nomsComarca.value.get(codi) ?? codi }))
-        .sort((a, b) => a.nom.localeCompare(b.nom, 'ca'))
+    ? candidatsCapitals([...territoris.municipiPerCodi.values()])
+    : [...nomsComarca.value].map(([codi, nom]) => ({ codi, nom }))
 )
 
 // Al darrere de la peça, la parella: en gran, el que s'havia de respondre.

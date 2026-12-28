@@ -432,7 +432,14 @@ Joc d'identificació territorial. Ruta: `/jocs/geoderia`. La pàgina `/jocs` act
 **Dues modalitats** (seleccionables per separat), batejades amb la pregunta que formulen:
 
 - **«On és...?»** (nom → mapa): apareix el nom d'una demarcació i l'usuari ha de clicar-la al mapa.
-- **«Com es diu...?»** (mapa → nom): apareix una demarcació il·luminada al mapa i l'usuari n'escriu el nom en un recuadre tipus "Cerca per nom", amb autocomplete (imprescindible als nivells alts i per a grafies difícils, p. ex. Castell-Platja d'Aro).
+- **«Com es diu...?»** (mapa → nom): apareix una demarcació il·luminada al mapa i l'usuari n'escriu el nom en un recuadre tipus "Cerca per nom", amb una llista de noms que l'ajuda a escriure'l (imprescindible als nivells alts i per a grafies difícils, p. ex. Castell-Platja d'Aro).
+
+**La llista de noms** (2026-12-28 — abans només hi sortien els del territori que quedaven per encertar, des de la primera lletra, i ho delatava gairebé tot): ha d'ajudar a escriure un nom que ja se sap, no a recordar-lo.
+
+- Hi són tots els de Catalunya: jugant als municipis del Maresme, els 947. També els ja encertats. Així no diu ni quins entren al joc ni quins queden.
+- No surt fins a la tercera lletra. Es busca des del principi de cada paraula, i no hi compten els accents, els articles ni els guions («pol» → Sant Pol de Mar).
+- Respondre un nom de fora del territori és un error. Com que no té cap peça per girar, un avís curt diu per què: «Granollers · fora del Maresme».
+- Respondre'n un de ja encertat no compta, com tocar-lo a «On és...?»: només s'avisa.
 
 **Pista** (2026-06-11 — substitueix l'antiga decisió "el joc no corregeix ni pista"):
 
@@ -472,8 +479,8 @@ previsualitza el territori en triar-lo.
    el mapa ja enquadrat; en multijugador anteposa "Torn de {nom}") i arrenca.
 
 **HUD durant la partida**: el context i la pregunta del torn van a la barra de
-menú («On és... el Ripollès?» o, a «Com es diu...?», un recuadre d'escriptura amb
-autocomplete sobre el mapa). Sobre el mapa: barra de progrés, cronòmetre + progrés
+menú («On és... el Ripollès?» o, a «Com es diu...?», un recuadre d'escriptura
+sobre el mapa). Sobre el mapa: barra de progrés, cronòmetre + progrés
 (p. ex. 12/43), comptadors ✓/✗ amb ratxa 🔥, intents restants (●●●), i botons
 «Pista», «Passa» i «Surt». En multijugador, marcador de conquestes per jugador
 (amb el seu color) i el del torn ressaltat (en mòbil, i en tauleta amb tres o quatre
@@ -647,7 +654,7 @@ Sempre les 43 comarques — **no hi ha nivells de dificultat**, ja que no hi ha 
 
 **Mecànica** (la de Geodèria, amb les peces comunes dels jocs):
 
-- Resposta escrita amb autocomplete sobre les capitals o les comarques encara no encertades. Al mapa no es clica.
+- Resposta escrita, amb la mateixa llista de noms que Geodèria: tots els municipis de Catalunya o totes les comarques, també les ja encertades. Respondre un municipi que no és capital és un error, i es diu: «Calella · no és capital de comarca». Al mapa no es clica.
 - **La peça que es gira** (2026-12-27): s'aixeca la comarca que s'ha respost i al darrere hi duu la parella, en gran el que s'havia d'escriure i a sota l'altra meitat («Mataró» i «Maresme», o al revés). En fallar hi surt la parella del que s'ha escrit («Manresa» i «Bages»): no delata la resposta de la ronda, i se n'aprèn una altra.
 - 1–4 jugadors al mateix dispositiu, en mode conquesta: torns alterns ronda a ronda, rellotge per jugador i comarques pintades amb el color de qui les encerta.
 - 3 intents per ronda, botó «Passa» i cronòmetre.

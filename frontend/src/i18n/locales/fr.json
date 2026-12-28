@@ -377,6 +377,7 @@
     "modalitat": "Mode de jeu",
     "somhi": "C'est parti !",
     "escriuNom": "Écris le nom…",
+    "jaEncertat": "déjà trouvé",
     "a11y": {
       "encert": "Correct !",
       "error": "Incorrect, réessaie.",
@@ -449,7 +450,12 @@
       "comarca": "Quelle comarque ?"
     },
     "triaOpcio": "Choisis-en une…",
-    "preguntaOnEs": "Où est…"
+    "preguntaOnEs": "Où est…",
+    "foraDeJoc": {
+      "comarca": "hors de la comarque {nomDe}",
+      "vegueria": "hors de la vegueria {nomDe}",
+      "provincia": "hors de la province {nomDe}"
+    }
   },
   "capitalComarca": {
     "context": "Jouer aux capitales de comarque",
@@ -463,6 +469,7 @@
     "preguntaComarca": "De quelle comarque {capital} est-il la capitale ?",
     "escriuCapital": "Écris la capitale…",
     "escriuComarca": "Écris la comarque…",
+    "noEsCapital": "pas une capitale de comarque",
     "nComarques": "{n} comarques"
   },
   "mapa": {

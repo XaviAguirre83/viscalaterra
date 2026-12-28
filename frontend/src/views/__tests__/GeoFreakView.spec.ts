@@ -340,6 +340,102 @@ describe('GeoFreakView — respondre escrivint', () => {
   })
 })
 
+describe('GeoFreakView — els noms que es poden escriure', () => {
+  const comarca = (codi: string, nom: string, municipis: [string, string][] = []) => ({
+    codi,
+    nom,
+    capitals: [],
+    municipis: municipis.map(([codiMunicipi, nomMunicipi]) => ({
+      codi: codiMunicipi,
+      nom: nomMunicipi,
+      comarca_codi: codi,
+      es_cap_comarca: false,
+      vegueria_codi: '01',
+      provincia_codi: '08',
+    })),
+  })
+  const MARESME = new Map([
+    ['080039', 'Alella'],
+    ['082824', 'Tiana'],
+  ])
+  const COMARQUES = [
+    comarca('21', 'Maresme', [...MARESME]),
+    comarca('41', 'Vallès Oriental', [['080964', 'Granollers']]),
+  ]
+
+  async function comencaDins(nivell: number, contenidor: string, objectius: string[]) {
+    useTerritorisStore().arbre = [
+      { codi: '08', nom: 'Barcelona', comarques: COMARQUES },
+      { codi: '25', nom: 'Lleida', comarques: [comarca('33', 'Segrià')] },
+    ]
+    await munta()
+    geofreak.defineixModalitat('comEsDiu')
+    geofreak.defineixNivell(nivell)
+    geofreak.defineixContenidor(contenidor)
+    geofreak.comencaPartida(objectius)
+    await flushPromises()
+  }
+  const comencaAlMaresme = () => comencaDins(5, '21', [...MARESME.keys()])
+
+  async function llista(text: string) {
+    await caixa().setValue(text)
+    return w.findAll('.joc-suggeriments button').map((b) => b.text())
+  }
+  async function envia(text: string) {
+    await caixa().setValue(text)
+    await retorn()
+  }
+  // Encerta la pregunta, i retorna quina era.
+  async function encerta() {
+    const nom = MARESME.get(objectiu())!
+    await envia(nom)
+    await aterra()
+    return nom
+  }
+  const avis = () => w.find('.joc-avis').text()
+
+  it('la llista els té tots, també els de fora del territori i els ja encertats', async () => {
+    await comencaAlMaresme()
+    expect(await llista('gra')).toEqual(['Granollers'])
+    const encertat = await encerta()
+    expect(await llista(encertat)).toEqual([encertat])
+  })
+
+  it('un de fora del territori és un error, i es diu per què', async () => {
+    await comencaAlMaresme()
+    const abans = objectiu()
+    await envia('Granollers')
+    expect(mapa.giraPeca).not.toHaveBeenCalled()
+    expect(geofreak.partida).toMatchObject({ objectiu: abans, errors: 1, encertades: [] })
+    expect(avis()).toBe('Granollers · fora del Maresme')
+    expect(anunci()).toBe('Incorrecte, torna-ho a provar. Granollers: fora del Maresme.')
+  })
+
+  it('jugant a comarques, igual', async () => {
+    await comencaDins(3, '08', ['21', '41'])
+    await envia('Segrià')
+    expect(geofreak.partida!.errors).toBe(1)
+    expect(avis()).toBe('Segrià · fora de la província de Barcelona')
+  })
+
+  it('un de ja encertat no compta', async () => {
+    await comencaAlMaresme()
+    const encertat = await encerta()
+    const abans = geofreak.partida
+    await envia(encertat)
+    expect(mapa.giraPeca).toHaveBeenCalledTimes(1)
+    expect(geofreak.partida).toEqual(abans)
+    expect(avis()).toBe(`${encertat} · ja s'ha encertat`)
+  })
+
+  it('la pista, en canvi, només ofereix els que queden al joc', async () => {
+    await comencaAlMaresme()
+    await prem('Pista')
+    const opcions = w.findAll('.joc-opcions button').map((b) => b.text())
+    expect(opcions.sort()).toEqual(['Alella', 'Tiana'])
+  })
+})
+
 describe('GeoFreakView — l’ona final', () => {
   async function completa() {
     await comenca(undefined, codis.slice(0, 1))
