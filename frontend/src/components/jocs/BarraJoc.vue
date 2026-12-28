@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import './jocs.css'
 
 // Context i pregunta de la partida a la barra de navegació (slot del
@@ -7,7 +8,8 @@ import './jocs.css'
 // nom del lloc, en <strong>, va ressaltat (regla a jocs.css: el <strong> pot
 // arribar de dins d'un altre component, com <I18nT>, on els estils scoped
 // d'aquí no hi arriben).
-defineProps<{
+const props = defineProps<{
+  // On es juga, sense el verb: "municipis del Maresme (Comarca)".
   context: string
   // Re-munta la pregunta (micro-animació d'entrada) a cada torn i objectiu:
   // més robust que una <Transition> que es pot interrompre.
@@ -16,11 +18,17 @@ defineProps<{
   // Jugador del torn (multijugador); null amb un sol jugador.
   jugador: { nom: string; color: string } | null
 }>()
+
+// La línia només es pot partir davant del parèntesi: en mòbil, el tipus de territori que
+// no hi cap passa a una segona línia, que no es veu.
+const contextUnit = computed(() => props.context.replace(/ (?!\()/g, '\u00a0'))
 </script>
 
 <template>
   <div class="joc-barra">
-    <span class="joc-barra__context">{{ context }}</span>
+    <span class="joc-barra__context">
+      <span class="joc-barra__verb">{{ $t('partida.jugantA') }}</span> {{ contextUnit }}
+    </span>
     <span
       v-if="mostraPregunta"
       :key="clauPregunta"
@@ -93,6 +101,7 @@ defineProps<{
   }
 
   .joc-barra__context {
+    max-width: 100%;
     font-size: var(--text-xs);
   }
 
@@ -112,6 +121,19 @@ defineProps<{
 @media (max-width: 768px) {
   .joc-barra {
     min-height: calc(1.3 * (var(--text-xs) + 2 * 1rem));
+    margin-left: 0;
+  }
+
+  /* El context, en una sola línia i amb el nom del territori sencer: sense el verb, i amb
+     el tipus ("(Vegueria)") només si hi cap. */
+  .joc-barra__verb {
+    display: none;
+  }
+
+  .joc-barra__context {
+    height: 1.3em;
+    white-space: normal;
+    text-align: center;
   }
 }
 
