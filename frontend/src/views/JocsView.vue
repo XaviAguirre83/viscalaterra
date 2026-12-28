@@ -107,6 +107,7 @@ function obreJoc(joc: (typeof JOCS)[number]) {
   border: 1px solid var(--color-vora, #e2e6ea);
   border-radius: var(--radi-lg, 16px);
   box-shadow: var(--ombra-1);
+  font: inherit;
   cursor: pointer;
   text-align: center;
   transition:
