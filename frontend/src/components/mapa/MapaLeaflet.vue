@@ -2682,6 +2682,12 @@ watch(
   }
 }
 
+/* Crèdits del mapa: una mica més grans, en un mòbil els del mapa ampliat ja no
+   caben en una sola línia. */
+.leaflet-control-attribution {
+  font-size: 0.6875rem;
+}
+
 /* Pins de llocs (resultats de la cerca). El DOM el crea Leaflet dinàmicament,
    per això l'estil va al bloc global (no scoped). */
 .pin-lloc {
