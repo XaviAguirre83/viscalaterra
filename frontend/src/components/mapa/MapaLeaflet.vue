@@ -2161,6 +2161,8 @@ watch(
   min-height: 0;
   width: 100%;
   position: relative;
+  /* Leaflet posa la seva lletra al contenidor, i tot el que hi ha a dins l'hereta */
+  font-family: var(--font-ui);
 }
 
 /* Engranatge d'opcions del mapa: overlay a la cantonada superior dreta
@@ -2222,7 +2224,9 @@ watch(
   padding: 8px 12px;
   border-radius: var(--radi-md, 10px);
   font-family: inherit;
-  font-size: 0.85rem;
+  /* Una mica més gran, els noms llargs («Santa Coloma de Gramenet») ja no hi
+     caben sencers. */
+  font-size: 0.8rem;
   box-shadow: var(--ombra-2, 0 1px 5px rgba(0, 0, 0, 0.4));
   pointer-events: none;
 }
@@ -2676,6 +2680,12 @@ watch(
   .leaflet-control-zoom {
     display: none;
   }
+}
+
+/* Crèdits del mapa: una mica més grans, en un mòbil els del mapa ampliat ja no
+   caben en una sola línia. */
+.leaflet-control-attribution {
+  font-size: 0.6875rem;
 }
 
 /* Pins de llocs (resultats de la cerca). El DOM el crea Leaflet dinàmicament,
