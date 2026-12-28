@@ -113,9 +113,9 @@ d'una transacció que es desfà.
 - **Només actes públics o d'entitats**: hi entren els de l'ajuntament, centres cívics, biblioteques,
   associacions, germandats, clubs i penyes (el quinto d'una penya barcelonista), i els mercats. Els
   d'un negoci o empresa privada (un espectacle del Cirque du Soleil, una obra en un teatre comercial,
-  el karaoke d'un bar, els tastos d'un celler, les projeccions d'un cinema, les visites d'un monument
-  que explota una societat) queden fora, encara que els anunciï turisme o l'ajuntament. Mira la sala
-  i l'organitzador; si no és clar, pregunta-ho.
+  el karaoke d'un bar, els tastos d'un celler, la cartellera d'una cadena de cinemes com Cinesa o
+  Balañá, les visites d'un monument que explota una societat) queden fora, encara que els anunciï turisme o l'ajuntament. Mira la sala
+  i l'organitzador; si no és clar, pregunta-ho. La cartellera d'un cinema petit de poble sí que hi va.
 - **El dia de mercat de cada poble interessa**: els mercats setmanals hi entren.
 
 També: capçalera del fitxer amb els mecanismes i les trampes, script a `backend/package.json` i tasca

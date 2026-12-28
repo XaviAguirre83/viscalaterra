@@ -34,7 +34,9 @@ export function datesEnCatala(text: string, any: number): DataText[] {
   )
   const mes = `(${MESOS.replace(/ /g, '|')})`
   const ANY = '(?: de (\\d{4})| \\((\\d{4})\\))?'
-  const HORA = '(?:,? (?:a les )?(\\d{1,2})(?:[.:](\\d{2}))? ?h)?\\.?$'
+  const HORA =
+    '(?:,? (?:a les |de )?(\\d{1,2})(?:[.:](\\d{2}))? ?h(?:ores)?' +
+    '(?: a (?:les )?\\d{1,2}(?:[.:]\\d{2})? ?h(?:ores)?)?)?\\.?$'
   const iso = (dia: string, nomMes: string, anyData: number) =>
     `${anyData}-${String(MESOS.split(' ').indexOf(nomMes) + 1).padStart(2, '0')}-${dia.padStart(2, '0')}`
   const hora = (h?: string, m?: string) => (h ? horaDe(`${h.padStart(2, '0')}:${m ?? '00'}`) : null)
@@ -83,6 +85,31 @@ export function datesProperes(text: string, avui: string): DataText[] {
   const dia = SETMANA.split(' ').indexOf(normalitza(text).split(/[ ,]/)[0] ?? '')
   const primera = dates[0]?.dataInici
   return dia >= 0 && primera && new Date(primera).getUTCDay() !== dia ? [] : dates
+}
+
+// L'única data que hi ha dins d'un text («Gran Quina – Dissabte 2 de Gener del 2027 –
+// AFA»), i el text sense ella. Si no se sap quan es va publicar, ha de dur l'any o el
+// dia de la setmana: si no, un acte de l'any passat semblaria d'enguany.
+export function dataDinsText(
+  text: string,
+  publicat: string | undefined,
+  avui: string
+): { data: DataText; resta: string } | null {
+  const patro = new RegExp(
+    `[\\s–-]*(?:\\bel (?:dia )?|\\bdia )?(?:\\b(${SETMANA.replace(/ /g, '|')}),? )?` +
+      `\\b(\\d{1,2}) (?:de |d['’])?(${MESOS.replace(/ /g, '|').replace('marc', 'març')})(?!\\p{L})` +
+      `(?: del? (\\d{4}))?`,
+    'giu'
+  )
+  const trobades = [...text.matchAll(patro)].flatMap(([tros, setmana, dia, mes, any]) => {
+    if (!publicat && !setmana && !any) return []
+    const escrita = `${setmana ? `${setmana} ` : ''}${dia} de ${mes}${any ? ` de ${any}` : ''}`
+    const [data] = datesProperes(escrita, publicat ?? avui)
+    return data && data.dataInici >= (publicat ?? '') ? [{ data, tros }] : []
+  })
+  const [primera] = trobades
+  if (!primera || trobades.some((t) => t.data.dataInici !== primera.data.dataInici)) return null
+  return { data: primera.data, resta: text.replace(primera.tros, '').trim() }
 }
 
 // Horari al principi d'un text («De 18.30 a 20 h», «17 h», «18.30 i 19.15 h») i el
