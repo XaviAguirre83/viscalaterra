@@ -7,8 +7,8 @@ sencers.
 El que ja és comú i només cal cridar:
 
 - `agenda-importa.ts`: l'importador sencer quan hi ha moltes fonts (baixa, neteja, aparella, desa i
-  avisa). La comarca només hi posa la llista de fonts, els pobles i els criteris. Models: la Cerdanya
-  i el Baix Camp.
+  avisa). La comarca només hi posa la llista de fonts, els pobles i els criteris. Models: la Cerdanya,
+  el Ripollès i el Baix Camp.
 - `agenda-comu.ts`: iCal de Plone, noms de poble (`pobleExacte`), què no és un acte (`esActe`),
   `intenta`, el que es repeteix cada setmana (`limitaRepetits`: només els propers 90 dies) i els
   repetits amb poques fonts (`desaContrastat`).
@@ -85,6 +85,9 @@ El que ja és comú i només cal cridar:
 - Ja ho fa `baixaDiputacioGirona`: la categoria «Agenda» (`/agenda/` o `/category/agenda/`), amb la
   data en un camp (`dd/mm/aaaa`, un o dos dies) o en text. L'hora i el lloc, si hi són, a l'extracte.
 - Barreja avisos i serveis, i un rang d'un mes sencer és el cartell del mes: no és cap acte.
+- La data del llistat no vol dir el mateix a tot arreu: a Ribes de Freser i Vilallonga de Ter és la de
+  publicació, i a Setcases, els dies que l'avís és visible. Amb `dataAlText`, la data es llegeix al
+  títol o a l'extracte; sense data de publicació, ha de dur l'any o el dia de la setmana.
 - Són totes al mateix servidor, que talla les connexions després d'unes desenes de peticions
   seguides: demana-hi poc i a poc a poc, també quan facis proves.
 
@@ -95,6 +98,18 @@ El que ja és comú i només cal cridar:
 - El CSV porta files sense fitxa publicada (403): no s'agafen. En actes de diversos dies, la fi pot
   ser la de la primera sessió: els que el llistat web mostra en marxa agafen les dates de la fitxa
   (`baixaReus`, a `importa-agenda-baix-camp.ts`).
+
+## Calendari d'Outlook incrustat (`outlook.office365.com/owa/calendar/…/calendar.html`)
+
+- El mateix enllaç acabat en `calendar.ics` és un iCal públic: `baixaPlone` amb `ical`. No porta
+  adreça per acte (posa-hi `#<data>-<títol>`) i les repeticions (`RRULE`) no es despleguen.
+- Model: Campdevànol, a `importa-agenda-ripolles.ts`.
+
+## JEvents (Joomla; `month.calendar`, `icalrepeat.detail`)
+
+- Una pàgina per mes (`…/month.calendar/2027/01/15/-`); el títol i l'hora són a l'etiqueta de cada
+  acte, amb les entitats escapades dues vegades.
+- Model: Sant Joan de les Abadesses, a `importa-agenda-ripolles.ts`.
 
 ## LSVR (`/wp-json/wp/v2/lsvr_event`)
 
@@ -135,6 +150,10 @@ El que ja és comú i només cal cridar:
 
 ## Trampes comunes
 
+- Prova cada font també **des del servidor** (`ssh vlt-staging 'curl …'`), fitxes incloses: n'hi ha que
+  responen al portàtil i bloquegen el servidor. Les que bloquegen s'apunten al document de pendents.
+- Una llista pot estar limitada sense dir-ho (Ripollès Turisme només ensenya 16 actes i ignora
+  `/page/2/`): els altres surten del mapa del web (`…-sitemap.xml`), amb la data de modificació.
 - Un enllaç compartit per diverses dates fa que els repetits es confonguin (es reconeixen per
   l'enllaç): afegeix-hi la data (`#2026-12-30`).
 - Hi ha ajuntaments que posen data, hora i lloc dins del títol (Vandellòs), i l'iCal els dona un

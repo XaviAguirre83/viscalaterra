@@ -21,6 +21,7 @@
     "importa-agenda-alt-urgell": "tsx src/scripts/importa-agenda-alt-urgell.ts",
     "importa-agenda-baix-camp": "tsx src/scripts/importa-agenda-baix-camp.ts",
     "importa-agenda-cerdanya": "tsx src/scripts/importa-agenda-cerdanya.ts",
+    "importa-agenda-ripolles": "tsx src/scripts/importa-agenda-ripolles.ts",
     "classifica-esdeveniments-existents": "tsx src/scripts/classifica-esdeveniments-existents.ts",
     "convida": "tsx src/scripts/convida.ts",
     "comprova-cataleg-subtemes": "tsx src/scripts/comprova-cataleg-subtemes.ts"

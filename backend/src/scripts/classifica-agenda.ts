@@ -47,6 +47,9 @@ const PARAULES_CLAU: Record<string, string[]> = {
     'reis dorient',
     'campament reial',
     'emissaris reials',
+    'carter reial',
+    'cartera reial',
+    'carnestoltes',
   ],
   'acte-religios': ['missa', 'misa', 'processo', 'patrona', 'patro', 'pessebre', 'via crucis'],
   'ball-bastons': ['ball de bastons', 'bastoners'],
@@ -69,7 +72,7 @@ const PARAULES_CLAU: Record<string, string[]> = {
 
   // divulgacio
   exposicio: ['exposicio'],
-  'visita-guiada': ['visita guiada', 'visita teatralitzada', 'visita comentada'],
+  'visita-guiada': ['visita guiada', 'visites guiades', 'visita teatralitzada', 'visita comentada'],
   xerrada: [
     'xerrada',
     'conferencia',
@@ -83,13 +86,22 @@ const PARAULES_CLAU: Record<string, string[]> = {
 
   // esports
   'caminada-popular': ['caminada'],
-  'cursa-popular': ['cursa popular', 'cursa de', 'marxa popular', 'sant silvestre'],
+  'cursa-popular': [
+    'cursa popular',
+    'cursa de',
+    'marxa popular',
+    'sant silvestre',
+    'trail',
+    'batega el bac',
+    'surroca amunt',
+  ],
   partit: ['partit de futbol', 'partit de basquet'],
   'patinatge-gel': ['patinatge sobre gel', 'pista de gel'],
   torneig: ['torneig', 'concurs', 'competicio'],
   'torneig-escacs': ['escacs'],
 
   // fires-mercats
+  'fires-mercats': ['fira de les 40 hores'],
   'fira-artesania': ['fira dartesania', 'mercat dartesania', 'mercat artesa'],
   'fira-nadal': ['fira de nadal', 'mercat de nadal', 'mercat artesanal de nadal'],
   'fira-gastronomica': ['fira gastronomica', 'mostra gastronomica'],
@@ -97,13 +109,13 @@ const PARAULES_CLAU: Record<string, string[]> = {
   'mercat-setmanal': ['mercat setmanal'],
 
   // espectacles
-  ball: ['ball popular', 'havaneres', 'silent disco'],
+  ball: ['ball popular', 'ball de diumenge', 'havaneres', 'silent disco'],
   cinema: ['cinema', 'cine', 'documental', 'docs del mes', 'pellicula', 'curtmetratge'],
   'cinema-fresca': ['cinema a la fresca'],
-  concert: ['concert', 'jazz'],
+  concert: ['concert', 'jazz', 'orquestra simfonica', 'femap'],
   dansa: ['dansa'],
   performance: ['performance', 'installacio'],
-  teatre: ['teatre', 'obra de teatre'],
+  teatre: ['teatre', 'obra de teatre', 'pastorets'],
 
   // nens
   'animacio-infantil': [
@@ -174,7 +186,17 @@ const DIADES: Record<string, string> = {
 // Sense límit al final perquè hi encaixin els plurals ('concert' dins
 // 'concerts'), tret de les paraules curtes que són l'inici d'una altra
 // ('missa'/'missatge', 'patro'/'patronat'): aquestes, senceres (o en plural).
-const SENCERES = new Set(['missa', 'misa', 'cine', 'patro', 'patrona', 'circ', 'cap dan', ...QUINA])
+const SENCERES = new Set([
+  'missa',
+  'misa',
+  'cine',
+  'patro',
+  'patrona',
+  'circ',
+  'cap dan',
+  'trail',
+  ...QUINA,
+])
 
 // El que no pot anar just davant de la paraula (expressió regular):
 //  - «la formació» sol ser un grup musical («Concert de la formació…»), no un curs.

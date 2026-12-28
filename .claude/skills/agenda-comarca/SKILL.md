@@ -113,9 +113,9 @@ d'una transacció que es desfà.
 - **Només actes públics o d'entitats**: hi entren els de l'ajuntament, centres cívics, biblioteques,
   associacions, germandats, clubs i penyes (el quinto d'una penya barcelonista), i els mercats. Els
   d'un negoci o empresa privada (un espectacle del Cirque du Soleil, una obra en un teatre comercial,
-  el karaoke d'un bar, els tastos d'un celler, les projeccions d'un cinema, les visites d'un monument
-  que explota una societat) queden fora, encara que els anunciï turisme o l'ajuntament. Mira la sala
-  i l'organitzador; si no és clar, pregunta-ho.
+  el karaoke d'un bar, els tastos d'un celler, la cartellera d'una cadena de cinemes com Cinesa o
+  Balañá, les visites d'un monument que explota una societat) queden fora, encara que els anunciï turisme o l'ajuntament. Mira la sala
+  i l'organitzador; si no és clar, pregunta-ho. La cartellera d'un cinema petit de poble sí que hi va.
 - **El dia de mercat de cada poble interessa**: els mercats setmanals hi entren.
 
 També: capçalera del fitxer amb els mecanismes i les trampes, script a `backend/package.json` i tasca
@@ -157,8 +157,10 @@ dubtes. Commit, PR i desplegament, només amb el permís de l'usuari.
 
 1. Branca `feat/agenda-<comarca>`, PR, CI en verd, fusió.
 2. Actions → «Desplega a staging».
-3. El botó **no executa importadors**. L'usuari el llança des del portàtil (demana la contrasenya de
-   sudo):
+3. Una comarca **sense cap acte** s'importa sola un minut després d'arrencar el servidor
+   (`programats.ts`; el `nom` de la tasca ha de ser el començament de `font`). Si ja en té, el botó no
+   executa l'importador: s'espera a dilluns o l'usuari el llança des del portàtil (demana la contrasenya
+   de sudo):
    ```bash
    ssh -t vlt-staging 'cd ~/viscalaterra && sudo docker compose -f docker-compose.prod.yml exec -T backend node dist/scripts/importa-agenda-<comarca>.js'
    ```
