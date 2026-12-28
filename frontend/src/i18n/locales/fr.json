@@ -74,7 +74,7 @@
   "nivells": {
     "provincia": "Province",
     "vegueria": "Vegueria",
-    "comarca": "Comarca",
+    "comarca": "Comarque",
     "municipi": "Commune"
   },
   "fitxa": {
@@ -437,7 +437,7 @@
       "n2": "Comarques d'une vegueria",
       "n3": "Comarques d'une province",
       "n4": "Toutes les comarques",
-      "n5": "Communes d'une comarca",
+      "n5": "Communes d'une comarque",
       "n6": "Communes d'une vegueria",
       "n7": "Communes d'une province",
       "n8": "Toutes les communes de Catalogne"
@@ -453,23 +453,23 @@
     "triaContenidor": {
       "vegueria": "Quelle vegueria ?",
       "provincia": "Quelle province ?",
-      "comarca": "Quelle comarca ?"
+      "comarca": "Quelle comarque ?"
     },
     "triaOpcio": "Choisis-en une…",
     "preguntaOnEs": "Où est…"
   },
   "capitalComarca": {
-    "context": "Jouer aux capitales de comarca",
+    "context": "Jouer aux capitales de comarque",
     "modalitats": {
       "quinaCapital": "Quelle est la capitale de... ?",
-      "quinaCapitalDesc": "On te donne la comarca, écris sa capitale",
-      "quinaComarca": "De quelle comarca est-ce la capitale... ?",
-      "quinaComarcaDesc": "On te donne la capitale, écris sa comarca"
+      "quinaCapitalDesc": "On te donne la comarque, écris sa capitale",
+      "quinaComarca": "De quelle comarque est-ce la capitale... ?",
+      "quinaComarcaDesc": "On te donne la capitale, écris sa comarque"
     },
     "preguntaCapital": "Quelle est la capitale {nomDe} ?",
-    "preguntaComarca": "De quelle comarca {capital} est-il la capitale ?",
+    "preguntaComarca": "De quelle comarque {capital} est-il la capitale ?",
     "escriuCapital": "Écris la capitale…",
-    "escriuComarca": "Écris la comarca…",
+    "escriuComarca": "Écris la comarque…",
     "nComarques": "{n} comarques"
   },
   "mapa": {

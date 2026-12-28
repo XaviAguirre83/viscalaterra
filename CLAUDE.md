@@ -387,6 +387,7 @@ Els botons `+`/`−` de Leaflet s'oculten en mòbil (`display: none`). El zoom e
 - Cuatro niveles de líneas delimitantes según opacidad/grosor (ver `viscalaterra_plan.md`)
 - Inspiración visual: meteo.cat (Catalunya destacada, resto de España en tenue)
 - Idioma principal de la interfaz: català
+- Cómo se dice «comarca»: en inglés, «county» (plural, «counties»); en francés, «comarque». «Vegueria» no se traduce
 - **Selecció visual al mapa**: únicament la capa de municipis mostra farcit de color; comarques, vegueries i províncies mantenen àrea transparent (sols es pinten les línies delimitadores)
 - **Colors de hover de comarques**: hereta el color de la seva província; les 4 transfrontereres (Berguedà, Cerdanya, Osona, Selva) usen una mescla RGB ponderada pel % de municipis per província
 

@@ -1,6 +1,6 @@
 # Legal notice
 
-Last updated: 20 November 2026
+Last updated: 28 December 2026
 
 ## 1. Owner
 
@@ -15,7 +15,7 @@ The name viscalaterra.cat, the logo, and the animation and text “La terra” i
 Third-party content comes from these sources, under these licences:
 
 - **Background map:** Mapa base from the Institut Cartogràfic i Geològic de Catalunya (ICGC), under CC BY 4.0. Outside Catalonia, data © OpenMapTiles and © OpenStreetMap contributors (ODbL licence).
-- **Boundaries of provinces, vegueries, comarques and municipalities:** ICGC, under CC BY 4.0.
+- **Boundaries of provinces, vegueries, counties and municipalities:** ICGC, under CC BY 4.0.
 - **Places:** open data from public administrations. Each place shows its source.
 - **Territory data** (official websites, Wikipedia articles, coats of arms and flags): Wikidata, under CC0.
 - **Coats of arms and flags:** images from Wikimedia Commons under free licences or in the public domain. When you enlarge one, its author and licence are shown. They are official symbols of the municipalities and are shown for information purposes.
