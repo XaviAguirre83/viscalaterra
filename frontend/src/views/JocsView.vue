@@ -31,11 +31,6 @@ function obreJoc(joc: (typeof JOCS)[number]) {
   <div class="jocs-layout">
     <PanellFiltres />
     <div class="jocs-cos">
-      <header class="jocs-capcalera">
-        <h1>{{ $t('jocs.titol') }}</h1>
-        <p>{{ $t('jocs.subtitol') }}</p>
-      </header>
-
       <div class="jocs-graella">
         <button
           v-for="joc in JOCS"
@@ -92,26 +87,6 @@ function obreJoc(joc: (typeof JOCS)[number]) {
   background:
     radial-gradient(ellipse 90% 65% at 50% -12%, rgba(45, 106, 45, 0.1), transparent 70%),
     var(--color-fons, #eef1f4);
-}
-
-.jocs-capcalera {
-  max-width: 1000px;
-  margin: 0 auto 28px;
-  text-align: center;
-}
-
-.jocs-capcalera h1 {
-  font-family: var(--font-display);
-  font-size: var(--text-titol, 1.8rem);
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  color: var(--color-text-fort, #1a2635);
-}
-
-.jocs-capcalera p {
-  margin-top: 6px;
-  font-size: var(--text-base);
-  color: var(--color-text-secundari, #737373);
 }
 
 .jocs-graella {
