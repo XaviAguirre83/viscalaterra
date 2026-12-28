@@ -587,6 +587,7 @@ per torns al mateix dispositiu, sense xarxa:
     5 s de mitjana → 0,5; 15 s → 0,25
 
 - El rànking **distingeix entre modalitats**: rànking nom→mapa i rànking mapa→nom per separat.
+- **Idea de futur**: un recorregut per nivells per als usuaris registrats (vegeu «Plans de futur»).
 
 ### Escuts i banderes (joc previst)
 
@@ -706,6 +707,25 @@ Un assistent d'intel·ligència artificial integrat a la plataforma per ajudar l
   - Descobriment aleatori ("sorprèn-me amb alguna cosa a prop meu", amb geolocalització)
   - Possible presentadora del mòdul Jocs (trivial geogràfic amb personalitat pròpia)
 - **Integració tècnica:** Socket.io (ja al stack) + API de Claude amb streaming de respostes
+
+### Geodèria: recorregut per nivells (usuaris registrats)
+
+Un recorregut a l'estil de Duolingo, on es van desbloquejant nivells de dificultat: es comença per les províncies i s'acaba amb tots els municipis de Catalunya. La base ja hi és: són els nou nivells del joc (vegeu «Geodèria») i, comptant cada comarca, vegueria i província per separat, surten unes 70 etapes.
+
+**Proposta: que el recorregut sigui el mateix mapa**, en lloc d'una llista d'etapes.
+
+1. **Escalfament**, en ordre: províncies, vegueries i comarques.
+2. **S'obre el mapa**: cadascú tria per quina comarca comença, segurament la seva. Són uns 22 municipis de mitjana, una partida curta.
+3. **Proves grans**: en completar totes les comarques d'una vegueria es desbloqueja la vegueria sencera; més endavant, les províncies i, al final, tot Catalunya.
+
+El que se supera queda pintat al mapa de cada usuari («la meva Catalunya, 17 de 43 comarques»): un motiu per registrar-se i per tornar-hi.
+
+- **Un mode a part.** La partida lliure continua oberta a tothom i amb tots els nivells: registrar-se no ha de treure res.
+- **Cal desar les partides** dels usuaris registrats a la base de dades, que encara no es fa. És el mateix que necessiten la pestanya «Puntuacions» de l'espai d'usuari i els rànquings.
+- **Per decidir:**
+  - Què vol dir superar una etapa. Idea: d'una a tres estrelles segons els errors i les pistes, i un repàs del que més es falla.
+  - Què desbloqueja cada província: les vegueries no en segueixen els límits.
+  - Si cada modalitat («On és...?» i «Com es diu...?») té el seu recorregut.
 
 ### Viscalaterra Països Catalans
 
