@@ -61,8 +61,9 @@ describe('el dia del poema real', () => {
     expect(dia.lluna(0).opacitat).toBe(1)
   })
 
-  it('al mig del poema és ple dia, amb el sol dalt de tot i sense lluna', () => {
-    for (const t of [guio.durada * 0.4, guio.durada / 2, guio.durada * 0.6]) {
+  it('de la plaça a la sardana és ple dia, amb el sol dalt de tot i sense lluna', () => {
+    const q = guio.quan
+    for (const t of [q('castells'), q('gegants'), guio.durada / 2, q('sardana')]) {
       expect(dia.llum(t)).toBe(1)
       expect(dia.sol(t).y).toBeLessThan(12)
       expect(dia.lluna(t).opacitat).toBe(0)

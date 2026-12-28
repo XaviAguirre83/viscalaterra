@@ -1,5 +1,5 @@
 /**
- * Escena 7 · La taula («Visc a la terra que ens asseu a taula… un porró que ronda»).
+ * Escena 8 · La taula («Visc a la terra que ens asseu a taula… un porró que ronda»).
  *
  * Una taula llarga, parada al carrer sota un fil de bombetes. La gent s'hi
  * asseu i la càmera la recorre de cap a cap: els calçots (i les mans brutes),

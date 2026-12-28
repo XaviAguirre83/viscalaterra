@@ -411,7 +411,54 @@ export const FRASES: FraseTerra[] = [
     deriva: 'esquerra',
   },
 
-  // ── Estrofa 7 · La taula ─────────────────────────────────────────────
+  // ── Estrofa 7 · L'any en festes ──────────────────────────────────────
+  {
+    linies: ['Terra que compta', "l'any en festes:"],
+    despres: 1.5,
+    tempsParaules: [
+      [0.0, 0.4, 0.6], // Terra · que · compta
+      [1.2, 1.5, 1.8], // l'any · en · festes:
+    ],
+    x: -470,
+    y: 6,
+    deriva: 'esquerra',
+  },
+  {
+    linies: ['la Castanyera', 'ens visita a la tardor,'],
+    despres: 1.2,
+    tempsParaules: [
+      [0.0, 0.3], // la · Castanyera
+      [1.2, 1.4, 1.8, 2.0, 2.2], // ens · visita · a · la · tardor,
+    ],
+    x: 150,
+    y: 6,
+    deriva: 'dreta',
+  },
+  {
+    // La pausa després de «pal…» és el temps dels cops de bastó.
+    linies: ['el Tió de Nadal i un pal…', 'el nostre regal,'],
+    despres: 1.2,
+    tempsParaules: [
+      [0.0, 0.3, 0.7, 0.9, 1.4, 1.6, 1.9], // el · Tió · de · Nadal · i · un · pal…
+      [3.1, 3.3, 3.7], // el · nostre · regal,
+    ],
+    x: -470,
+    y: 6,
+    deriva: 'esquerra',
+  },
+  {
+    linies: ['i les fogueres de Sant Joan', 'atiades per la Flama del Canigó.'],
+    despres: 1.3,
+    tempsParaules: [
+      [0.0, 0.2, 0.5, 1.0, 1.2, 1.5], // i · les · fogueres · de · Sant · Joan
+      [2.2, 2.7, 2.9, 3.1, 3.6, 3.8], // atiades · per · la · Flama · del · Canigó.
+    ],
+    x: 150,
+    y: 6,
+    deriva: 'dreta',
+  },
+
+  // ── Estrofa 8 · La taula ─────────────────────────────────────────────
   {
     linies: ['Visc a la terra', 'que ens asseu a taula,'],
     despres: 1.0,

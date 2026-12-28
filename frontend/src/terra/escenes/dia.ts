@@ -1,9 +1,9 @@
 /**
  * El dia: el poema passa en una jornada sencera. Comença de nit, amb lluna i
  * estels; surt el sol sobre el mar, s'enfila fins dalt de tot i s'hi està durant
- * el tram central; després baixa, i es torna a fer de nit per al sopar i el clam
- * final, amb la lluna travessant el cel. El bucle empalma net: la nit del final
- * és la mateixa del principi.
+ * el tram central; després baixa, i es torna a fer de nit per a les
+ * festes de l'any, el sopar i el clam final, amb la lluna travessant el cel. El
+ * bucle empalma net: la nit del final és la mateixa del principi.
  *
  * Mòdul pur (sense DOM), testejable: on són el sol i la lluna a cada instant i
  * quanta claror hi ha. Com tot, s'ancora a paraules del poema.
@@ -138,8 +138,11 @@ export function clausLluna(guio: Guio): ClauAstre[] {
     [surt + 1.5, 268, 62, 0.45],
     [posta, 250, 40, 0.6],
     [posta + 2, 215, 26, 1],
-    // Nit: travessa el cel durant el sopar…
-    [q('calçots'), 112, 14, 1],
+    // Nit: travessa el cel durant les festes (entre el text i els dibuixos)…
+    [q('castanyera'), 128, 15, 1],
+    [q('regal'), 78, 12, 1],
+    // …i durant el sopar…
+    [q('calçots'), 24, 11, 1],
     [q('ronda'), -94, 10, 1],
     // …i s'atura a ponent per al brindis i el clam.
     [guio.frase('mar', 1).entra, -125, 10.5, 1],

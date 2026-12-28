@@ -36,6 +36,12 @@ la Morena de la serra \
 que vetlla el país des de l'abadia, \
 on escolanets posen veu al silenci.
 
+Terra que compta l'any en festes: \
+la Castanyera ens visita a la tardor, \
+el Tió de Nadal i un pal… el nostre regal, \
+i les fogueres de Sant Joan \
+atiades per la Flama del Canigó.
+
 Visc a la terra que ens asseu a taula, \
 amb calçots i mans brutes, \
 botifarra amb mongetes, \
