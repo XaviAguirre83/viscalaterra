@@ -19,10 +19,24 @@ import { mapa } from './mapaSimulat'
 
 vi.mock('@/components/mapa/MapaLeaflet.vue', () => import('./mapaSimulat'))
 
+// Cada comarca, amb les seves capitals i un municipi que no ho és.
+const comarca = (codi: string, nom: string, capitals: string[], altre: string) => ({
+  codi,
+  nom,
+  capitals,
+  municipis: [...capitals, altre].map((nomMunicipi, i) => ({
+    codi: `08${codi}${i}`,
+    nom: nomMunicipi,
+    comarca_codi: codi,
+    es_cap_comarca: nomMunicipi !== altre,
+    vegueria_codi: '01',
+    provincia_codi: '08',
+  })),
+})
 const COMARQUES = [
-  { codi: '07', nom: 'Bages', municipis: [], capitals: ['Manresa'] },
-  { codi: '21', nom: 'Maresme', municipis: [], capitals: ['Mataró'] },
-  { codi: '40', nom: 'Vallès Occidental', municipis: [], capitals: ['Sabadell', 'Terrassa'] },
+  comarca('07', 'Bages', ['Manresa'], 'Artés'),
+  comarca('21', 'Maresme', ['Mataró'], 'Calella'),
+  comarca('40', 'Vallès Occidental', ['Sabadell', 'Terrassa'], 'Rubí'),
 ]
 
 let w: VueWrapper
@@ -134,6 +148,47 @@ describe('CapitalComarcaView — la peça que es gira', () => {
     await escriu('')
     expect(joc.partida!.encertades).toHaveLength(1)
     expect(mapa.giraPeca).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('CapitalComarcaView — els noms que es poden escriure', () => {
+  async function llista(text: string) {
+    await w.find('.joc-pregunta input').setValue(text)
+    return w.findAll('.joc-suggeriments button').map((b) => b.text())
+  }
+  const avis = () => w.find('.joc-avis').text()
+
+  it('quinaCapital: tots els municipis; un que no és capital és un error, i es diu', async () => {
+    await comenca('quinaCapital')
+    expect(await llista('cal')).toEqual(['Calella'])
+    await escriu('calella')
+    expect(mapa.giraPeca).not.toHaveBeenCalled()
+    expect(joc.partida).toMatchObject({ objectiu: '21', encertades: [], errors: 1 })
+    expect(avis()).toBe('Calella · no és capital de comarca')
+    expect(anunci()).toBe('Incorrecte, torna-ho a provar. Calella: no és capital de comarca.')
+  })
+
+  it.each([
+    ['quinaCapital', ['Mataró', 'Manresa']],
+    ['quinaComarca', ['Maresme', 'Bages']],
+  ] as const)('%s: les encertades també hi són, però no compten', async (m, [una, altra]) => {
+    await comenca(m, ['21', '07'])
+    const encertada = joc.partida!.objectiu === '21' ? una : altra
+    await escriu(encertada)
+    await aterra()
+    expect(await llista(encertada)).toEqual([encertada])
+    const abans = joc.partida
+    await escriu(encertada)
+    expect(mapa.giraPeca).toHaveBeenCalledTimes(1)
+    expect(joc.partida).toEqual(abans)
+    expect(avis()).toBe(`${encertada} · ja s'ha encertat`)
+  })
+
+  it('la pista, en canvi, només ofereix capitals de les que queden', async () => {
+    await comenca('quinaCapital')
+    await prem('Pista')
+    const opcions = w.findAll('.joc-opcions button').map((b) => b.text())
+    expect(opcions.sort()).toEqual(['Manresa', 'Mataró', 'Sabadell'])
   })
 })
 

@@ -377,6 +377,7 @@
     "modalitat": "Modalitat",
     "somhi": "Som-hi!",
     "escriuNom": "Escriu el nom…",
+    "jaEncertat": "ja s'ha encertat",
     "a11y": {
       "encert": "Correcte!",
       "error": "Incorrecte, torna-ho a provar.",
@@ -449,7 +450,12 @@
       "comarca": "Quina comarca?"
     },
     "triaOpcio": "Tria'n una…",
-    "preguntaOnEs": "On és..."
+    "preguntaOnEs": "On és...",
+    "foraDeJoc": {
+      "comarca": "fora {nomDe}",
+      "vegueria": "fora de la vegueria {nomDe}",
+      "provincia": "fora de la província {nomDe}"
+    }
   },
   "capitalComarca": {
     "context": "Jugant a capitals de comarca",
@@ -463,6 +469,7 @@
     "preguntaComarca": "De quina comarca és capital {capital}?",
     "escriuCapital": "Escriu la capital…",
     "escriuComarca": "Escriu la comarca…",
+    "noEsCapital": "no és capital de comarca",
     "nComarques": "{n} comarques"
   },
   "mapa": {

@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, it, expect, vi } from 'vitest'
+import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import CaixaResposta from '../CaixaResposta.vue'
 import type { Candidat } from '@/data/partida'
@@ -10,12 +11,13 @@ const CANDIDATS: Candidat[] = [
   { codi: '40', nom: 'Sabadell' },
   { codi: '40', nom: 'Terrassa' },
   { codi: '07', nom: 'Manresa' },
+  { codi: '081121', nom: 'Manlleu' },
 ]
 
-function muntar(opcionsPista: Candidat[] | null = null) {
+function muntar(opcionsPista: Candidat[] | null = null, candidats = CANDIDATS) {
   return mount(CaixaResposta, {
     props: {
-      candidats: CANDIDATS,
+      candidats,
       opcionsPista,
       placeholder: 'Escriu…',
       etiqueta: 'Resposta',
@@ -45,39 +47,46 @@ beforeAll(() => {
 })
 
 describe('CaixaResposta.vue', () => {
-  it('suggereix els candidats que contenen el text, sense accents ni majúscules', async () => {
+  it('la llista surt a partir de la tercera lletra', async () => {
     const w = muntar()
-    await w.find('input').setValue('MATARO')
-    expect(w.findAll('.joc-suggeriments button').map((b) => b.text())).toEqual(['Mataró'])
-    await w.find('input').setValue('a')
-    expect(w.findAll('.joc-suggeriments button').length).toBeGreaterThan(1)
+    const llista = () => w.findAll('.joc-suggeriments button').map((b) => b.text())
+    await w.find('input').setValue('MA')
+    expect(llista()).toEqual([])
+    await w.find('input').setValue('MAN')
+    expect(llista()).toEqual(['Manlleu', 'Manresa'])
     w.unmount()
   })
 
-  it('Enter amb un únic suggeriment respon el seu codi i buida la caixa', async () => {
+  it('Enter amb un únic suggeriment el respon i buida la caixa', async () => {
     const w = muntar()
     const input = w.find('input')
     await input.setValue('grano')
     await input.trigger('keydown', { key: 'Enter' })
-    expect(w.emitted('respon')).toEqual([['41']])
+    expect(w.emitted('respon')).toEqual([['41', 'Granollers']])
     expect((input.element as HTMLInputElement).value).toBe('')
     w.unmount()
   })
 
   it('Enter amb el text exacte respon encara que hi hagi més suggeriments', async () => {
-    const w = muntar()
+    const w = muntar(null, [
+      { codi: 'a', nom: 'Garrigàs' },
+      { codi: 'b', nom: 'la Garriga' },
+    ])
     const input = w.find('input')
-    await input.setValue('vic')
+    await input.setValue('garriga')
+    expect(w.findAll('.joc-suggeriments button')).toHaveLength(2)
     await input.trigger('keydown', { key: 'Enter' })
-    expect(w.emitted('respon')).toEqual([['24']])
+    expect(w.emitted('respon')).toEqual([['b', 'la Garriga']])
     w.unmount()
   })
 
   it('Enter amb un text ambigu no respon (no penalitza)', async () => {
     const w = muntar()
     const input = w.find('input')
-    await input.setValue('a')
-    await input.trigger('keydown', { key: 'Enter' })
+    for (const text of ['ma', 'man']) {
+      await input.setValue(text)
+      await input.trigger('keydown', { key: 'Enter' })
+    }
     expect(w.emitted('respon')).toBeUndefined()
     w.unmount()
   })
@@ -85,11 +94,11 @@ describe('CaixaResposta.vue', () => {
   it('les fletxes ressalten un suggeriment i Enter el respon', async () => {
     const w = muntar()
     const input = w.find('input')
-    await input.setValue('ma') // Mataró, Manresa
+    await input.setValue('man') // Manlleu, Manresa
     await input.trigger('keydown', { key: 'ArrowDown' })
     await input.trigger('keydown', { key: 'ArrowDown' })
     await input.trigger('keydown', { key: 'Enter' })
-    expect(w.emitted('respon')).toEqual([['07']])
+    expect(w.emitted('respon')).toEqual([['07', 'Manresa']])
     w.unmount()
   })
 
@@ -100,7 +109,10 @@ describe('CaixaResposta.vue', () => {
     await input.trigger('keydown', { key: 'Enter' })
     await input.setValue('sabadell')
     await input.trigger('keydown', { key: 'Enter' })
-    expect(w.emitted('respon')).toEqual([['40'], ['40']])
+    expect(w.emitted('respon')).toEqual([
+      ['40', 'Terrassa'],
+      ['40', 'Sabadell'],
+    ])
     w.unmount()
   })
 
@@ -109,12 +121,12 @@ describe('CaixaResposta.vue', () => {
       { codi: '21', nom: 'Mataró' },
       { codi: '24', nom: 'Vic' },
     ])
-    await w.find('input').setValue('ma')
+    await w.find('input').setValue('man')
     expect(w.find('.joc-suggeriments').exists()).toBe(false)
     const opcions = w.findAll('.joc-opcions button')
     expect(opcions.map((b) => b.text())).toEqual(['Mataró', 'Vic'])
     await opcions[1]!.trigger('mousedown')
-    expect(w.emitted('respon')).toEqual([['24']])
+    expect(w.emitted('respon')).toEqual([['24', 'Vic']])
     w.unmount()
   })
 
@@ -130,6 +142,28 @@ describe('CaixaResposta.vue', () => {
     expect(w.emitted('respon')).toBeUndefined()
     w.unmount()
   })
+
+  it('un avís se’n va en tornar a escriure, o sol al cap d’una estona', async () => {
+    vi.useFakeTimers()
+    const w = muntar()
+    const avis = () => w.find('.joc-avis')
+    w.vm.avisa({ nom: 'Granollers', detall: 'fora del Maresme' }, true)
+    await nextTick()
+    expect(avis().text()).toBe('Granollers · fora del Maresme')
+    expect(avis().classes()).toContain('joc-avis--error')
+    await w.find('input').setValue('m')
+    expect(avis().exists()).toBe(false)
+
+    await w.find('input').setValue('')
+    w.vm.avisa({ nom: 'Mataró', detall: 'ja s’ha encertat' }, false)
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(avis().classes()).not.toContain('joc-avis--error')
+    expect(w.find('input').classes()).not.toContain('joc-resposta--sacseig')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(avis().exists()).toBe(false)
+    w.unmount()
+    vi.useRealTimers()
+  })
 })
 
 describe('CaixaResposta.vue — el teclat del mòbil', () => {
@@ -140,7 +174,7 @@ describe('CaixaResposta.vue — el teclat del mòbil', () => {
     input.element.focus()
     await input.setValue('vic')
     await input.trigger('keydown', { key: 'Enter' })
-    expect(w.emitted('respon')).toEqual([['24']])
+    expect(w.emitted('respon')).toEqual([['24', 'Vic']])
     const enfocada = document.activeElement === input.element
     w.unmount()
     return enfocada

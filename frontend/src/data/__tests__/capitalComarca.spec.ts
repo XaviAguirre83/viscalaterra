@@ -53,10 +53,30 @@ describe('capitalComarca — capitals', () => {
     expect(triaCapital([], () => 0)).toBe('')
   })
 
-  it('candidatsCapitals: totes les capitals de les comarques donades, per ordre alfabètic', () => {
-    const capitals = capitalsPerComarca(COMARQUES)
-    expect(candidatsCapitals(capitals, ['40', '21'])).toEqual([
+  it('candidatsCapitals: tots els municipis; les capitals, amb el codi de la comarca', () => {
+    const municipi = (
+      codi: string,
+      nom: string,
+      comarca_codi: string,
+      es_cap_comarca: boolean
+    ) => ({
+      codi,
+      nom,
+      comarca_codi,
+      es_cap_comarca,
+      vegueria_codi: '01',
+      provincia_codi: '08',
+    })
+    expect(
+      candidatsCapitals([
+        municipi('081213', 'Mataró', '21', true),
+        municipi('080353', 'Calella', '21', false),
+        municipi('081878', 'Sabadell', '40', true),
+        municipi('082798', 'Terrassa', '40', true),
+      ])
+    ).toEqual([
       { codi: '21', nom: 'Mataró' },
+      { codi: '080353', nom: 'Calella' },
       { codi: '40', nom: 'Sabadell' },
       { codi: '40', nom: 'Terrassa' },
     ])

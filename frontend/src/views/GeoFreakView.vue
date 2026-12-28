@@ -40,7 +40,7 @@ import '@/components/jocs/jocs.css'
 // Geodèria — joc d'identificació territorial (spec: viscalaterra_plan.md § Geodèria).
 // Abans es deia GeoFreak, i el codi (fitxers, store, claus i18n) en conserva el nom.
 // Dues modalitats jugables: «On és...?» (clic al mapa) i «Com es diu...?»
-// (el mapa il·lumina l'objectiu i s'escriu el nom, amb autocomplete).
+// (el mapa il·lumina l'objectiu i se n'escriu el nom).
 // Les peces comunes dels jocs (wizard, HUD, modals) són a components/jocs/.
 
 const { t } = useI18n()
@@ -87,6 +87,7 @@ const {
   mapa: mapaRef,
   caixa: caixaRef,
   dors: (codi) => ({ nom: nomsJoc.value.get(codi) ?? codi }),
+  foraDeJoc,
   obreConfiguracio,
 })
 
@@ -344,36 +345,46 @@ const anunciLloc = computed(() =>
   geofreak.configuracio.modalitat === 'onEs' ? objectiuNom.value : ''
 )
 
+// El territori on es juga (null: tot Catalunya). Cada idioma en tria la forma del nom:
+// {nomDe} ("del Maresme"), {nom} ("el Maresme") o {nomSol} ("Maresme").
+const territoriJoc = computed(() => {
+  const tipus = tipusContenidor.value
+  const codi = geofreak.configuracio.codiContenidor
+  const nomSol = opcionsContenidor.value.find((o) => o.codi === codi)?.nom
+  if (!tipus || !codi || !nomSol) return null
+  const article = articleDemarcacio(tipus, codi)
+  return { tipus, nomSol, nom: nomAmbArticle(nomSol, article), nomDe: nomAmbDe(nomSol, article) }
+})
+
 // Línia de context de la barra de navegació: "Jugant a municipis del
 // Maresme (Comarca)" / "Jugant a comarques de tota Catalunya".
 const textContext = computed(() => {
   const nivell = geofreak.nivellActual
   if (!nivell) return ''
   const plural = t(`geofreak.plural.${nivell.demarcacio}`)
-  const codi = geofreak.configuracio.codiContenidor
-  const nom = opcionsContenidor.value.find((o) => o.codi === codi)?.nom
-  if (nivell.contenidor && codi && nom) {
-    const article = articleDemarcacio(nivell.contenidor, codi)
-    return t('geofreak.jugantA', {
-      plural,
-      // {nomDe} per a ca/es ("del Maresme"); {nom} per a en ("el Maresme").
-      nomDe: nomAmbDe(nom, article),
-      nom: nomAmbArticle(nom, article),
-      tipus: t(`nivells.${nivell.contenidor}`),
-    })
-  }
-  return t('geofreak.jugantTot', { plural })
+  const territori = territoriJoc.value
+  return territori
+    ? t('geofreak.jugantA', { ...territori, plural, tipus: t(`nivells.${territori.tipus}`) })
+    : t('geofreak.jugantTot', { plural })
 })
 
 // ── Respostes ──────────────────────────────────────────────────────────────
 
-// Candidates vives: jugables encara no encertades, amb el seu nom.
-const candidats = computed(() => {
+// Demarcacions jugables encara no encertades.
+const vives = computed(() => {
   const encertades = new Set(geofreak.partida?.encertades ?? [])
-  return codisJoc.value
-    .filter((codi) => !encertades.has(codi))
-    .map((codi) => ({ codi, nom: nomsJoc.value.get(codi) ?? codi }))
+  return codisJoc.value.filter((codi) => !encertades.has(codi))
 })
+
+// Els noms que es poden escriure a «Com es diu...?»: tots els de Catalunya, també els de
+// fora del territori i els ja encertats, perquè la llista no digui quins queden.
+const candidats = computed(() => [...nomsJoc.value].map(([codi, nom]) => ({ codi, nom })))
+
+function foraDeJoc(codi: string): string | null {
+  const territori = territoriJoc.value
+  if (!territori || codisPermesos.value?.includes(codi)) return null
+  return t(`geofreak.foraDeJoc.${territori.tipus}`, territori)
+}
 
 // ── Pista ──────────────────────────────────────────────────────────────────
 
@@ -384,7 +395,7 @@ function demanaPista() {
   if (!segueixLaRonda()) return
   const objectiu = geofreak.partida?.objectiu
   if (!objectiu || geofreak.pista) return
-  const vius = candidats.value.map((c) => c.codi)
+  const vius = vives.value
   const grups: string[][] = []
 
   if (geofreak.nivellActual?.demarcacio === 'municipi') {
@@ -416,7 +427,7 @@ const opcionsPista = computed(() =>
 )
 
 // La pista es pot demanar si la ronda no en té ja i queda més d'una candidata.
-const pistaDisponible = computed(() => !geofreak.pista && candidats.value.length > 1)
+const pistaDisponible = computed(() => !geofreak.pista && vives.value.length > 1)
 
 // ── Inici i final de partida ───────────────────────────────────────────────
 

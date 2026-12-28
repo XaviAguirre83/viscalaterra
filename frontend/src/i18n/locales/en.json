@@ -377,6 +377,7 @@
     "modalitat": "Game mode",
     "somhi": "Let's go!",
     "escriuNom": "Type the name…",
+    "jaEncertat": "already guessed",
     "a11y": {
       "encert": "Correct!",
       "error": "Incorrect, try again.",
@@ -449,7 +450,12 @@
       "comarca": "Which county?"
     },
     "triaOpcio": "Pick one…",
-    "preguntaOnEs": "Where is..."
+    "preguntaOnEs": "Where is...",
+    "foraDeJoc": {
+      "comarca": "outside {nom}",
+      "vegueria": "outside the vegueria of {nomSol}",
+      "provincia": "outside the province of {nomSol}"
+    }
   },
   "capitalComarca": {
     "context": "Playing county capitals",
@@ -463,6 +469,7 @@
     "preguntaComarca": "Which county's capital is {capital}?",
     "escriuCapital": "Type the capital…",
     "escriuComarca": "Type the county…",
+    "noEsCapital": "not a county capital",
     "nComarques": "{n} counties"
   },
   "mapa": {

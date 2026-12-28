@@ -28,9 +28,11 @@ type Caixa = InstanceType<typeof CaixaResposta>
 export interface OpcionsVistaJoc {
   mapa: Ref<Pick<Mapa, 'giraPeca' | 'acabaGir' | 'onaFinal' | 'saltaOna'> | null>
   // On s'escriu la resposta (null si es respon tocant el mapa).
-  caixa: Ref<Pick<Caixa, 'focus' | 'neteja' | 'sacseja'> | null>
+  caixa: Ref<Pick<Caixa, 'focus' | 'neteja' | 'sacseja' | 'avisa'> | null>
   // El que duu escrit al darrere la peça d'un territori, quan es gira.
   dors: (codi: string) => Dors
+  // Per què un nom que s'ha escrit no és al joc («fora del Maresme»), o null si hi és.
+  foraDeJoc?: (codi: string) => string | null
   // Torna al wizard (des de Surt o des dels resultats).
   obreConfiguracio: () => void
 }
@@ -197,11 +199,24 @@ export function useVistaJoc(joc: MotorJocStore, opcions: OpcionsVistaJoc) {
 
   // ── Respostes ────────────────────────────────────────────────────────────
 
+  // Escrivint es pot respondre qualsevol nom de Catalunya, i n'hi ha que no fan girar
+  // cap peça: el d'un territori ja encertat, que no compta (com en tocar-lo al mapa), i
+  // el d'un de fora del joc, que és un error. Es diu amb un avís curt.
+  function responSensePeca(codi: string, nom: string): boolean {
+    const encertat = joc.partida?.encertades.includes(codi) ?? false
+    const detall = encertat ? t('partida.jaEncertat') : opcions.foraDeJoc?.(codi)
+    if (!detall) return false
+    caixa.value?.avisa({ nom, detall }, !encertat)
+    if (encertat) anunciaA11y(`${nom}: ${detall}.`)
+    else anunciaResultat(joc.respon(codi), { nom, detall })
+    return true
+  }
+
   // Una resposta, tocada al mapa o escrita: la peça d'aquell territori s'aixeca, es
   // gira i ensenya el dors, encertada o no. La resposta compta quan torna al seu lloc:
   // fins llavors la pregunta no canvia i el rellotge és parat.
-  async function respon(codi: string) {
-    if (!segueixLaRonda()) return
+  async function respon(codi: string, nom: string) {
+    if (!segueixLaRonda() || responSensePeca(codi, nom)) return
     const encert = codi === joc.partida?.objectiu
     const dors = opcions.dors(codi)
     const compta = () => {

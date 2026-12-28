@@ -8,6 +8,7 @@
 // Vue), com data/geofreak.ts.
 
 import { puntuacio, type Candidat, type DadesPuntuacio } from '@/data/partida'
+import type { Municipi } from '@/types/territori'
 
 // «Quina és la capital de...?»   → es mostra la comarca; s'escriu la capital.
 // «De quina comarca és capital...?» → es mostra la capital; s'escriu la comarca.
@@ -51,12 +52,11 @@ export function triaCapital(noms: string[], aleatori: () => number = Math.random
   return noms[Math.floor(aleatori() * noms.length)] ?? ''
 }
 
-// Respostes possibles a «Quina és la capital de...?»: cada capital de les
-// comarques donades (les dues del Vallès Occidental), per ordre alfabètic.
-export function candidatsCapitals(capitals: Map<string, string[]>, codis: string[]): Candidat[] {
-  return codis
-    .flatMap((codi) => (capitals.get(codi) ?? []).map((nom) => ({ codi, nom })))
-    .sort((a, b) => a.nom.localeCompare(b.nom, 'ca'))
+// Respostes possibles a «Quina és la capital de...?»: tots els municipis. Una capital
+// respon amb el codi de la seva comarca (totes dues, les del Vallès Occidental); la
+// resta, amb el seu, que no és de cap comarca.
+export function candidatsCapitals(municipis: Municipi[]): Candidat[] {
+  return municipis.map((m) => ({ codi: m.es_cap_comarca ? m.comarca_codi : m.codi, nom: m.nom }))
 }
 
 // ── Pista ──────────────────────────────────────────────────────────────────
