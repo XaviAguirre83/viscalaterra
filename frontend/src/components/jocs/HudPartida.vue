@@ -56,7 +56,10 @@ const colorTorn = computed(() => props.jugadors?.[props.tornActual]?.color ?? ''
           v-for="(j, i) in jugadors"
           :key="i"
           class="joc-xip__jugador"
-          :class="{ 'joc-xip__jugador--actiu': i === tornActual }"
+          :class="{
+            'joc-xip__jugador--actiu': i === tornActual,
+            'joc-xip__jugador--resumible': i !== tornActual && jugadors.length > 2,
+          }"
         >
           <span class="joc-colorjug" :style="{ background: j.color }"></span>
           <span class="joc-xip__nomjug">{{ j.nom }}</span>
@@ -179,10 +182,11 @@ const colorTorn = computed(() => props.jugadors?.[props.tornActual]?.color ?? ''
   white-space: nowrap;
 }
 
-/* Marcadors (✓/✗, pista, passa, surt), dins .joc-hud-dalt */
+/* Marcadors (✓/✗, pista, passa, surt), dins .joc-hud-dalt. No creixen mai
+   fins al control de zoom del mapa, que és a l'esquerra (en mòbil no hi és). */
 .joc-xip--marcadors {
   position: static;
-  max-width: 100%;
+  max-width: calc(100% - 70px);
 }
 
 /* Cronòmetre + progrés: centrats a baix del mapa */
@@ -209,11 +213,13 @@ const colorTorn = computed(() => props.jugadors?.[props.tornActual]?.color ?? ''
   animation: joc-pop 0.25s ease-out;
 }
 
-/* Marcador per jugador (mode conquesta) */
+/* Marcador per jugador (mode conquesta). El nom és l'única peça de la barra
+   que cedeix: si no hi cap tot, s'escurça amb «…». */
 .joc-xip__jugador {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-width: 0;
   padding: 3px 10px;
   border-radius: var(--radi-pastilla);
   color: var(--color-text-secundari);
@@ -225,6 +231,11 @@ const colorTorn = computed(() => props.jugadors?.[props.tornActual]?.color ?? ''
 .joc-xip__jugador--actiu {
   background: var(--color-marca-mig);
   color: var(--color-text-fort);
+}
+
+.joc-xip__nomjug {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .joc-xip__errors {
@@ -304,6 +315,20 @@ const colorTorn = computed(() => props.jugadors?.[props.tornActual]?.color ?? ''
   cursor: not-allowed;
 }
 
+/* ── Tauleta ────────────────────────────────────────────────────────────── */
+
+/* Amb tres o quatre jugadors no hi caben tots els noms: com en mòbil, només es
+   veu el de qui té el torn; de la resta, el color i les conquestes. */
+@media (min-width: 769px) and (max-width: 1023px) {
+  .joc-xip__jugador--resumible {
+    flex-shrink: 0;
+  }
+
+  .joc-xip__jugador--resumible .joc-xip__nomjug {
+    display: none;
+  }
+}
+
 /* ── Mòbil ──────────────────────────────────────────────────────────────── */
 
 @media (max-width: 768px) {
@@ -319,6 +344,7 @@ const colorTorn = computed(() => props.jugadors?.[props.tornActual]?.color ?? ''
     flex-wrap: wrap;
     justify-content: center;
     gap: 6px 8px;
+    max-width: 100%;
     padding: 6px 10px;
     border-radius: var(--radi-lg);
   }
