@@ -171,8 +171,8 @@ async function endreca(client: PoolClient, c: Comarca): Promise<void> {
   const abans = new Map(files.map((f) => [f.id, JSON.stringify(f)]))
   const jaSabut = await decisionsDeLAgenda(client, c, files)
   for (const f of files) decideix(f, c, jaSabut(f))
-  marcaRetirats(files, c)
-  ajuntaRepetits(files, c)
+  const antics = marcaRetirats(files, c)
+  ajuntaRepetits(files, c, antics)
   apartaImprecisos(files)
   for (const f of files) {
     if (JSON.stringify(f) === abans.get(f.id)) continue
@@ -281,7 +281,9 @@ function apartaImprecisos(files: Fila[]): void {
 
 // L'última lectura d'una font no el portava, i sí que en portava de més tard. El PDF d'activitats
 // només diu les de la setmana: els de més endavant que ja hi van sortir continuen valent.
-function marcaRetirats(files: Fila[], c: Comarca): void {
+//
+// Torna tots els que l'última lectura no portava, retirats o no.
+function marcaRetirats(files: Fila[], c: Comarca): Set<Fila> {
   const lectures = new Map<string, { vist: string; fins: string }>()
   for (const f of files.filter((f) => !fitxaDe(f))) {
     const l = lectures.get(f.font)
@@ -289,19 +291,20 @@ function marcaRetirats(files: Fila[], c: Comarca): void {
     else if (f.vist === l.vist && f.dataInici > l.fins) l.fins = f.dataInici
   }
   const fitxes = new Map(files.filter((f) => f.cartell).map((f) => [`${f.font} ${f.fontId}`, f]))
+  const antics = new Set<Fila>()
   for (const f of files) {
     // El d'un cartell va amb la seva fitxa, mentre hi sigui.
     const origen = fitxaDe(f) ? fitxes.get(`${f.font} ${fitxaDe(f)}`) : f
     const lectura = origen && lectures.get(origen.font)
-    f.retirat =
-      !!lectura &&
-      !c.parcials.includes(f.font) &&
-      origen.vist < lectura.vist &&
-      origen.dataInici <= lectura.fins
+    f.retirat = false
+    if (!lectura || origen.vist === lectura.vist) continue
+    antics.add(f)
+    f.retirat = !c.parcials.includes(f.font) && origen.dataInici <= lectura.fins
   }
+  return antics
 }
 
-function ajuntaRepetits(files: Fila[], c: Comarca): void {
+function ajuntaRepetits(files: Fila[], c: Comarca, antics: Set<Fila>): void {
   const mots = (text: string) =>
     new Set(
       c
@@ -349,7 +352,9 @@ function ajuntaRepetits(files: Fila[], c: Comarca): void {
     [f.horaInici, f.horaFi, dades.get(f)!.lloc.size].filter(Boolean).length
   // Primer els descartats: el que s'hi assembla tampoc no es publica. Els imprecisos, al final: si
   // una altra font ho concreta, mana ella. Entre la resta, criteri del 24-des-2026: mana la font que
-  // en diu més coses, sense barrejar els camps de l'una i l'altra.
+  // en diu més coses, sense barrejar els camps de l'una i l'altra. Si en diuen les mateixes, la que
+  // encara el porta i, després, el títol més llarg. No pot dependre de quina s'ha llegit més tard:
+  // una font que falla un dia faria canviar els actes que ja són a l'Agenda.
   const actes = files
     .filter((f) => !f.cartell && !f.retirat && !repetitAMa(f))
     .sort(
@@ -357,7 +362,8 @@ function ajuntaRepetits(files: Fila[], c: Comarca): void {
         Number(b.estat === 'descartat') - Number(a.estat === 'descartat') ||
         Number(imprecis(a)) - Number(imprecis(b)) ||
         completesa(b) - completesa(a) ||
-        b.vist.localeCompare(a.vist) ||
+        Number(antics.has(a)) - Number(antics.has(b)) ||
+        b.titol.length - a.titol.length ||
         a.id - b.id
     )
   const principals: Fila[] = []
@@ -511,7 +517,7 @@ async function desaLectura(
 const quan = (f: Fila) =>
   `${f.dataInici}${f.dataFi > f.dataInici ? `→${f.dataFi}` : ''} ${f.horaInici ?? '--:--'}`
 
-async function resum(comarca: string): Promise<void> {
+export async function resum(comarca: string): Promise<void> {
   const { rows } = await pool.query<Fila>(
     `SELECT ${CAMPS} FROM esdeveniments_recollits
      WHERE comarca = $1 ORDER BY data_inici, hora_inici, id`,

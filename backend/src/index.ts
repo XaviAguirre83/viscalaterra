@@ -8,6 +8,7 @@ import geojsonRouter from './routes/geojson'
 import llocsRouter from './routes/llocs'
 import esdevenimentsRouter from './routes/esdeveniments'
 import authRouter from './routes/auth'
+import recullRouter from './routes/recull'
 import { pool } from './db'
 import { iniciaTasquesProgramades } from './scripts/programats'
 import { iniciaBotTelegram } from './scripts/bot-telegram'
@@ -102,6 +103,7 @@ app.use('/api/territoris', territorisRouter)
 app.use('/api/geojson', geojsonRouter)
 app.use('/api/llocs', llocsRouter)
 app.use('/api/esdeveniments', esdevenimentsRouter)
+app.use('/api/recull', recullRouter)
 
 // Gestor d'errors centralitzat: registra internament i mai filtra detalls al client.
 // Els errors del client que llança express.json (JSON mal format → 400, cos massa
