@@ -24,25 +24,20 @@ interface TascaProgramada {
   fitxer: string // relatiu a aquest directori, ja compilat (.js)
 }
 
+// Els dilluns, separades 10 minuts perquè no coincideixin.
+//
+// La Val d'Aran no hi és: es recull amb recull-agenda.ts, que no es pot programar aquí perquè
+// els cartells els ha de llegir Claude.
 const TASQUES: TascaProgramada[] = [
   {
-    nom: 'agenda-vall-aran',
-    // Cada dilluns a les 06:00: la pàgina sembla renovar el PDF/calendari
-    // setmanal durant el cap de setmana o la matinada de dilluns.
-    horari: '0 6 * * 1',
-    fitxer: 'importa-agenda-vall-aran.js',
-  },
-  {
     nom: 'agenda-alta-ribagorca',
-    // Cada dilluns a les 06:10 (desplaçat 10 min respecte l'anterior perquè
-    // no coincideixin): sense indici de quan es publiquen esdeveniments nous,
-    // setmanal és un cicle raonable per començar.
+    // Sense indici de quan es publiquen esdeveniments nous, setmanal és un cicle
+    // raonable per començar.
     horari: '10 6 * * 1',
     fitxer: 'importa-agenda-alta-ribagorca.js',
   },
   {
     nom: 'agenda-pallars-sobira',
-    // Cada dilluns a les 06:20 (desplaçat 10 min més): mateix raonament.
     horari: '20 6 * * 1',
     fitxer: 'importa-agenda-pallars-sobira.js',
   },
