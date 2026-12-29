@@ -1,13 +1,15 @@
 // Atén els botons de classificació (vegeu botons-agenda.ts) i l'ordre /pendents.
 // Long polling: el backend pregunta a Telegram, no cal obrir res cap enfora.
-// Només UN procés per bot pot preguntar: s'arrenca només en producció. Només
-// obeeix el xat TELEGRAM_CHAT_ID.
+// Només UN procés per bot pot preguntar: en local n'hi ha un de proves, a part
+// (telegram-api.ts). Només obeeix el xat TELEGRAM_CHAT_ID.
 //
-// Un acte amb diverses dates són diverses files amb la mateixa font i el mateix
-// títol: aquí compten com un de sol i es classifiquen d'un sol cop. «Negoci privat»
-// és més estricte amb quin acte és: vegeu negocis-privats.ts.
+// Els actes poden ser de l'Agenda (`esdeveniments`) o dubtes de la taula intermèdia
+// (agenda-dubtes.ts). A l'Agenda, un acte amb diverses dates són diverses files amb la
+// mateixa font i el mateix títol: aquí compten com un de sol i es classifiquen d'un sol
+// cop. «Negoci privat» és més estricte amb quin acte és: vegeu negocis-privats.ts.
 
 import { pool } from '../db'
+import { acteRecollit, dubtes } from './agenda-dubtes'
 import {
   missatgePendent,
   nomDe,
@@ -15,6 +17,8 @@ import {
   teclatSubtemes,
   teclatTemes,
   temaDe,
+  type ActePerClassificar,
+  type Pendent,
 } from './botons-agenda'
 import { ES_PRIVAT, marcaPrivat } from './negocis-privats'
 import { apiTelegram, configTelegram, type ApiTelegram } from './telegram-api'
@@ -46,8 +50,33 @@ async function subtemesDe(id: number): Promise<string[]> {
   return rows.map((r) => r.subtema_codi)
 }
 
-// `saltats` recorda els ja ensenyats perquè /pendents avanci (fins al reinici).
-async function enviaPendents(api: ApiTelegram, chatId: string, saltats: Set<number>) {
+async function acteDeLAgenda(id: number): Promise<ActePerClassificar | null> {
+  const { rows } = await pool.query<{ recollit: number | null }>(
+    `SELECT r.id AS recollit FROM esdeveniments e
+     LEFT JOIN esdeveniments_recollits r USING (font, font_id) WHERE e.id = $1`,
+    [id]
+  )
+  if (!rows[0]) return null
+  // Si ve de la taula intermèdia mana ella: el que es canviés només aquí es perdria.
+  if (rows[0].recollit) return acteRecollit(rows[0].recollit)
+  return {
+    id,
+    subtemes: () => subtemesDe(id),
+    etiqueta: async (codi, posa) => {
+      await pool.query(
+        posa
+          ? `INSERT INTO esdeveniments_subtemes (esdeveniment_id, subtema_codi)
+             SELECT d.id, $2::text FROM (${DATES_DE_LACTE}) d ON CONFLICT DO NOTHING`
+          : `DELETE FROM esdeveniments_subtemes
+             WHERE subtema_codi = $2 AND esdeveniment_id IN (${DATES_DE_LACTE})`,
+        [id, codi]
+      )
+    },
+    marcaPrivat: (privat) => marcaPrivat(id, privat),
+  }
+}
+
+async function pendentsDeLAgenda(): Promise<Pendent[]> {
   const { rows } = await pool.query<{
     id: number
     titol: string
@@ -67,21 +96,27 @@ async function enviaPendents(api: ApiTelegram, chatId: string, saltats: Set<numb
      ) actes
      ORDER BY data_inici, id`
   )
-  let tanda = rows.filter((r) => !saltats.has(r.id))
+  return rows
+}
+
+// `saltats` recorda els ja ensenyats perquè /pendents avanci (fins al reinici).
+async function enviaPendents(api: ApiTelegram, chatId: string, saltats: Set<Pendent['id']>) {
+  const pendents = [...(await dubtes()), ...(await pendentsDeLAgenda())]
+  let tanda = pendents.filter((p) => !saltats.has(p.id))
   if (tanda.length === 0) {
     saltats.clear()
-    tanda = rows
+    tanda = pendents
   }
-  for (const ev of tanda.slice(0, PENDENTS_PER_TANDA)) {
-    saltats.add(ev.id)
-    await api('sendMessage', { chat_id: chatId, ...missatgePendent(ev, ev.origen ?? '') })
+  for (const p of tanda.slice(0, PENDENTS_PER_TANDA)) {
+    saltats.add(p.id)
+    await api('sendMessage', { chat_id: chatId, ...missatgePendent(p) })
   }
   await api('sendMessage', {
     chat_id: chatId,
     text:
-      rows.length === 0
+      pendents.length === 0
         ? 'No queda cap esdeveniment vigent sense classificar.'
-        : `${rows.length} sense classificar. Escriu /pendents per veure'n més.`,
+        : `${pendents.length} sense classificar. Escriu /pendents per veure'n més.`,
   })
 }
 
@@ -89,7 +124,7 @@ export async function tractaUpdate(
   update: Update,
   api: ApiTelegram,
   chatId: string,
-  saltats: Set<number> = new Set()
+  saltats: Set<Pendent['id']> = new Set()
 ): Promise<void> {
   const { message, callback_query: clic } = update
   if (message) {
@@ -102,45 +137,38 @@ export async function tractaUpdate(
   }
   if (!clic?.message || String(clic.from.id) !== chatId) return
 
-  const [accio, idText, codi] = (clic.data ?? '').split(':')
-  const id = Number(idText)
-  if (!Number.isInteger(id) || id <= 0) return
+  const [accio, idText = '', codi] = (clic.data ?? '').split(':')
+  const [, recollit, num] = /^(r?)([1-9]\d{0,8})$/.exec(idText) ?? []
+  if (!num) return
   const resposta = (text?: string) =>
     api('answerCallbackQuery', { callback_query_id: clic.id, text }).catch(() => undefined)
 
-  const { rowCount } = await pool.query('SELECT 1 FROM esdeveniments WHERE id = $1', [id])
-  if (!rowCount) {
+  const acte = await (recollit ? acteRecollit : acteDeLAgenda)(Number(num))
+  if (!acte) {
     await resposta('Aquest esdeveniment ja no existeix')
     return
   }
+  const { id } = acte
 
   const xat = { chat_id: chatId, message_id: clic.message.message_id }
   const base = (clic.message.text ?? '').split('\n\n→')[0]
 
   if (accio === 'p' || accio === 'r') {
     const privat = accio === 'p'
-    await marcaPrivat(id, privat)
-    await resposta(privat ? "Fora de l'Agenda" : "Torna a l'Agenda")
+    await acte.marcaPrivat(privat)
+    await resposta(privat ? "Fora de l'Agenda" : 'Desfet')
     await api('editMessageText', {
       ...xat,
       text: privat ? `${base}\n\n→ Negoci privat: fora de l'Agenda` : base,
-      reply_markup: privat ? teclatPrivat(id) : teclatTemes(id, await subtemesDe(id)),
+      reply_markup: privat ? teclatPrivat(id) : teclatTemes(id, await acte.subtemes()),
     })
     return
   }
 
-  if ((accio === 'a' || accio === 'd') && codi && temaDe(codi)) {
-    await pool.query(
-      accio === 'a'
-        ? `INSERT INTO esdeveniments_subtemes (esdeveniment_id, subtema_codi)
-           SELECT d.id, $2::text FROM (${DATES_DE_LACTE}) d ON CONFLICT DO NOTHING`
-        : `DELETE FROM esdeveniments_subtemes
-           WHERE subtema_codi = $2 AND esdeveniment_id IN (${DATES_DE_LACTE})`,
-      [id, codi]
-    )
-  }
+  if ((accio === 'a' || accio === 'd') && codi && temaDe(codi))
+    await acte.etiqueta(codi, accio === 'a')
 
-  const triats = await subtemesDe(id)
+  const triats = await acte.subtemes()
   await resposta(accio === 'a' ? 'Desat' : accio === 'd' ? 'Tret' : undefined)
 
   if (accio === 'f') {
@@ -157,7 +185,7 @@ export function iniciaBotTelegram(): void {
   const config = configTelegram()
   if (!config) return
   const api = apiTelegram(config.token)
-  const saltats = new Set<number>()
+  const saltats = new Set<Pendent['id']>()
 
   void (async () => {
     let offset = 0

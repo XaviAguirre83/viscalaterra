@@ -1,14 +1,16 @@
 # programa-pdf
 
 Llegeix un programa en PDF (les activitats de Nadal, una festa major) i en treu els actes d'un en
-un. El fa servir `agenda-agregadors.ts` quan una fitxa de Surtdecasa enllaça el programa.
+un. El fa servir `agenda-agregadors.ts` quan una fitxa de Surtdecasa enllaça el programa. El PDF
+setmanal de Torisme Val d'Aran té lector propi.
 
-| Fitxer      | Què fa                                                                              |
-| ----------- | ----------------------------------------------------------------------------------- |
-| `pdf.ts`    | Baixa el PDF, en memòria, i en treu el text amb la posició i la lletra de cada tros |
-| `linies.ts` | Refà les línies i les columnes de cada pàgina                                       |
-| `text.ts`   | Reconeix un dia, una hora, un lloc i un títol                                       |
-| `index.ts`  | Ho ajunta en actes i decideix si ha entès el programa                               |
+| Fitxer            | Què fa                                                                                                            |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `pdf.ts`          | Baixa el PDF, en memòria, i en treu el text amb la posició i la lletra de cada tros                               |
+| `linies.ts`       | Refà les línies i les columnes de cada pàgina                                                                     |
+| `text.ts`         | Reconeix un dia, una hora, un lloc i un títol                                                                     |
+| `index.ts`        | Ho ajunta en actes i decideix si ha entès el programa                                                             |
+| `torisme-aran.ts` | El de «Activitats» de Torisme Val d'Aran, que no diu mai el dia de la setmana. El fa servir `recull-vall-aran.ts` |
 
 ## Què cal saber
 

@@ -3,8 +3,12 @@
 
 export type ApiTelegram = <T = unknown>(metode: string, cos: object) => Promise<T>
 
+// En local el bot és un altre, de proves. El del servidor només el pot atendre un procés, i els
+// botons porten els ids de la BD d'on surt l'avís: contestats al servidor, tocarien uns altres
+// actes.
 export function configTelegram(): { token: string; chatId: string } | null {
-  const token = process.env.TELEGRAM_BOT_TOKEN
+  const { NODE_ENV, TELEGRAM_BOT_TOKEN, TELEGRAM_BOT_TOKEN_PROVES } = process.env
+  const token = NODE_ENV === 'production' ? TELEGRAM_BOT_TOKEN : TELEGRAM_BOT_TOKEN_PROVES
   const chatId = process.env.TELEGRAM_CHAT_ID
   return token && chatId ? { token, chatId } : null
 }

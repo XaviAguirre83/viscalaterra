@@ -11,6 +11,8 @@ export interface Esdeveniment {
   // 'HH:MM', opcionals: només informatives, mai es filtra per hora.
   horaInici: string | null
   horaFi: string | null
+  // El recinte o el poble, tal com el diu la font.
+  llocNom: string | null
   municipiCodi: string | null
   municipiNom: string | null
   comarcaCodi: string | null

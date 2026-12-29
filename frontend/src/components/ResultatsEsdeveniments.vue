@@ -58,9 +58,9 @@ const grups = computed(() => {
 })
 
 function liniaMunicipi(e: Esdeveniment): string {
-  if (!e.municipiNom) return t('cercaAgenda.senseMunicipi')
   const prov = e.provinciaNom ? ` (${e.provinciaNom})` : ''
-  return `${e.municipiNom}${prov}`
+  const municipi = e.municipiNom ? `${e.municipiNom}${prov}` : t('cercaAgenda.senseMunicipi')
+  return e.llocNom && e.llocNom !== e.municipiNom ? `${municipi} · ${e.llocNom}` : municipi
 }
 
 // Etiquetes Tema › Subtema de cada esdeveniment (p. ex. per distingir d'un

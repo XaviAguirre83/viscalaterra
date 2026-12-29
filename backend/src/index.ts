@@ -125,10 +125,9 @@ const server = app.listen(port, () => {
 
 // Les tasques programades criden `dist/scripts/*.js`: només té sentit en
 // producció (en dev, amb tsx watch, dist/ no existeix o queda desactualitzat).
-if (process.env.NODE_ENV === 'production') {
-  iniciaTasquesProgramades()
-  iniciaBotTelegram()
-}
+if (process.env.NODE_ENV === 'production') iniciaTasquesProgramades()
+// No fa res si no hi ha cap bot configurat.
+iniciaBotTelegram()
 
 // Aturada neta: com a PID 1 dins Docker, Node ignora SIGTERM per defecte i
 // cada redeploy esperava els 10 s de gràcia i tallava respostes en vol.
