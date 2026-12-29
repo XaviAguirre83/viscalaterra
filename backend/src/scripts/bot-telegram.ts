@@ -31,6 +31,7 @@ export interface Update {
 }
 
 const PENDENTS_PER_TANDA = 5
+const AJUDA = 'Escriu /pendents per veure els actes que falten per classificar.'
 
 // Totes les dates de l'acte de la fila $1, ella inclosa.
 const DATES_DE_LACTE = `SELECT o.id FROM esdeveniments e
@@ -92,9 +93,11 @@ export async function tractaUpdate(
 ): Promise<void> {
   const { message, callback_query: clic } = update
   if (message) {
-    if (String(message.chat.id) === chatId && message.text?.startsWith('/pendents')) {
-      await enviaPendents(api, chatId, saltats)
-    }
+    if (String(message.chat.id) !== chatId) return
+    // Escrita a mà, l'ordre pot sortir «/Pendents», «pendents» o «/pendientes». A la resta es
+    // respon amb l'ajuda: en buidar el xat se'n perd l'enllaç, i el silenci sembla una avaria.
+    if (/^\/?pend/i.test(message.text ?? '')) await enviaPendents(api, chatId, saltats)
+    else await api('sendMessage', { chat_id: chatId, text: AJUDA })
     return
   }
   if (!clic?.message || String(clic.from.id) !== chatId) return
@@ -159,6 +162,11 @@ export function iniciaBotTelegram(): void {
   void (async () => {
     let offset = 0
     console.log('[bot] escoltant Telegram')
+    // El botó «Menú» del xat: l'ordre hi és encara que se'n buidi l'historial.
+    await api('setMyCommands', {
+      commands: [{ command: 'pendents', description: 'Actes per classificar' }],
+      scope: { type: 'chat', chat_id: config.chatId },
+    }).catch((err: Error) => console.error(`[bot] ${err.message}`))
     for (;;) {
       try {
         const updates = await api<Update[]>('getUpdates', {
