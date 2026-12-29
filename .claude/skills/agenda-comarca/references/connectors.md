@@ -18,7 +18,8 @@ El que ja és comú i només cal cridar:
   Barcelona).
 - `agenda-agregadors.ts`: costadaurada.info, femturisme, surtdecasa, pirineja i Pànxing.
 - `dates-catala.ts`: dates i hores escrites en text («Dies 29 de desembre i 4 de gener», «De 18.30 a
-  20 h»), amb any o sense.
+  20 h»), amb any o sense. `horariDinsText` troba l'horari enmig d'una descripció.
+- `cartells.ts`: els actes d'un programa que només és una imatge o un PDF (vegeu «Cartells»).
 - `agenda-aparella.ts`: repetits quan hi ha moltes fonts. Cada comarca hi posa els seus topònims a
   les paraules genèriques: sense això ajunta actes que no tenen res a veure.
 
@@ -148,8 +149,10 @@ El que ja és comú i només cal cridar:
 
 - RàdioSeu, pirineja.cat i agenda.segre.com (llistat al sitemap).
 - A pirineja l'`endDate` no és la de fi, i l'hora de la capçalera sovint és la de publicació: només
-  val si el resum la repeteix (`baixaPirineja`). A RàdioSeu «23:55» vol dir fins al final del dia. De
-  vegades el JSON no és vàlid.
+  val si el resum la repeteix (`baixaPirineja`). De vegades el JSON no és vàlid.
+- A RàdioSeu, l'`endDate` gairebé sempre és un farciment (una o dues hores justes després de l'inici),
+  l'hora d'inici de vegades és una altra i els dies solts hi surten com un rang: mana el text de la
+  fitxa. Una fi inventada, a més, la fa semblar la font més completa i tapa l'hora bona de l'ajuntament.
 - A femturisme, un acte que es repeteix té un `Event` per data.
 - Model: `importa-agenda-alt-urgell.ts`.
 
@@ -164,6 +167,34 @@ El que ja és comú i només cal cridar:
 - El dia de la setmana serveix per comprovar la data: si no quadra, la font s'equivoca i l'acte no
   s'agafa.
 - «31 de desembre, 00.30 h» és la matinada del dia 1 (`agenda-importa.ts` ja ho arregla).
+
+## Cartells (un programa en PDF o en imatge)
+
+- Si és un PDF enllaçat des d'una fitxa de Surtdecasa, l'importador ja prova de llegir-lo sol
+  (`backend/src/scripts/programa-pdf/`). El que segueix és per als que el registre dona «per
+  transcriure», i per completar els que llegeix a mitges.
+- Primer, mira si els actes ja hi són per una altra font: a la Seu, en faltaven dos de catorze.
+- Busca l'original a la web de l'ajuntament. L'agregador (pirineja.cat) en sol tenir una còpia reduïda
+  o només un tros. A WordPress, `/wp-json/wp/v2/media?mime_type=application/pdf&after=<data>`; a
+  Plone, `/@@search?SearchableText=nadal&sort_on=Date`.
+- Es transcriu a `cartells.ts`, un acte per línia i amb el dia de la setmana: si no quadra amb la
+  data, l'acte no entra. Una imatge es llegeix a ull. Un PDF sol portar text (`pdftotext -layout`),
+  però en columnes: mira també les pàgines (`pdftoppm`), perquè el que obre una columna pot ser del dia
+  de la pàgina anterior (el 30 de desembre, al de Reus).
+- Un programa es tanca setmanes abans i porta errades (al de Reus, una cursa «2024» i una fira que
+  acaba abans de començar): contrasta'l amb l'agenda i la nota de premsa de l'ajuntament. El que no es
+  pot aclarir no hi entra.
+- No tot el que hi surt és un acte: horaris de botigues i mercats, sorteigs, visites sense data. I els
+  dels centres comercials són de negocis.
+- A mà, `npm run importa-agenda-<comarca> cartells` (serveix per a qualsevol font, pel seu nom). En
+  desplegar, el servidor els desa sol un minut després d'arrencar (`programats.ts`). La Val d'Aran,
+  l'Alta Ribagorça i els dos Pallars encara no trien fonts: abans, passa'ls per `fontsDemanades`.
+- Cada acte ha de tenir etiqueta: el classificador només llegeix el títol, i sovint no diu què és («El
+  rescat dels minairons»). Als de `cartells.ts` se'ls posa a la mateixa línia; als altres, mira-ho
+  després d'importar, perquè en local Telegram no n'avisa.
+- Després d'importar, busca repetits dia per dia en aquell poble: els actes grossos (Reis, Cap d'Any)
+  surten a totes les fonts, amb títols diferents. El poble dins del títol («La cavalcada dels Reis |
+  Reus») impedeix reconèixer-los: treu-lo al connector.
 
 ## Dades obertes de la Generalitat (`rhpv-yr4f`)
 

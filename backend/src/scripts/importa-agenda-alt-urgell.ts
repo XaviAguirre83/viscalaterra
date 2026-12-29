@@ -4,13 +4,14 @@
 //  - la Seu d'Urgell (laseu.cat, WordPress): la REST (`wp/v2/event`) llista els
 //    actes; la data, l'hora i la sala són a la fitxa. Un post per data.
 //  - RàdioSeu (radioseu.cat/agenda): llistat paginat; cada fitxa porta un
-//    JSON-LD amb inici i fi (data i hora) i l'adreça. La més completa.
+//    JSON-LD amb les dates i l'adreça. L'hora bona és la del text de la fitxa.
 //  - Consell Comarcal (alturgell.cat/agenda, Drupal): llistat HTML amb inici i
 //    fi, sense lloc (el poble surt al títol). Barreja serveis i tràmits.
 //  - pirineja.cat: arriba fora de la Seu. La data de la capçalera és la de FI;
 //    l'inici d'un acte de diversos dies surt al resum.
 //  - 16 ajuntaments amb Plone: el mateix feed iCal que al Pallars. Cabó demana
 //    iniciar sessió i Oliana no té calendari.
+//  - Els programes que només són una imatge (Coll de Nargó), a cartells.ts.
 //
 // Un mateix acte surt a diverses fonts: mana la que en dona la informació més
 // completa i les altres queden com a citació (criteri d'agenda-comu.ts). Com que
@@ -19,10 +20,20 @@
 //
 // Ús:  npm run importa-agenda-alt-urgell
 
-import { baixaPlone, esActe, netejaTitol, normalitza, type MunicipiPlone } from './agenda-comu'
+import {
+  baixaPlone,
+  esActe,
+  fontsDemanades,
+  netejaTitol,
+  normalitza,
+  retiraDescartats,
+  type MunicipiPlone,
+} from './agenda-comu'
 import { aparellador, GENERIQUES_COMUNES, type Acte } from './agenda-aparella'
 import { baixaPirineja } from './agenda-agregadors'
 import { baixaFitxa, baixaText, eventsLd, NAVEGADOR, textPla } from './agenda-connectors'
+import { actesDeCartells } from './cartells'
+import { datesProperes, endema, horariDinsText } from './dates-catala'
 import { horaDe, netejaHores } from './hores'
 import { avisaPendents, type PendentClassificar } from './notifica-telegram'
 import { pool } from '../db'
@@ -154,6 +165,17 @@ async function baixaLaSeu(avui: string): Promise<Acte[]> {
   return resultats
 }
 
+// «Dates: 12 i 19 de desembre i 2 de gener»: el JSON-LD de RàdioSeu en fa un rang, que
+// hi posaria també els dies del mig.
+function diesSolts(text: string, dataInici: string): string[] {
+  for (const frase of text.split(/\.\s+/)) {
+    const dates = datesProperes(frase.replace(/^Dates?: /i, ''), dataInici)
+    const dies = dates.map((d) => d.dataInici)
+    if (dies.some((dia, i) => dia > endema(dies[i - 1] ?? dia))) return dies
+  }
+  return []
+}
+
 async function baixaRadioSeu(avui: string): Promise<Acte[]> {
   const camins = new Set<string>()
   for (let pagina = 1; pagina <= 20; pagina++) {
@@ -171,6 +193,7 @@ async function baixaRadioSeu(avui: string): Promise<Acte[]> {
     if (camins.size === abans) break
   }
   const resultats: Acte[] = []
+  const solts: Acte[] = []
   for (const cami of camins) {
     const html = await baixaFitxa(`${RADIOSEU}${cami}`)
     const ld = html ? eventsLd(html)[0] : null
@@ -181,26 +204,35 @@ async function baixaRadioSeu(avui: string): Promise<Acte[]> {
     if (dataFi < avui) continue
     const titol = netejaTitol(ld.name)
     const lloc = netejaTitol(ld.location?.name ?? '').replace(/^Lloc:\s*|\.$/g, '') || null
-    // 23:55 és el farciment d'aquesta font per «fins al final del dia».
-    const horaFi = horaDe(ld.endDate)
-    resultats.push({
+    const text = textPla(ld.description ?? '')
+    // Al JSON-LD, la fi gairebé sempre és un farciment (una o dues hores justes després
+    // de l'inici) i l'inici no sempre és el bo: mana el text.
+    const { horaInici } = netejaHores(
+      horaDe(ld.startDate),
+      horaDe(ld.endDate),
+      dataInici === dataFi
+    )
+    const acte: Acte = {
       titol,
       dataInici,
       dataFi,
-      ...netejaHores(
-        horaDe(ld.startDate),
-        horaFi === '23:55' ? null : horaFi,
-        dataInici === dataFi
-      ),
+      ...(horariDinsText(text) ?? { horaInici, horaFi: null }),
       municipiCodi: municipiDe(lloc ?? '') ?? municipiDe(titol),
       lloc,
       font: FONT_COMARCAL,
       fontId: `rs-${/_(\d+)\/$/.exec(cami)?.[1]}`,
       fontNom: 'RàdioSeu',
       fontUrl: `${RADIOSEU}${cami}`,
-    })
+    }
+    const dies = diesSolts(text, dataInici)
+    if (dies.length === 0) resultats.push(acte)
+    for (const dia of dies.filter((d) => d >= avui)) {
+      const id = { fontId: `${acte.fontId}-${dia}`, fontUrl: `${acte.fontUrl}#${dia}` }
+      solts.push({ ...acte, ...id, dataInici: dia, dataFi: dia })
+    }
   }
-  return resultats
+  // Els dies solts, al final: si un també té fitxa pròpia, val la fitxa.
+  return [...resultats, ...solts]
 }
 
 async function baixaConsell(avui: string): Promise<Acte[]> {
@@ -299,6 +331,8 @@ async function baixaAjuntaments(avui: string): Promise<Acte[]> {
   return resultats
 }
 
+const cartells = async (avui: string) => actesDeCartells('alt-urgell', FONT_MUNICIPAL, avui)
+
 // --------------------------------------------------------------------------
 // Aparellament entre fonts (agenda-aparella.ts)
 
@@ -314,6 +348,11 @@ const { desa } = aparellador({
   netejaRecinte: (nom) => nom.replace(/\s*[-–]?\s*(de |a )?la seu\b.*$/i, ''),
 })
 
+// Negocis privats (les classes d'un centre de benestar): a l'Agenda només hi van els
+// actes públics. Els que ja s'havien desat, es retiren.
+const NEGOCIS_PRIVATS = /\bespai ikigai\b/i
+const esPrivat = (a: Acte) => NEGOCIS_PRIVATS.test(`${a.titol} ${a.lloc ?? ''}`)
+
 async function main() {
   console.log("Baixant l'agenda de l'Alt Urgell…")
   const avui = new Date().toISOString().slice(0, 10)
@@ -321,6 +360,7 @@ async function main() {
   // fondre en un sol rang les sessions d'un acte que es repeteix.
   const fonts = [
     ['laseu.cat', baixaLaSeu],
+    ['cartells', cartells],
     ['RàdioSeu', baixaRadioSeu],
     ['Consell Comarcal', baixaConsell],
     ['pirineja.cat', pirineja],
@@ -329,8 +369,9 @@ async function main() {
 
   // La descàrrega va fora de la transacció: triga uns quants minuts.
   const actes: Acte[] = []
+  const privats: Acte[] = []
   const vistos = new Set<string>()
-  for (const [nom, funcio] of fonts) {
+  for (const [nom, funcio] of fontsDemanades(fonts)) {
     try {
       const rebuts = await funcio(avui)
       // Una mateixa font de vegades anuncia dues vegades el mateix acte.
@@ -343,7 +384,8 @@ async function main() {
       console.log(
         `  · ${nom}: ${nets.length} actes vigents (${rebuts.length - nets.length} descartats)`
       )
-      actes.push(...nets)
+      actes.push(...nets.filter((a) => !esPrivat(a)))
+      privats.push(...nets.filter(esPrivat))
     } catch (err) {
       console.error(`  ✗ ${nom}: ${(err as Error).message}`)
     }
@@ -358,6 +400,7 @@ async function main() {
       [FONTS]
     )
     const coneguts = new Set(rows.map((r) => r.titol))
+    await retiraDescartats(client, privats)
     let repetits = 0
     for (const a of actes) {
       if ((await desa(client, a, pendents)) === 'repetit') repetits++

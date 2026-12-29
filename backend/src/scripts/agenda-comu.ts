@@ -200,6 +200,22 @@ export function normalitza(s: string): string {
     .trim()
 }
 
+const PARTICULES = new Set('a al als amb de del dels el els en i la les o pel pels per'.split(' '))
+
+// «ESGLÉSIA DE SANT LLORENÇ» → «Església de Sant Llorenç». Es queden igual les
+// sigles (SSMM) i els números romans del principi (XII).
+export function senseMajuscules(text: string): string {
+  if (text !== text.toUpperCase() && !/^\d+\p{Ll}+ [\p{Lu}\P{L}]+$/u.test(text)) return text
+  return text.replace(/[\p{L}\p{N}·]+/gu, (mot, posicio: number) => {
+    const minuscules = mot.toLowerCase()
+    const apostrof = mot.length === 1 && /['’]/.test(text[posicio + 1] ?? '')
+    if (posicio > 0 && (apostrof || PARTICULES.has(minuscules))) return minuscules
+    if (/^[^AEIOUÀÈÉÍÏÒÓÚÜ\d]{2,}$/.test(mot)) return mot
+    if (posicio === 0 && /^[IVXLC]+$/.test(mot)) return mot
+    return minuscules.charAt(0).toUpperCase() + minuscules.slice(1)
+  })
+}
+
 // Un nom fet identificador: «Quina del Poliesportiu» → «quina-del-poliesportiu».
 export const slug = (s: string) =>
   normalitza(s)
@@ -208,6 +224,15 @@ export const slug = (s: string) =>
 
 export function espera(ms: number): Promise<void> {
   return new Promise((resol) => setTimeout(resol, ms))
+}
+
+// Amb noms de fonts a la línia d'ordres («… cartells»), només aquestes.
+export function fontsDemanades<T extends readonly [string, unknown]>(fonts: readonly T[]): T[] {
+  const noms = process.argv.slice(2)
+  const triades = fonts.filter(([nom]) => !noms.length || noms.includes(nom))
+  if (!triades.length)
+    console.error(`  ✗ cap font no es diu així; hi ha ${fonts.map(([nom]) => nom).join(', ')}`)
+  return triades
 }
 
 // Una font que no respon queda al log i no atura les altres.
@@ -268,6 +293,8 @@ const NO_ACTE = [
   /\b(vacunacio|subvencio)\b/,
   /^activitats (de |d)?(gener|febrer|marc|abril|maig|juny|juliol|agost|setembre|octubre|novembre|desembre)\b/,
   /^(evento de prueba|evento test)\b/,
+  // El sorteig de les botigues, entre qui hi ha comprat: «… de la campanya de Nadal».
+  /\b(sorteig|premis)\b.*\bcampanya\b/,
 ]
 const COMMEMORACIO = /^(dia (internacional|mundial|escolar)|aniversari de la mort)/
 
@@ -468,6 +495,23 @@ export async function desaContrastatEntre(
   ])
   await desaCitacio(client, altre.id, altre.fontNom, altre.fontUrl)
   return 'repetit'
+}
+
+// Un filtre nou només atura els actes que han de venir: si la importació en descarta
+// un que ja s'havia desat (el d'un negoci), també se n'ha de retirar la fila.
+export async function retiraDescartats(
+  client: PoolClient,
+  descartats: Pick<EsdevenimentCru, 'font' | 'fontId'>[]
+): Promise<void> {
+  if (!descartats.length) return
+  const { rows } = await client.query<{ titol: string; data: string }>(
+    `DELETE FROM esdeveniments e
+     USING unnest($1::text[], $2::text[]) AS d (font, font_id)
+     WHERE e.font = d.font AND e.font_id = d.font_id
+     RETURNING e.titol, to_char(e.data_inici, 'YYYY-MM-DD') AS data`,
+    [descartats.map((a) => a.font), descartats.map((a) => a.fontId)]
+  )
+  for (const { titol, data } of rows) console.log(`  − retirat: «${titol}» (${data})`)
 }
 
 // Classifica sempre per Què? (norma, 22-dic-2026): cap esdeveniment es desa

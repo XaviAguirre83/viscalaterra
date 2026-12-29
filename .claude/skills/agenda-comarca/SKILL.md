@@ -116,6 +116,10 @@ d'una transacció que es desfà.
   el karaoke d'un bar, els tastos d'un celler, la cartellera d'una cadena de cinemes com Cinesa o
   Balañá, les visites d'un monument que explota una societat) queden fora, encara que els anunciï turisme o l'ajuntament. Mira la sala
   i l'organitzador; si no és clar, pregunta-ho. La cartellera d'un cinema petit de poble sí que hi va.
+- **Un filtre nou no treu el que ja s'havia desat**: passa els actes que descarta per
+  `retiraDescartats` (`agenda-comu.ts`); si no, segueixen a l'Agenda.
+- **Un acte solt d'un negoci** el treu l'usuari amb el botó «Negoci privat» de l'avís de Telegram. El
+  filtre a l'importador cal per als que ja surten classificats, perquè no n'arriba cap avís.
 - **El dia de mercat de cada poble interessa**: els mercats setmanals hi entren.
 
 També: capçalera del fitxer amb els mecanismes i les trampes, script a `backend/package.json` i tasca

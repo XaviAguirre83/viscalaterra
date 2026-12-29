@@ -6,7 +6,7 @@
 //  - femturisme.cat: el filtre `ubicacio` és per proximitat (barreja comarques);
 //    el poble i les dates són al JSON-LD de cada fitxa. No porta hores.
 //  - surtdecasa.cat: la data és text a la fitxa, i sovint hi ha el programa dia a
-//    dia. robots.txt demana 10 s entre peticions.
+//    dia o l'enllaç al PDF (vegeu programa-pdf/). robots.txt demana 10 s entre peticions.
 //  - pirineja.cat (Pirineu): la data de la capçalera és la de FI; l'inici d'un
 //    acte de diversos dies surt al resum.
 //  - panxing.net (Cerdanya, Berguedà, Bages, Solsonès, Maresme): l'agenda del mes
@@ -15,17 +15,21 @@
 import type { Acte } from './agenda-aparella'
 import {
   clauPoble,
+  decodeEntitats,
   esRecinte,
   espera,
   netejaTitol,
   normalitza,
+  senseMajuscules,
   slug,
   type EsdevenimentCru,
 } from './agenda-comu'
 import { baixaFitxa, baixaText, eventsLd, NAVEGADOR, textPla } from './agenda-connectors'
+import { jaTranscrit } from './cartells'
 import { classificaAgenda } from './classifica-agenda'
 import { datesEnCatala, datesProperes, endema, horariEnCatala, MESOS } from './dates-catala'
 import { horaDe, netejaHores } from './hores'
+import { actesDelPdf } from './programa-pdf'
 
 export interface FiltreAgregador {
   font: string
@@ -196,9 +200,18 @@ function programaSurtdecasa(html: string, avui: string): Sessio[] {
   return sessions
 }
 
+// «Consulta totes les activitats aquí (enllaç PDF)». De vegades n'hi ha més d'un. Els que ja són
+// a cartells.ts surten d'allà.
+function programesEnPdf(html: string): string[] {
+  const urls = [...html.matchAll(/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)]
+    .filter(([, url = '', text = '']) => /\bpdf\b/i.test(text) || /\.pdf$/i.test(url))
+    .map(([, url = '']) => decodeEntitats(url))
+  return [...new Set(urls)].filter((url) => !jaTranscrit(url))
+}
+
 export async function baixaSurtdecasa(
   o: FiltreAgregador & { edicio: 'camp' | 'pirineus' | 'barcelona' }
-): Promise<EsdevenimentCru[]> {
+): Promise<Acte[]> {
   const actes = new Map<string, { titol: string; municipiCodi: string }>()
   for (let pagina = 0; pagina < 10; pagina++) {
     const html = await baixaText(`${SURTDECASA}/${o.edicio}/agenda?page=${pagina}`, NAVEGADOR)
@@ -212,8 +225,9 @@ export async function baixaSurtdecasa(
     if (!html.includes(`agenda?page=${pagina + 1}`)) break
   }
 
-  const resultats: EsdevenimentCru[] = []
+  const resultats: Acte[] = []
   for (const [cami, { titol, municipiCodi }] of actes) {
+    const fitxaId = cami.split('/').pop()
     const fitxa = await baixaText(`${SURTDECASA}${cami}`, NAVEGADOR)
     await espera(ESPERA_SURTDECASA)
     // El valor és al primer `field-item` del camp: el que ve després no sempre és
@@ -227,6 +241,28 @@ export async function baixaSurtdecasa(
     const dates = any ? datesEnCatala(quan, any) : []
     if (dates.length === 0) console.log(`  · surtdecasa, data no reconeguda: «${quan}» (${titol})`)
     const lloc = textPla(cru('on')) || null
+
+    // Si la fitxa enllaça el programa en PDF, a més de la fitxa en surt cada acte.
+    const inici = dates[0]?.dataInici ?? ''
+    const fi = dates.at(-1)?.dataFi ?? ''
+    const programes = inici < fi ? programesEnPdf(cru('programa')) : []
+    const llegits: Acte[][] = []
+    for (const url of programes) {
+      const actesPdf = await actesDelPdf(url, titol, inici, fi)
+      if (!actesPdf) continue
+      const web = new URL(url).hostname.replace(/^www\./, '')
+      const comuns = { municipiCodi, font: o.font, fontNom: `Programa en PDF (${web})` }
+      llegits.push(
+        actesPdf.map(({ pagina, ...a }) => {
+          const id = slug([a.dataInici, a.horaInici, a.titol].join(' ')).slice(0, 70)
+          const fontUrl = `${url}#page=${pagina}&acte=${id}`
+          return { ...a, ...comuns, fontId: `pdf-${fitxaId}-${id}`, fontUrl }
+        })
+      )
+    }
+    const sencer = llegits.length === programes.length ? `pdf-${fitxaId}-` : undefined
+    resultats.push(...llegits.flat().map((a) => ({ ...a, programa: sencer })))
+
     const programa = programaSurtdecasa(cru('programa'), o.avui)
     const sessions = dates.flatMap(({ dataInici, dataFi, hora }) => {
       const fitxa = { titol, lloc, dataInici, dataFi, horaInici: hora, horaFi: null }
@@ -256,7 +292,7 @@ export async function baixaSurtdecasa(
         ...s,
         municipiCodi,
         font: o.font,
-        fontId: `sdc-${cami.split('/').pop()}-${id}`,
+        fontId: `sdc-${fitxaId}-${id}`,
         fontNom: 'Surtdecasa',
         // Una fitxa pot donar diversos actes: l'enllaç els distingeix.
         fontUrl: `${SURTDECASA}${cami}#${id}`,
@@ -369,22 +405,6 @@ export async function baixaPirineja(
 // (el títol, en majúscules), data i activitat («17 h • LLOC • text»). Hi ha textos
 // enganxats: el títol següent al final d'una activitat, o l'hora següent al final
 // d'un lloc.
-
-const PARTICULES = new Set('a al als amb de del dels el els en i la les o pel pels per'.split(' '))
-
-// «ESGLÉSIA DE SANT LLORENÇ» → «Església de Sant Llorenç». Es queden igual les
-// sigles (SSMM) i els números romans del principi (XII).
-function senseMajuscules(text: string): string {
-  if (text !== text.toUpperCase() && !/^\d+\p{Ll}+ [\p{Lu}\P{L}]+$/u.test(text)) return text
-  return text.replace(/[\p{L}\p{N}·]+/gu, (mot, posicio: number) => {
-    const minuscules = mot.toLowerCase()
-    const apostrof = mot.length === 1 && /['’]/.test(text[posicio + 1] ?? '')
-    if (posicio > 0 && (apostrof || PARTICULES.has(minuscules))) return minuscules
-    if (/^[^AEIOUÀÈÉÍÏÒÓÚÜ\d]{2,}$/.test(mot)) return mot
-    if (posicio === 0 && /^[IVXLC]+$/.test(mot)) return mot
-    return minuscules.charAt(0).toUpperCase() + minuscules.slice(1)
-  })
-}
 
 // Informació pràctica: no diu quin acte és.
 const PRACTIC =

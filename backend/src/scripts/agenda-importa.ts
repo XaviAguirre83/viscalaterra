@@ -3,8 +3,9 @@
 // classificar. El fan servir el Baix Camp, la Cerdanya i el
 // Ripollès.
 
+import type { PoolClient } from 'pg'
 import { aparellador, type Acte, type CriterisAparellament } from './agenda-aparella'
-import { decodeEntitats, esActe, intenta, normalitza } from './agenda-comu'
+import { decodeEntitats, esActe, fontsDemanades, intenta, normalitza } from './agenda-comu'
 import { endema } from './dates-catala'
 import { avisaPendents, type PendentClassificar } from './notifica-telegram'
 import { pool } from '../db'
@@ -50,10 +51,27 @@ function capDany(a: Acte): Acte {
   return matinada ? { ...a, dataInici: endema(a.dataInici), dataFi: endema(a.dataFi) } : a
 }
 
+// Si el programa ha canviat, o ara es llegeix millor, es treuen els actes que ja no diu. El que
+// també anuncia una altra font es queda.
+async function treuAntics(client: PoolClient, actes: Acte[], avui: string): Promise<void> {
+  const ids = actes.map((a) => a.fontId)
+  for (const programa of new Set(actes.map((a) => a.programa))) {
+    if (!programa) continue
+    const { rows } = await client.query<{ titol: string; data: string }>(
+      `DELETE FROM esdeveniments e
+       WHERE starts_with(e.font_id, $1) AND e.data_fi >= $2 AND NOT e.font_id = ANY($3)
+         AND NOT EXISTS (SELECT 1 FROM esdeveniments_fonts WHERE esdeveniment_id = e.id)
+       RETURNING e.titol, to_char(e.data_inici, 'YYYY-MM-DD') AS data`,
+      [programa, avui, ids]
+    )
+    for (const { titol, data } of rows) console.log(`  − ja no hi és: «${titol}» (${data})`)
+  }
+}
+
 export async function importaAgenda(o: Importacio): Promise<void> {
   // Les descàrregues van fora de la transacció: triguen uns quants minuts.
   const lots: [string, Acte[]][] = []
-  for (const [nom, baixa] of o.fonts) {
+  for (const [nom, baixa] of fontsDemanades(o.fonts)) {
     const rebuts = await intenta(nom, baixa)
     if (!rebuts) continue
     const vistos = new Set<string>()
@@ -89,6 +107,7 @@ export async function importaAgenda(o: Importacio): Promise<void> {
       for (const a of actes) {
         if ((await desa(client, a, pendents)) === 'repetit') repetits++
       }
+      await treuAntics(client, actes, o.avui)
       await client.query('COMMIT')
       const sense = actes.filter((a) => !a.municipiCodi).length
       console.log(

@@ -32,6 +32,7 @@ import {
   intenta,
   netejaTitol,
   normalitza,
+  retiraDescartats,
   type EsdevenimentCru,
   type MunicipiPlone,
 } from './agenda-comu'
@@ -365,7 +366,7 @@ async function desaFont(
 }
 
 // Negocis privats (un celler que anuncia els seus tastos): a l'Agenda només hi
-// van els actes públics.
+// van els actes públics. Els que ja s'havien desat, es retiren.
 const NEGOCIS_PRIVATS = /^celler solana\b/i
 
 async function main() {
@@ -411,8 +412,9 @@ async function main() {
   const pendents: PendentClassificar[] = []
   const client = await pool.connect()
   try {
-    const publics = (actes: EsdevenimentCru[]) =>
-      actes.filter((e) => !NEGOCIS_PRIVATS.test(e.lloc ?? ''))
+    const esPrivat = (e: EsdevenimentCru) => NEGOCIS_PRIVATS.test(e.lloc ?? '')
+    const publics = (actes: EsdevenimentCru[]) => actes.filter((e) => !esPrivat(e))
+    await retiraDescartats(client, [...municipals, ...comarcals, ...generalitat].filter(esPrivat))
     await desaFont(client, FONT_MUNICIPAL, publics(municipals), pendents)
     await desaFont(client, FONT_COMARCAL, publics(comarcals), pendents)
     await desaFont(client, FONT_GENERALITAT, publics(generalitat), pendents)

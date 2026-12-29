@@ -129,3 +129,37 @@ export function horariEnCatala(text: string): (Hores & { resta: string; endema: 
     endema,
   }
 }
+
+const XIFRES = 'una dues tres quatre cinc sis set vuit nou deu onze dotze'.split(' ')
+
+// L'horari que hi ha dins d'un text: «Dimarts 29 de desembre, de 16 a 19 hores», «18,
+// 18.45 i 19.30 h», «a les cinc de la tarda». Amb més d'una franja («d'11 a 13 hores i
+// de 16 a 19 hores») va de l'inici de la primera a la fi de la darrera.
+export function horariDinsText(text: string): Hores | null {
+  const net = normalitza(text)
+    .replace(
+      new RegExp(
+        `(?<=\\bl(?:a|es) )(${XIFRES.join('|')}) del? (?:la )?(mati|migdia|tarda|vespre)\\b`,
+        'g'
+      ),
+      (_, xifra: string, moment: string) => {
+        const hora = XIFRES.indexOf(xifra) + 1
+        return `${moment === 'mati' || hora === 12 ? hora : hora + 12} h`
+      }
+    )
+    .replace(/\bhor(?:a|es?)\b/g, 'h')
+  const HORA = '\\d{1,2}(?:[.:]\\d\\d)?'
+  const ENLLAC = '(?: ?h)?(?:, (?=\\d)| i (?:(?:a |de )?les |de |d)?| a (?:les )?)'
+  const franges = new RegExp(`(?<![\\d./:])${HORA}(?:${ENLLAC}${HORA})* ?h\\b`, 'g')
+  for (const [tros] of net.matchAll(franges)) {
+    const hores = [...tros.matchAll(/(\d{1,2})(?:[.:](\d\d))?/g)].map(([, h = '', min = '00']) =>
+      horaDe(`${h.padStart(2, '0')}:${min}`)
+    )
+    // «Un taller de 2 hores» diu què dura, no a quina hora comença.
+    if (!hores[0] || hores[0] < '07:00') continue
+    // «A les 19 h i a les 21 h» són dues sessions, no una franja.
+    const acaba = /(?<! i) a (?:les )?[\d.:]+ ?h$/.test(tros)
+    return netejaHores(hores[0], (acaba && hores.at(-1)) || null, true)
+  }
+  return null
+}

@@ -21,11 +21,12 @@
 // acte, no un per data.
 //
 // Idempotent per font_id (UNIQUE (font, font_id) a `esdeveniments`).
-// No esborra res: els esdeveniments passats es queden (la consulta de l'Agenda
-// els filtrarà per data, no aquest importador).
+// Els esdeveniments passats es queden (la consulta de l'Agenda els filtra per data,
+// no aquest importador): només s'esborren els de negocis privats.
 //
 // Ús:  npm run importa-agenda-vall-aran
 
+import { retiraDescartats } from './agenda-comu'
 import { classificaAgenda, desaSubtemes } from './classifica-agenda'
 import { avisaPendents, type PendentClassificar } from './notifica-telegram'
 import { pool } from '../db'
@@ -43,6 +44,11 @@ const CORRECCIONS: Record<string, { data: string; hora: string }> = {
   // Hèsta de cap d'an (Les): la font diu 20-des 09:54; és la nit de cap d'any.
   '80581': { data: '2027-01-01', hora: '01:00' },
 }
+
+// Negocis privats que la font anuncia com un acte més: un bar musical, l'estació
+// d'esquí i unes sessions de teràpia. A l'Agenda només hi van els actes públics; els
+// que ja s'havien desat, es retiren. «Baqueira» sol també és el nom del poble.
+const NEGOCIS_PRIVATS = /\bsaxo blu\b|\bbiogroove\b|\bbaqueira ?\/ ?beret\b/i
 
 interface EventOnItem {
   ID: number
@@ -234,13 +240,18 @@ async function main() {
       [FONT]
     )
     const coneguts = new Set(previs.map((r) => r.event_id))
+    const privats: { font: string; fontId: string }[] = []
     for (const item of items) {
       const titol = decodeEntitats(item.event_title).replace(/\s+/g, ' ').trim()
-      const municipiCodi = detectaMunicipi(titol)
-      if (!municipiCodi) senseMunicipi++
       const eventId = String(item.event_id ?? item.ID)
       const ri = Number(item.ri ?? 0)
       const fontId = ri > 0 ? `${eventId}-${ri}` : eventId
+      if (NEGOCIS_PRIVATS.test(titol)) {
+        privats.push({ font: FONT, fontId })
+        continue
+      }
+      const municipiCodi = detectaMunicipi(titol)
+      if (!municipiCodi) senseMunicipi++
       const url = `https://www.visitvaldaran.com/?p=${eventId}`
 
       const correccio = CORRECCIONS[fontId]
@@ -287,8 +298,11 @@ async function main() {
       coneguts.add(eventId)
       desats++
     }
+    await retiraDescartats(client, privats)
     await client.query('COMMIT')
-    console.log(`  ✓ ${desats} esdeveniments desats (${senseMunicipi} sense municipi identificat)`)
+    console.log(
+      `  ✓ ${desats} esdeveniments desats (${senseMunicipi} sense municipi identificat); ${privats.length} de negocis privats, fora`
+    )
   } catch (err) {
     await client.query('ROLLBACK')
     throw err

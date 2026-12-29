@@ -22,7 +22,11 @@
 // `comprova-cataleg-subtemes` encara no mira aquest fitxer.
 
 function normalitza(s: string): string {
-  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/['’·]/g, '').toLowerCase()
+  return s
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/['’·"“”«»]/g, '')
+    .toLowerCase()
 }
 
 // «Quina» sola també és una pregunta («Quina nit!»): és el joc si en diu de qui, on
@@ -38,7 +42,8 @@ const PARAULES_CLAU: Record<string, string[]> = {
   formacio: ['classes de', 'formacio'],
   taller: ['taller'],
 
-  // cultura-popular (el tema sencer: Reis, patges i cavalcades no tenen subtema propi)
+  // cultura-popular (el tema sencer: Reis, patges, cavalcades i l'home dels nassos no
+  // tenen subtema propi)
   'cultura-popular': [
     'cavalcada',
     'cavalgada',
@@ -50,6 +55,7 @@ const PARAULES_CLAU: Record<string, string[]> = {
     'carter reial',
     'cartera reial',
     'carnestoltes',
+    'home dels nassos',
   ],
   'acte-religios': ['missa', 'misa', 'processo', 'patrona', 'patro', 'pessebre', 'via crucis'],
   'ball-bastons': ['ball de bastons', 'bastoners'],
@@ -140,8 +146,15 @@ const PARAULES_CLAU: Record<string, string[]> = {
     'casal dhivern',
     'casalet',
     'casal de nadal',
+    'parc de nadal',
+    'parc infantil de nadal',
     'tronca de nadal',
     'fer cagar la tronca',
+    'cagada del tio',
+    'caga tio',
+    'cagatio',
+    'cagar el tio',
+    'tio de nadal',
   ],
   circ: ['circ'],
   contacontes: ['contacontes', 'hora del conte'],
@@ -225,12 +238,14 @@ const SENSE_DAVANT: Record<string, string> = {
   gegants: '(?:jocs |(?:quina|quinto) .*)',
 }
 
+// «[ld]?»: sense l'apòstrof, l'article queda enganxat («L'hora del conte» és «lhora
+// del conte»).
 function conteParaula(text: string, paraula: string): boolean {
   const escapada = paraula.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const davant = SENSE_DAVANT[paraula]
   const abans = davant ? `(?<!\\b${davant})` : ''
   const final = SENCERES.has(paraula) ? 's?\\b' : ''
-  return new RegExp(`\\b${abans}${escapada}${final}`).test(text)
+  return new RegExp(`\\b${abans}[ld]?${escapada}${final}`).test(text)
 }
 
 interface ClientMinim {
