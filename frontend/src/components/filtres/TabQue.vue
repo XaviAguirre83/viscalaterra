@@ -23,7 +23,7 @@ const estilGraella = computed(() => {
 // Color base per tema. Cada tema té el seu (barra recta i estats de selecció),
 // igual que cada província al panell On?. Els tons parcial/hover/vora es deriven
 // del base per CSS (color-mix), com les variables --prov-* del TabOn. Els temes
-// que surten a Llocs i a Agenda (Esports, Nens) hi comparteixen color i icona.
+// que surten a Llocs i a Agenda (`esports`, `nens`) hi comparteixen color i icona.
 const COLOR_TEMA: Record<string, string> = {
   esports: '#2b6cb0', // blau
   nens: '#d9701f', // taronja

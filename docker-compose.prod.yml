@@ -91,6 +91,8 @@ services:
       # Avisos dels importadors d'agenda (opcional: sense les dues, no s'envia res).
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      # Clau de la porta per recollir l'Agenda des de fora (opcional: sense, no existeix).
+      AGENDA_CLAU: ${AGENDA_CLAU:-}
       COOKIE_SECURE: ${COOKIE_SECURE:-}
       # Qui pot crear un compte: «invitacio» (només els emails de la taula
       # `convidats`) o «obert». Tancat mentre no es digui el contrari.

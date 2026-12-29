@@ -96,9 +96,17 @@ d'una transacció que es desfà.
   Una dada falsa fa més mal que un buit.
 - **Tot passa per `classificaAgenda`**. El que no sap classificar arriba a l'usuari per Telegram:
   decidir-ho és cosa seva.
+- **Abans de preguntar, busca-ho**: llegeix la fitxa i el cartell, i cerca a Internet el nom de l'acte
+  i de qui el fa. Gairebé sempre en surt què és («Amics de Montgarri Audi 4 Cup» és una cursa
+  d'esquí). A l'usuari només li arriba el que segueix sense ser clar, i dient-li què n'has trobat.
+- **Criteris de l'usuari**: Reis d'Orient i patges reials, cartes incloses, van a `animacio-infantil`
+  (la missa, el concert o la fira de Reis, al que són); el que és per a tota la família, també a
+  `nens` («Nens i família»).
 - Un **subtema nou** el decideix l'usuari. Va a `categories.ts` i als quatre idiomes del frontend, i a
   `cataleg-agenda.ts`; ho comprova `npx tsx src/scripts/comprova-cataleg-subtemes.ts`, des de
   `backend/` i fora del contenidor (a dins no hi ha `frontend/`).
+- **Canviar una etiqueta de lloc** demana també una migració (com la 009): les importacions n'afegeixen
+  als actes que ja hi són, però no en treuen cap.
 - **Repetits** amb `desaContrastat` / `desaContrastatEntre`: mana la informació més completa, sigui
   del nivell que sigui, i no es barregen camps.
 - **Idempotent**: `font_id` estable amb el prefix del mecanisme; `font` és `agenda-<comarca>`

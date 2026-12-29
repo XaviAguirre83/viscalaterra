@@ -124,9 +124,10 @@ Temes i subtemes inicials de Llocs (llista oberta):
 - **Natura i aventura**: 100 cims, rutes de muntanya, rutes de bici...
 
 Temes inicials d'Agenda (llista oberta): esports (partits, tornejos, curses
-populars...), cultura popular (festes majors, trobades castelleres, correfocs...),
-música i espectacles, fires i mercats (fires gastronòmiques, mercats setmanals...),
-divulgació i nens (titelles, pallassos, màgia...).
+populars, esquí...), cultura popular (festes majors, trobades castelleres,
+correfocs...), música i espectacles, fires i mercats (fires gastronòmiques, mercats
+setmanals...), divulgació, i nens i família (titelles, pallassos, màgia, Reis i
+patges, i tot el que és per a la família sencera...).
 
 _(llistes completament obertes, el concepte pot pivotar)_
 

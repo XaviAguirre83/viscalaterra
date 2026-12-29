@@ -4,7 +4,7 @@
 // agenda-agregadors.ts. Amb moltes fonts, agenda-importa.ts ho lliga tot.
 
 import type { PoolClient } from 'pg'
-import { classificaAgenda, desaSubtemes } from './classifica-agenda'
+import { ambLaFont, classificaAgenda, desaSubtemes } from './classifica-agenda'
 import { horaDe, netejaHores, type Hores } from './hores'
 import type { PendentClassificar } from './notifica-telegram'
 import { fetchAmbReintents } from './xarxa'
@@ -21,8 +21,7 @@ export interface EsdevenimentCru extends Hores {
   fontUrl: string
   // La categoria que en diu la font, tal com ve.
   categoria?: string
-  // Subtemes que dona la categoria de la mateixa font: només compten quan el títol no
-  // diu què és, o només en diu el tema.
+  // Subtemes que dona la categoria de la mateixa font (quan compten: `ambLaFont`).
   subtemesFont?: string[]
 }
 
@@ -551,11 +550,7 @@ async function desaEsdeveniment(
     ]
   )
   const id = rows[0]?.id
-  const delTitol = classificaAgenda(ev.titol)
-  // La categoria de la font compta quan el títol no diu què és, o només en diu el tema
-  // (a «Cavalcada de Reis», la font hi pot afegir «nens»).
-  const nomesTema = delTitol.every((codi) => codi === 'cultura-popular')
-  const codis = nomesTema ? [...new Set([...delTitol, ...(ev.subtemesFont ?? [])])] : delTitol
+  const codis = ambLaFont(classificaAgenda(ev.titol), ev.subtemesFont)
   if (id) await desaSubtemes(client, id, codis)
   if (id && rows[0]?.nou && codis.length === 0)
     pendents.push({ id, titol: ev.titol, url: ev.fontUrl })

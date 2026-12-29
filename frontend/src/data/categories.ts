@@ -222,6 +222,7 @@ export const TEMES_AGENDA: Tema[] = [
     subtemes: [
       { codi: 'caminada-popular', clau: 'que.agenda.esports.caminadaPopular' },
       { codi: 'cursa-popular', clau: 'que.agenda.esports.cursaPopular' },
+      { codi: 'esqui', clau: 'que.agenda.esports.esqui' },
       { codi: 'partit', clau: 'que.agenda.esports.partit' },
       { codi: 'patinatge-gel', clau: 'que.agenda.esports.patinatgeGel' },
       { codi: 'torneig', clau: 'que.agenda.esports.torneig' },

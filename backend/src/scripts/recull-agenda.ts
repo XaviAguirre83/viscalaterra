@@ -5,11 +5,14 @@
 //   npm run recull-agenda -- vall-aran --resol < f.json   desa els cartells llegits i les decisions
 //   npm run recull-agenda -- vall-aran --publica          passa a l'Agenda el que ja està net
 //   npm run recull-agenda -- vall-aran --pregunta         envia els dubtes nous per Telegram
+//   npm run recull-agenda -- vall-aran --estat            com està la taula, sense tocar res
+//
+// Des de fora del servidor, el mateix es fa amb routes/recull.ts.
 
 import { pool } from '../db'
 import { pregunta } from './agenda-dubtes'
 import { publicaComarca } from './agenda-publica'
-import { recull, resol, type Resolucio } from './agenda-recull'
+import { recull, resol, resum, type Resolucio } from './agenda-recull'
 import { VALL_ARAN } from './recull-vall-aran'
 
 const COMARQUES = [VALL_ARAN]
@@ -27,6 +30,7 @@ async function main() {
   if (resta[0] === '--resol') await resol(comarca, JSON.parse(await textDeLEntrada()) as Resolucio)
   else if (resta[0] === '--publica') await publicaComarca(comarca.codi)
   else if (resta[0] === '--pregunta') await pregunta(comarca.codi)
+  else if (resta[0] === '--estat') await resum(comarca.codi)
   else await recull(comarca, resta)
 }
 
