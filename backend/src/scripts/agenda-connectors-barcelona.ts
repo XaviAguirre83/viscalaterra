@@ -17,6 +17,7 @@ import {
   type MunicipiPlone,
 } from './agenda-comu'
 import { baixaFitxa, baixaText, NAVEGADOR, nomAjuntament, textPla } from './agenda-connectors'
+import { PER_A_NENS } from './classifica-agenda'
 import { horariEnCatala, MESOS } from './dates-catala'
 import { horaDe, netejaHores, type Hores } from './hores'
 import { fetchAmbReintents } from './xarxa'
@@ -65,7 +66,8 @@ const TIPUS: Record<string, string> = {
 // Amb més de tres tipus, la font els ha marcat gairebé tots i no en diu cap.
 export function subtemesDeTipus(tipus: string): string[] {
   const parts = normalitza(tipus).split(/\s*,\s*| - /)
-  return parts.length > 3 ? [] : parts.flatMap((nom) => TIPUS[nom] ?? [])
+  if (parts.length > 3) return []
+  return parts.flatMap((nom) => TIPUS[nom] ?? (PER_A_NENS.test(nom) ? 'nens' : []))
 }
 
 const NOMS_MES = MESOS.replace('marc', 'març').replace(/ /g, '|')

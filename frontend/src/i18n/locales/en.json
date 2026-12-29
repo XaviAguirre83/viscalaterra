@@ -232,6 +232,7 @@
         "torneig": "Tournament",
         "torneigEscacs": "Chess tournament",
         "cursaPopular": "Fun run",
+        "esqui": "Skiing",
         "caminadaPopular": "Community walk",
         "patinatgeGel": "Ice skating"
       },
@@ -272,7 +273,7 @@
         "visitaGuiada": "Guided tour"
       },
       "nens": {
-        "titol": "Kids",
+        "titol": "Kids & family",
         "titelles": "Puppet show",
         "pallassos": "Clowns",
         "magia": "Magic show",

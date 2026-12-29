@@ -232,6 +232,7 @@
         "torneig": "Torneig",
         "torneigEscacs": "Torneig d'escacs",
         "cursaPopular": "Cursa popular",
+        "esqui": "Esquí",
         "caminadaPopular": "Caminada popular",
         "patinatgeGel": "Patinatge sobre gel"
       },
@@ -272,7 +273,7 @@
         "visitaGuiada": "Visita guiada"
       },
       "nens": {
-        "titol": "Nens",
+        "titol": "Nens i família",
         "titelles": "Titelles",
         "pallassos": "Pallassos",
         "magia": "Màgia",

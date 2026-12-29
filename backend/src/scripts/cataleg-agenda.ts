@@ -50,6 +50,7 @@ export const CATALEG_AGENDA: TemaAgenda[] = [
     subtemes: [
       { codi: 'caminada-popular', nom: 'Caminada popular' },
       { codi: 'cursa-popular', nom: 'Cursa popular' },
+      { codi: 'esqui', nom: 'Esquí' },
       { codi: 'partit', nom: 'Partit' },
       { codi: 'patinatge-gel', nom: 'Patinatge sobre gel' },
       { codi: 'torneig', nom: 'Torneig' },
@@ -82,7 +83,7 @@ export const CATALEG_AGENDA: TemaAgenda[] = [
   },
   {
     codi: 'nens',
-    nom: 'Nens',
+    nom: 'Nens i família',
     subtemes: [
       { codi: 'animacio-infantil', nom: 'Animació infantil' },
       { codi: 'circ', nom: 'Circ' },
