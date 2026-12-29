@@ -6,6 +6,7 @@ description: >-
   l'agenda. Fes-la servir sempre que es tracti d'afegir, documentar o revisar l'agenda d'una comarca
   o d'un municipi («ahora la Cerdanya», «seguimos con el Berguedà», «busca fuentes de agenda de
   Tremp», «haz el integrador», «no salen eventos del Alt Urgell»), encara que no s'esmenti cap skill.
+  Per a la recollida setmanal de la Val d'Aran, recull-agenda.
 ---
 
 # Agenda d'una comarca
@@ -92,16 +93,12 @@ altre importador, mou-la a un fitxer comú en lloc de copiar-la. Si toques un fi
 les altres comarques donen els mateixos actes: un assaig amb el codi de main i un amb el nou, dins
 d'una transacció que es desfà.
 
+- **Què hi entra i com s'etiqueta**: són els criteris de l'usuari, a `references/criteris.md`.
+  Llegeix-los abans de filtrar o classificar res.
 - **No inventis**: sense municipi segur, `null`; sense hora fiable, `null`; sense subtema clar, cap.
   Una dada falsa fa més mal que un buit.
 - **Tot passa per `classificaAgenda`**. El que no sap classificar arriba a l'usuari per Telegram:
   decidir-ho és cosa seva.
-- **Abans de preguntar, busca-ho**: llegeix la fitxa i el cartell, i cerca a Internet el nom de l'acte
-  i de qui el fa. Gairebé sempre en surt què és («Amics de Montgarri Audi 4 Cup» és una cursa
-  d'esquí). A l'usuari només li arriba el que segueix sense ser clar, i dient-li què n'has trobat.
-- **Criteris de l'usuari**: Reis d'Orient i patges reials, cartes incloses, van a `animacio-infantil`
-  (la missa, el concert o la fira de Reis, al que són); el que és per a tota la família, també a
-  `nens` («Nens i família»).
 - Un **subtema nou** el decideix l'usuari. Va a `categories.ts` i als quatre idiomes del frontend, i a
   `cataleg-agenda.ts`; ho comprova `npx tsx src/scripts/comprova-cataleg-subtemes.ts`, des de
   `backend/` i fora del contenidor (a dins no hi ha `frontend/`).
@@ -116,21 +113,10 @@ d'una transacció que es desfà.
 - Una font que falla no atura les altres, i les baixades van fora de la transacció.
 - Una data mal publicada es corregeix a `CORRECCIONS`, dins l'importador: si només es toca la BD, la
   importació setmanal la trepitja.
-- No tot és un acte: tràmits, serveis, «Dia internacional de…» sense lloc i informació permanent
-  (això va a Llocs).
-- **Només actes públics o d'entitats**: hi entren els de l'ajuntament, centres cívics, biblioteques,
-  associacions, germandats, clubs i penyes (el quinto d'una penya barcelonista), i els mercats. Els
-  d'un negoci o empresa privada (un espectacle del Cirque du Soleil, una obra en un teatre comercial,
-  el karaoke d'un bar, els tastos d'un celler, la cartellera d'una cadena de cinemes com Cinesa o
-  Balañá, les visites d'un monument que explota una societat) queden fora, encara que els anunciï turisme o l'ajuntament. Mira la sala
-  i l'organitzador; si no és clar, pregunta-ho. La cartellera d'un cinema petit de poble sí que hi va.
-- **Fora els imprecisos**: si la font mateixa diu que el lloc està per confirmar, l'acte no hi va
-  fins que ho digui, encara que sigui públic.
 - **Un filtre nou no treu el que ja s'havia desat**: passa els actes que descarta per
   `retiraDescartats` (`agenda-comu.ts`); si no, segueixen a l'Agenda.
 - **Un acte solt d'un negoci** el treu l'usuari amb el botó «Negoci privat» de l'avís de Telegram. El
   filtre a l'importador cal per als que ja surten classificats, perquè no n'arriba cap avís.
-- **El dia de mercat de cada poble interessa**: els mercats setmanals hi entren.
 
 També: capçalera del fitxer amb els mecanismes i les trampes, script a `backend/package.json` i tasca
 a `programats.ts` (dilluns, el següent forat de 10 minuts).
