@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { pool } from '../db'
+import { ES_PRIVAT } from '../scripts/negocis-privats'
 
 const router = Router()
 
@@ -49,7 +50,7 @@ function dataIsoOCap(valor: unknown): string | null | undefined {
  *
  * Els esdeveniments passats NO s'esborren mai (vegeu la migració): aquesta
  * consulta és qui els filtra de la vista (data_fi >= avui, sempre,
- * independentment del Quan? triat).
+ * independentment del Quan? triat). Els de negocis privats tampoc no surten.
  */
 router.post('/cerca', async (req, res, next) => {
   const body = (req.body ?? {}) as Record<string, unknown>
@@ -97,6 +98,7 @@ router.post('/cerca', async (req, res, next) => {
        LEFT JOIN municipis m ON m.codi = e.municipi_codi
        LEFT JOIN provincies p ON p.codi = m.provincia_codi
        WHERE e.data_fi >= CURRENT_DATE
+         AND NOT ${ES_PRIVAT}
          AND ($1::char(6)[] IS NULL OR e.municipi_codi = ANY($1::char(6)[]))
          AND ($2::date IS NULL OR e.data_fi >= $2::date)
          AND ($3::date IS NULL OR e.data_inici <= $3::date)

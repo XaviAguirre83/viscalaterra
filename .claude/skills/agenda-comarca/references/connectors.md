@@ -18,7 +18,8 @@ El que ja és comú i només cal cridar:
   Barcelona).
 - `agenda-agregadors.ts`: costadaurada.info, femturisme, surtdecasa, pirineja i Pànxing.
 - `dates-catala.ts`: dates i hores escrites en text («Dies 29 de desembre i 4 de gener», «De 18.30 a
-  20 h»), amb any o sense.
+  20 h»), amb any o sense. `horariDinsText` troba l'horari enmig d'una descripció.
+- `cartells.ts`: els actes d'un programa que només és una imatge (vegeu «Cartells»).
 - `agenda-aparella.ts`: repetits quan hi ha moltes fonts. Cada comarca hi posa els seus topònims a
   les paraules genèriques: sense això ajunta actes que no tenen res a veure.
 
@@ -148,8 +149,10 @@ El que ja és comú i només cal cridar:
 
 - RàdioSeu, pirineja.cat i agenda.segre.com (llistat al sitemap).
 - A pirineja l'`endDate` no és la de fi, i l'hora de la capçalera sovint és la de publicació: només
-  val si el resum la repeteix (`baixaPirineja`). A RàdioSeu «23:55» vol dir fins al final del dia. De
-  vegades el JSON no és vàlid.
+  val si el resum la repeteix (`baixaPirineja`). De vegades el JSON no és vàlid.
+- A RàdioSeu, l'`endDate` gairebé sempre és un farciment (una o dues hores justes després de l'inici),
+  l'hora d'inici de vegades és una altra i els dies solts hi surten com un rang: mana el text de la
+  fitxa. Una fi inventada, a més, la fa semblar la font més completa i tapa l'hora bona de l'ajuntament.
 - A femturisme, un acte que es repeteix té un `Event` per data.
 - Model: `importa-agenda-alt-urgell.ts`.
 
@@ -164,6 +167,17 @@ El que ja és comú i només cal cridar:
 - El dia de la setmana serveix per comprovar la data: si no quadra, la font s'equivoca i l'acte no
   s'agafa.
 - «31 de desembre, 00.30 h» és la matinada del dia 1 (`agenda-importa.ts` ja ho arregla).
+
+## Cartells (un programa en PDF o en imatge)
+
+- Primer, mira si els actes ja hi són per una altra font: a la Seu, en faltaven dos de catorze.
+- Busca l'original a la web de l'ajuntament. L'agregador (pirineja.cat) en sol tenir una còpia reduïda
+  o només un tros. A WordPress, `/wp-json/wp/v2/media?mime_type=application/pdf&after=<data>`; a
+  Plone, `/@@search?SearchableText=nadal&sort_on=Date`.
+- Un PDF sol portar text (`pdftotext -layout`). Una imatge es llegeix a ull i es transcriu a
+  `cartells.ts`, fila per fila i amb el dia de la setmana: si no quadra amb la data, l'acte no entra.
+- Després d'importar-lo, mira que cada acte tingui etiqueta: el classificador només llegeix el títol, i
+  sovint no diu què és («El rescat dels minairons»). En local, Telegram no n'avisa.
 
 ## Dades obertes de la Generalitat (`rhpv-yr4f`)
 

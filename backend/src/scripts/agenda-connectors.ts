@@ -141,6 +141,7 @@ export interface EventLd {
   startDate?: string
   endDate?: string
   url?: string
+  description?: string
   location?: { name?: string; address?: string | { addressLocality?: string } }
 }
 

@@ -4,10 +4,19 @@
 // obeeix el xat TELEGRAM_CHAT_ID.
 //
 // Un acte amb diverses dates són diverses files amb la mateixa font i el mateix
-// títol: aquí compten com un de sol i es classifiquen d'un sol cop.
+// títol: aquí compten com un de sol i es classifiquen d'un sol cop. «Negoci privat»
+// és més estricte amb quin acte és: vegeu negocis-privats.ts.
 
 import { pool } from '../db'
-import { missatgePendent, nomDe, teclatSubtemes, teclatTemes, temaDe } from './botons-agenda'
+import {
+  missatgePendent,
+  nomDe,
+  teclatPrivat,
+  teclatSubtemes,
+  teclatTemes,
+  temaDe,
+} from './botons-agenda'
+import { ES_PRIVAT, marcaPrivat } from './negocis-privats'
 import { apiTelegram, configTelegram, type ApiTelegram } from './telegram-api'
 
 export interface Update {
@@ -52,6 +61,7 @@ async function enviaPendents(api: ApiTelegram, chatId: string, saltats: Set<numb
        FROM esdeveniments e
        WHERE e.data_fi >= CURRENT_DATE
          AND NOT EXISTS (SELECT 1 FROM esdeveniments_subtemes s WHERE s.esdeveniment_id = e.id)
+         AND NOT ${ES_PRIVAT}
        ORDER BY e.font, e.titol, e.data_inici, e.id
      ) actes
      ORDER BY data_inici, id`
@@ -101,6 +111,21 @@ export async function tractaUpdate(
     return
   }
 
+  const xat = { chat_id: chatId, message_id: clic.message.message_id }
+  const base = (clic.message.text ?? '').split('\n\n→')[0]
+
+  if (accio === 'p' || accio === 'r') {
+    const privat = accio === 'p'
+    await marcaPrivat(id, privat)
+    await resposta(privat ? "Fora de l'Agenda" : "Torna a l'Agenda")
+    await api('editMessageText', {
+      ...xat,
+      text: privat ? `${base}\n\n→ Negoci privat: fora de l'Agenda` : base,
+      reply_markup: privat ? teclatPrivat(id) : teclatTemes(id, await subtemesDe(id)),
+    })
+    return
+  }
+
   if ((accio === 'a' || accio === 'd') && codi && temaDe(codi)) {
     await pool.query(
       accio === 'a'
@@ -115,9 +140,7 @@ export async function tractaUpdate(
   const triats = await subtemesDe(id)
   await resposta(accio === 'a' ? 'Desat' : accio === 'd' ? 'Tret' : undefined)
 
-  const xat = { chat_id: chatId, message_id: clic.message.message_id }
   if (accio === 'f') {
-    const base = (clic.message.text ?? '').split('\n\n→')[0]
     const resum = triats.length > 0 ? triats.map(nomDe).join(', ') : 'sense classificar'
     await api('editMessageText', { ...xat, text: `${base}\n\n→ ${resum}` })
     return

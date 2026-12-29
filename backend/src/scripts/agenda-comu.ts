@@ -470,6 +470,23 @@ export async function desaContrastatEntre(
   return 'repetit'
 }
 
+// Un filtre nou només atura els actes que han de venir: si la importació en descarta
+// un que ja s'havia desat (el d'un negoci), també se n'ha de retirar la fila.
+export async function retiraDescartats(
+  client: PoolClient,
+  descartats: Pick<EsdevenimentCru, 'font' | 'fontId'>[]
+): Promise<void> {
+  if (!descartats.length) return
+  const { rows } = await client.query<{ titol: string; data: string }>(
+    `DELETE FROM esdeveniments e
+     USING unnest($1::text[], $2::text[]) AS d (font, font_id)
+     WHERE e.font = d.font AND e.font_id = d.font_id
+     RETURNING e.titol, to_char(e.data_inici, 'YYYY-MM-DD') AS data`,
+    [descartats.map((a) => a.font), descartats.map((a) => a.fontId)]
+  )
+  for (const { titol, data } of rows) console.log(`  − retirat: «${titol}» (${data})`)
+}
+
 // Classifica sempre per Què? (norma, 22-dic-2026): cap esdeveniment es desa
 // sense passar per `classificaAgenda` — si no detecta cap subtema, es desa
 // igualment sense cap (millor cap etiqueta que una de forçada).

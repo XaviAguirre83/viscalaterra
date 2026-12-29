@@ -6,7 +6,9 @@
 // Sense TELEGRAM_BOT_TOKEN i TELEGRAM_CHAT_ID no s'envia res. Una fallada de
 // l'enviament no fa fallar mai la importació: els títols queden al log.
 
+import { pool } from '../db'
 import { missatgePendent } from './botons-agenda'
+import { ES_PRIVAT } from './negocis-privats'
 import { apiTelegram, configTelegram } from './telegram-api'
 
 export interface PendentClassificar {
@@ -19,8 +21,15 @@ export interface PendentClassificar {
 const MAX_AMB_BOTONS = 20
 
 export async function avisaPendents(origen: string, pendents: PendentClassificar[]): Promise<void> {
+  // Una data nova d'un acte ja marcat com a negoci privat no es torna a preguntar.
+  const { rows } = await pool.query<{ id: number }>(
+    `SELECT e.id FROM esdeveniments e WHERE e.id = ANY($1) AND ${ES_PRIVAT}`,
+    [pendents.map((p) => p.id)]
+  )
+  const privats = new Set(rows.map((r) => r.id))
   // Un avís per acte: el bot classifica de cop totes les dates amb el mateix títol.
-  const actes = [...new Map(pendents.map((p) => [p.titol, p])).values()]
+  const perAvisar = pendents.filter((p) => !privats.has(p.id))
+  const actes = [...new Map(perAvisar.map((p) => [p.titol, p])).values()]
   if (actes.length === 0) return
   const linies = actes.map((p) => `• ${p.titol}\n${p.url}`)
   console.log(`  · ${actes.length} esdeveniments nous sense subtema:\n${linies.join('\n')}`)

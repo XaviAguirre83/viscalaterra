@@ -3,6 +3,7 @@
 //   h:id       llista de temes          a:id:codi  afegeix el subtema
 //   t:id:tema  subtemes d'un tema       d:id:codi  el treu
 //   f:id       fet (o saltar)
+//   p:id       negoci privat: fora de l'Agenda      r:id   l'hi torna
 
 import { CATALEG_AGENDA } from './cataleg-agenda'
 
@@ -22,8 +23,13 @@ function deDosEnDos(botons: Boto[]): Boto[][] {
 
 export function teclatTemes(id: number, triats: string[]): Teclat {
   const temes = CATALEG_AGENDA.map((t) => ({ text: t.nom, callback_data: `t:${id}:${t.codi}` }))
-  const final = triats.length > 0 ? '✅ Fet' : 'Saltar'
-  return { inline_keyboard: [...deDosEnDos(temes), [{ text: final, callback_data: `f:${id}` }]] }
+  const privat = { text: '🚫 Negoci privat', callback_data: `p:${id}` }
+  const final = { text: triats.length > 0 ? '✅ Fet' : 'Saltar', callback_data: `f:${id}` }
+  return { inline_keyboard: [...deDosEnDos(temes), [privat], [final]] }
+}
+
+export function teclatPrivat(id: number): Teclat {
+  return { inline_keyboard: [[{ text: '↩️ Desfés', callback_data: `r:${id}` }]] }
 }
 
 export function teclatSubtemes(id: number, codiTema: string, triats: string[]): Teclat | null {
