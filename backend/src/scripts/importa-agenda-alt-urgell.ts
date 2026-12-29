@@ -23,6 +23,7 @@
 import {
   baixaPlone,
   esActe,
+  fontsDemanades,
   netejaTitol,
   normalitza,
   retiraDescartats,
@@ -370,7 +371,7 @@ async function main() {
   const actes: Acte[] = []
   const privats: Acte[] = []
   const vistos = new Set<string>()
-  for (const [nom, funcio] of fonts) {
+  for (const [nom, funcio] of fontsDemanades(fonts)) {
     try {
       const rebuts = await funcio(avui)
       // Una mateixa font de vegades anuncia dues vegades el mateix acte.

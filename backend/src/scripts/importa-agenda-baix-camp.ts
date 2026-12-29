@@ -3,7 +3,8 @@
 //
 // Municipals (`agenda-baix-camp`):
 //  - Reus: dades obertes (CSV) amb categoria; algun rang són dies solts (vegeu
-//    CORRECCIONS). La Selva del Camp: JSON-LD de /lagenda/.
+//    CORRECCIONS). El programa de Nadal, un PDF, és a cartells.ts. La Selva del
+//    Camp: JSON-LD de /lagenda/.
 //  - Cambrils i Vandellòs: iCal de Plone. A Vandellòs la data, l'hora i el lloc
 //    van dins del títol, i l'últim dia d'un acte de diversos dies surt curt.
 //  - Mont-roig, Riudecols i Almoster: The Events Calendar.
@@ -49,6 +50,7 @@ import {
 } from './agenda-connectors'
 import { baixaCostaDaurada, baixaFemturisme, baixaSurtdecasa } from './agenda-agregadors'
 import { importaAgenda, type Correccions } from './agenda-importa'
+import { actesDeCartells } from './cartells'
 import { datesEnCatala, MESOS } from './dates-catala'
 import { horaDe, horaDesDeUtc, diaDesDeUtc, netejaHores } from './hores'
 import { fetchAmbReintents } from './xarxa'
@@ -172,6 +174,11 @@ const CORRECCIONS: Correccions = {
     horaInici: '10:00',
     horaFi: '20:30',
   },
+  // «Ludoteca de Nadal»: un rang de dies seguits; els tallers, un per un, són a cartells.ts.
+  'reus-2903362': { dies: [] },
+  'reus-2903365': { dies: [] },
+  // «Cavalcada de Reis Mags a Reus», sense hora: ja la donen l'Ajuntament i Canal Reus.
+  'sdc-273607-2027-01-05': { dies: [] },
   // «Els objectes del Mas»: les metadades diuen fins al 31/12, i la fitxa, fins al 04/10.
   'mrm-61397': { dies: [] },
 }
@@ -635,9 +642,11 @@ async function baixaCanalReus(avui: string): Promise<EsdevenimentCru[]> {
     },
     avui
   )
+  // El poble surt del títol: hi amaga que l'acte és el mateix que el d'una altra font.
   return actes.map((a) => {
-    const poble = a.titol.split('|')[1]
-    return { ...a, municipiCodi: a.municipiCodi ?? (poble ? municipiDe(poble.trim()) : null) }
+    const [titol = '', poble] = a.titol.split('|').map((part) => part.trim())
+    const municipi = poble ? municipiDe(poble) : null
+    return municipi ? { ...a, titol, municipiCodi: a.municipiCodi ?? municipi } : a
   })
 }
 
@@ -681,6 +690,7 @@ function fonts(avui: string): [string, () => Promise<EsdevenimentCru[]>][] {
     ],
     ['Cambrils Turisme', () => baixaCambrilsTurisme(avui)],
     ['Reus', () => baixaReus(avui)],
+    ['cartells', async () => actesDeCartells('baix-camp', FONT_MUNICIPAL, avui)],
     ['la Selva del Camp', baixaSelva],
     ...TRIBE.map((m): [string, () => Promise<EsdevenimentCru[]>] => [
       m.nom,

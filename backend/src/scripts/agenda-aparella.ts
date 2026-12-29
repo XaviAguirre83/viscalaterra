@@ -18,8 +18,13 @@ export const GENERIQUES_COMUNES = (
   'escola representacio capdany'
 ).split(' ')
 
-// `iniciDesconegut`: la font només diu fins quan dura l'acte.
-export type Acte = EsdevenimentCru & { iniciDesconegut?: boolean }
+export type Acte = EsdevenimentCru & {
+  // La font només diu fins quan dura l'acte.
+  iniciDesconegut?: boolean
+  // Surt d'un programa que s'ha llegit sencer: tots els seus actes tenen un `fontId` que comença
+  // així, i els d'abans que ara no hi són ja no valen.
+  programa?: string
+}
 
 export interface CriterisAparellament {
   fonts: string[]
@@ -51,6 +56,15 @@ interface ActeDesat {
   fontUrl: string
   municipi: string
 }
+
+const web = (url: string) => /^https?:\/\/(?:www\.)?([^/]+)/.exec(url)?.[1] ?? url
+// «programa.pdf#page=3&acte=…»: un acte d'un programa que en porta molts.
+const esDePrograma = (url: string) => url.includes('&acte=')
+// De quina font és una adreça: la web o, si n'és un acte, el programa.
+const fontDe = (url: string) => (esDePrograma(url) ? url.split('#')[0] : web(url))
+// Llegit del PDF per programa-pdf/. Un programa es tanca setmanes abans: afegeix actes, però no
+// canvia el que ja en diu una altra font.
+const dePdf = (a: Acte) => a.fontId.startsWith('pdf-')
 
 const minuts = (hora: string) => Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3))
 const distancia = (a: Acte, b: ActeDesat) =>
@@ -95,15 +109,20 @@ export function aparellador(c: CriterisAparellament) {
     return [...significatives(a)].filter((p) => deB.has(p)).length
   }
 
-  // Totes les paraules d'un títol (com a mínim dues) són a l'altre.
+  // Totes les paraules d'un títol (com a mínim dues) són a l'altre. «Dels» no
+  // compta: «Cavalcada dels Reis» i «Cavalcada de Reis» són la mateixa.
   function inclos(a: string, b: string): boolean {
     const paraules = (t: string) =>
-      new Set(mots(t).filter((p) => p.length >= 4 && !/^\d+$/.test(p)))
+      new Set(mots(t).filter((p) => p.length >= 4 && !/^(\d+|[dp]els)$/.test(p)))
     const x = paraules(a)
     const y = paraules(b)
     const [petit, gran] = x.size <= y.size ? [x, y] : [y, x]
     return petit.size >= 2 && [...petit].every((p) => gran.has(p))
   }
+
+  // «Parc de Nadal» diu què és; «Nadal a Cambrils», no.
+  const diuQueEs = (titol: string) =>
+    mots(titol).some((p) => p.length >= 4 && !/^\d+$/.test(p) && !c.generiques.has(p))
 
   // Un «lloc» que només repeteix el municipi no diu on és l'acte.
   function llocConcret(lloc: string | null, municipi: string): string | null {
@@ -136,6 +155,10 @@ export function aparellador(c: CriterisAparellament) {
 
   function mateixActe(a: Acte, b: ActeDesat): boolean {
     const diversosDies = a.dataInici !== a.dataFi && b.dataInici !== b.dataFi
+    // El Parc de Nadal pot ser un sol acte de diversos dies al programa i un per dia a la web.
+    const algunRang = a.dataInici !== a.dataFi || b.dataInici !== b.dataFi
+    if (dePdf(a) && algunRang && [a.titol, b.titol].every(diuQueEs) && inclos(a.titol, b.titol))
+      return true
     // Una exposició o un programa de Nadal pot sortir amb un inici diferent a
     // cada font.
     if (a.dataInici !== b.dataInici) {
@@ -143,30 +166,35 @@ export function aparellador(c: CriterisAparellament) {
       if (comunes(a.titol, b.titol) >= 2) return true
       return !!c.titolInclos && a.dataFi === b.dataFi && inclos(a.titol, b.titol)
     }
+    // Un programa diu l'hora exacta: la cavalcada de Mont-roig, a les 18 h, no és la de Miami
+    // Platja, a les 19 h.
+    const programa = esDePrograma(a.fontUrl) || esDePrograma(b.fontUrl)
     const d = distancia(a, b)
-    if (d !== null && d > 90 && !diversosDies) return false
+    if (d !== null && d > (programa ? 30 : 90) && !diversosDies) return false
     if (comunes(a.titol, b.titol) > 0) return true
     if (c.titolInclos && inclos(a.titol, b.titol)) return true
+    // El programa i l'agenda de qui el fa: a la mateixa hora i al mateix lloc és el mateix acte,
+    // encara que es digui diferent («Sopar i ball amb l'Orquestra Montgrins», «Festa de Cap d'Any»).
+    const mateixaWeb = programa && d !== null && web(a.fontUrl) === web(b.fontUrl)
+    if (mateixaWeb && comunes(a.lloc ?? '', b.lloc ?? '') > 0) return true
     return a.dataFi === b.dataFi && (d === null || d <= 30) && mateixRecinte(a, b)
   }
 
-  // Files del mateix municipi i dates que encara no citen la web d'aquest acte
+  // Files del mateix municipi i dates que encara no citen la font d'aquest acte
   // (una font no s'aparella dues vegades amb la mateixa fila).
   async function candidats(client: PoolClient, a: Acte): Promise<ActeDesat[]> {
     if (!a.municipiCodi) return []
-    const web = `${new URL(a.fontUrl).origin}/%`
-    const { rows } = await client.query<ActeDesat>(
-      `SELECT ${CAMPS}
+    const { rows } = await client.query<ActeDesat & { cites: string[] }>(
+      `SELECT ${CAMPS}, ARRAY(SELECT f.url FROM esdeveniments_fonts f
+                              WHERE f.esdeveniment_id = e.id) AS cites
        FROM esdeveniments e
        JOIN municipis m ON m.codi = e.municipi_codi
        WHERE e.font = ANY($1) AND e.municipi_codi = $2 AND e.data_inici <= $3 AND e.data_fi >= $4
-         AND e.font_url NOT LIKE $5
-         AND NOT EXISTS (SELECT 1 FROM esdeveniments_fonts f
-                         WHERE f.esdeveniment_id = e.id AND f.url LIKE $5)
        ORDER BY e.id`,
-      [c.fonts, a.municipiCodi, a.dataFi, a.dataInici, web]
+      [c.fonts, a.municipiCodi, a.dataFi, a.dataInici]
     )
-    return rows
+    const font = fontDe(a.fontUrl)
+    return rows.filter((f) => ![f.fontUrl, ...f.cites].some((url) => fontDe(url) === font))
   }
 
   async function desa(
@@ -237,7 +265,7 @@ export function aparellador(c: CriterisAparellament) {
     }
     const completesa = (x: Acte | ActeDesat) =>
       [x.horaInici, x.horaFi, llocConcret(x.lloc, altre.municipi)].filter(Boolean).length
-    if (completesa(a) <= completesa(altre)) {
+    if (dePdf(a) || completesa(a) <= completesa(altre)) {
       await cita(client, altre.id, a.fontNom, a.fontUrl)
       return 'repetit'
     }
