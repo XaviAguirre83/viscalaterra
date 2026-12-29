@@ -1,0 +1,38 @@
+// L'agenda d'una comarca, pas a pas, amb la taula intermèdia (vegeu agenda-recull.ts):
+//
+//   npm run recull-agenda -- vall-aran                    recull totes les fonts
+//   npm run recull-agenda -- vall-aran activitats bausen  només aquestes
+//   npm run recull-agenda -- vall-aran --resol < f.json   desa els cartells llegits i les decisions
+//   npm run recull-agenda -- vall-aran --publica          passa a l'Agenda el que ja està net
+//   npm run recull-agenda -- vall-aran --pregunta         envia els dubtes nous per Telegram
+
+import { pool } from '../db'
+import { pregunta } from './agenda-dubtes'
+import { publicaComarca } from './agenda-publica'
+import { recull, resol, type Resolucio } from './agenda-recull'
+import { VALL_ARAN } from './recull-vall-aran'
+
+const COMARQUES = [VALL_ARAN]
+
+async function textDeLEntrada(): Promise<string> {
+  let text = ''
+  for await (const tros of process.stdin.setEncoding('utf8')) text += tros
+  return text
+}
+
+async function main() {
+  const [codi, ...resta] = process.argv.slice(2)
+  const comarca = COMARQUES.find((c) => c.codi === codi)
+  if (!comarca) throw new Error(`cal dir una comarca: ${COMARQUES.map((c) => c.codi).join(', ')}`)
+  if (resta[0] === '--resol') await resol(comarca, JSON.parse(await textDeLEntrada()) as Resolucio)
+  else if (resta[0] === '--publica') await publicaComarca(comarca.codi)
+  else if (resta[0] === '--pregunta') await pregunta(comarca.codi)
+  else await recull(comarca, resta)
+}
+
+main()
+  .catch((err: Error) => {
+    console.error(`  ✗ ${err.message}`)
+    process.exitCode = 1
+  })
+  .finally(() => pool.end())

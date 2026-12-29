@@ -1,10 +1,8 @@
 // Avís per Telegram dels esdeveniments NOUS que el classificador no ha sabut
-// etiquetar amb seguretat (classifica-agenda.ts torna []). Al servidor, un
-// missatge per esdeveniment amb botons per classificar-lo (els atén
-// bot-telegram.ts, dins del backend). Fora de producció, només un resum: els ids
-// són els de la BD local i el bot, que corre al servidor, en tocaria uns altres.
-// Sense TELEGRAM_BOT_TOKEN i TELEGRAM_CHAT_ID no s'envia res. Una fallada de
-// l'enviament no fa fallar mai la importació: els títols queden al log.
+// etiquetar amb seguretat (classifica-agenda.ts torna []): un missatge per
+// esdeveniment amb botons per classificar-lo (els atén bot-telegram.ts, dins del
+// backend). Sense Telegram configurat (telegram-api.ts) no s'envia res. Una fallada
+// de l'enviament no fa fallar mai la importació: els títols queden al log.
 
 import { pool } from '../db'
 import { missatgePendent } from './botons-agenda'
@@ -41,25 +39,18 @@ export async function avisaPendents(origen: string, pendents: PendentClassificar
   }
 
   const api = apiTelegram(config.token)
-  const capcalera = `${origen}: ${actes.length} esdeveniments sense classificar`
   try {
-    if (process.env.NODE_ENV === 'production') {
-      for (const p of actes.slice(0, MAX_AMB_BOTONS)) {
-        await api('sendMessage', { chat_id: config.chatId, ...missatgePendent(p, origen) })
-        // Telegram limita a un missatge per segon i xat.
-        await new Promise((resol) => setTimeout(resol, 1100))
-      }
-      const resta = actes.length - MAX_AMB_BOTONS
-      if (resta > 0) {
-        await api('sendMessage', {
-          chat_id: config.chatId,
-          text: `${origen}: en queden ${resta} més. Escriu /pendents per veure'ls.`,
-        })
-      }
-    } else {
-      // Telegram rebutja els missatges de més de 4096 caràcters.
-      const text = `${capcalera}\n\n${linies.join('\n\n')}`.slice(0, 4000)
-      await api('sendMessage', { chat_id: config.chatId, text })
+    for (const p of actes.slice(0, MAX_AMB_BOTONS)) {
+      await api('sendMessage', { chat_id: config.chatId, ...missatgePendent({ ...p, origen }) })
+      // Telegram limita a un missatge per segon i xat.
+      await new Promise((resol) => setTimeout(resol, 1100))
+    }
+    const resta = actes.length - MAX_AMB_BOTONS
+    if (resta > 0) {
+      await api('sendMessage', {
+        chat_id: config.chatId,
+        text: `${origen}: en queden ${resta} més. Escriu /pendents per veure'ls.`,
+      })
     }
     console.log('  ✓ Avís enviat per Telegram')
   } catch (err) {

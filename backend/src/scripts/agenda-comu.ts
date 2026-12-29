@@ -32,6 +32,8 @@ export interface MunicipiPlone {
   base: string
   // Adreça del feed quan no és la de Plone (p. ex. The Events Calendar).
   ical?: string
+  // Hi ha servidors que, al revés, tallen qui diu que és un navegador i no ho és.
+  senseNavegador?: boolean
 }
 
 // Desescapa les entitats HTML dels títols ('&#8211;', '&#039;'…). No hi ha cap
@@ -154,7 +156,8 @@ export const UA_NAVEGADOR =
 
 export async function baixaPlone(m: MunicipiPlone, font: string): Promise<EsdevenimentCru[]> {
   const url = m.ical ?? `${m.base}/actualitat/agenda/@@event_listing_ical?mode=future`
-  const res = await fetchAmbReintents(url, 3, { headers: { 'User-Agent': UA_NAVEGADOR } })
+  const headers: Record<string, string> = m.senseNavegador ? {} : { 'User-Agent': UA_NAVEGADOR }
+  const res = await fetchAmbReintents(url, 3, { headers })
   if (!res.ok) throw new Error(`Error ${res.status} baixant l'agenda de ${m.nom}`)
   const text = await res.text()
   // Un calendari privat respon 200 amb la pàgina d'inici de sessió: sense això
@@ -204,12 +207,12 @@ const PARTICULES = new Set('a al als amb de del dels el els en i la les o pel pe
 
 // «ESGLÉSIA DE SANT LLORENÇ» → «Església de Sant Llorenç». Es queden igual les
 // sigles (SSMM) i els números romans del principi (XII).
-export function senseMajuscules(text: string): string {
+export function senseMajuscules(text: string, particules = PARTICULES): string {
   if (text !== text.toUpperCase() && !/^\d+\p{Ll}+ [\p{Lu}\P{L}]+$/u.test(text)) return text
   return text.replace(/[\p{L}\p{N}·]+/gu, (mot, posicio: number) => {
     const minuscules = mot.toLowerCase()
     const apostrof = mot.length === 1 && /['’]/.test(text[posicio + 1] ?? '')
-    if (posicio > 0 && (apostrof || PARTICULES.has(minuscules))) return minuscules
+    if (posicio > 0 && (apostrof || particules.has(minuscules))) return minuscules
     if (/^[^AEIOUÀÈÉÍÏÒÓÚÜ\d]{2,}$/.test(mot)) return mot
     if (posicio === 0 && /^[IVXLC]+$/.test(mot)) return mot
     return minuscules.charAt(0).toUpperCase() + minuscules.slice(1)

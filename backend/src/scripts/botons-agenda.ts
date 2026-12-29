@@ -1,5 +1,6 @@
 // Teclats del bot per classificar un esdeveniment: tema → subtema, se'n poden
-// marcar uns quants. `callback_data` (màx. 64 bytes): «acció:id[:codi]».
+// marcar uns quants. `callback_data` (màx. 64 bytes): «acció:id[:codi]», amb l'id de
+// `esdeveniments` o, amb una «r» al davant, el de la taula intermèdia (agenda-dubtes.ts).
 //   h:id       llista de temes          a:id:codi  afegeix el subtema
 //   t:id:tema  subtemes d'un tema       d:id:codi  el treu
 //   f:id       fet (o saltar)
@@ -15,24 +16,44 @@ export interface Teclat {
   inline_keyboard: Boto[][]
 }
 
+type IdActe = number | string
+
+// El que diu el missatge d'un acte per classificar.
+export interface Pendent {
+  id: IdActe
+  titol: string
+  // Una línia cadascun: les dates, el lloc, la pregunta…
+  detalls?: string[]
+  origen: string | null
+  url: string | null
+}
+
+// El que en poden fer els botons.
+export interface ActePerClassificar {
+  id: IdActe
+  subtemes: () => Promise<string[]>
+  etiqueta: (codi: string, posa: boolean) => Promise<void>
+  marcaPrivat: (privat: boolean) => Promise<void>
+}
+
 function deDosEnDos(botons: Boto[]): Boto[][] {
   const files: Boto[][] = []
   for (let i = 0; i < botons.length; i += 2) files.push(botons.slice(i, i + 2))
   return files
 }
 
-export function teclatTemes(id: number, triats: string[]): Teclat {
+export function teclatTemes(id: IdActe, triats: string[]): Teclat {
   const temes = CATALEG_AGENDA.map((t) => ({ text: t.nom, callback_data: `t:${id}:${t.codi}` }))
   const privat = { text: '🚫 Negoci privat', callback_data: `p:${id}` }
   const final = { text: triats.length > 0 ? '✅ Fet' : 'Saltar', callback_data: `f:${id}` }
   return { inline_keyboard: [...deDosEnDos(temes), [privat], [final]] }
 }
 
-export function teclatPrivat(id: number): Teclat {
+export function teclatPrivat(id: IdActe): Teclat {
   return { inline_keyboard: [[{ text: '↩️ Desfés', callback_data: `r:${id}` }]] }
 }
 
-export function teclatSubtemes(id: number, codiTema: string, triats: string[]): Teclat | null {
+export function teclatSubtemes(id: IdActe, codiTema: string, triats: string[]): Teclat | null {
   const tema = CATALEG_AGENDA.find((t) => t.codi === codiTema)
   if (!tema) return null
   // L'últim botó desa el TEMA sencer (convenció de categories.ts).
@@ -66,12 +87,9 @@ export function nomDe(codi: string): string {
   return codi
 }
 
-export function missatgePendent(
-  p: { id: number; titol: string; url: string | null },
-  origen: string
-): { text: string; reply_markup: Teclat } {
+export function missatgePendent(p: Pendent): { text: string; reply_markup: Teclat } {
   return {
-    text: [p.titol, origen, p.url].filter(Boolean).join('\n'),
+    text: [p.titol, ...(p.detalls ?? []), p.origen, p.url].filter(Boolean).join('\n'),
     reply_markup: teclatTemes(p.id, []),
   }
 }

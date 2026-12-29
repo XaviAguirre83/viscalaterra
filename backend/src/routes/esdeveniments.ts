@@ -86,7 +86,7 @@ router.post('/cerca', async (req, res, next) => {
     const { rows } = await pool.query(
       `SELECT e.id, e.titol, e.data_inici, e.data_fi,
               to_char(e.hora_inici, 'HH24:MI') AS hora_inici,
-              to_char(e.hora_fi, 'HH24:MI') AS hora_fi,
+              to_char(e.hora_fi, 'HH24:MI') AS hora_fi, e.lloc_nom,
               e.municipi_codi, m.nom AS municipi_nom, m.comarca_codi, p.nom AS provincia_nom,
               e.font_nom, e.font_url,
               COALESCE(
@@ -120,6 +120,7 @@ router.post('/cerca', async (req, res, next) => {
       dataFi: r.data_fi as string,
       horaInici: r.hora_inici as string | null,
       horaFi: r.hora_fi as string | null,
+      llocNom: r.lloc_nom as string | null,
       municipiCodi: (r.municipi_codi as string | null)?.trim() ?? null,
       municipiNom: r.municipi_nom as string | null,
       comarcaCodi: (r.comarca_codi as string | null)?.trim() ?? null,
