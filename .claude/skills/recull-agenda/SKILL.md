@@ -2,10 +2,10 @@
 name: recull-agenda
 description: >-
   Recollida setmanal de l'Agenda de les comarques que passen per la taula intermèdia (ara, la Val
-  d'Aran i el Pallars Jussà): recollir les fonts, llegir els cartells nous, decidir què és cada acte,
+  d'Aran, el Pallars Jussà i l'Alta Ribagorça): recollir les fonts, llegir els cartells nous, decidir què és cada acte,
   publicar a staging i preguntar per Telegram només el que no se sap. Fes-la servir quan l'usuari
   demani recollir, actualitzar o repassar aquestes agendes («recoge la agenda del Aran», «haz la
-  recogida de esta semana», «¿hay actos nuevos en el Jussà?»), encara que no s'esmenti cap skill. Per
+  recogida de esta semana», «¿hay actos nuevos en el Jussà?», «actualiza l'Alta Ribagorça»), encara que no s'esmenti cap skill. Per
   cobrir una comarca nova o arreglar-ne les fonts, agenda-comarca.
 ---
 
@@ -21,7 +21,7 @@ Les ordres es llancen des de l'arrel del repositori i van contra **staging**:
 .claude/skills/recull-agenda/scripts/recull.sh <comarca> <ordre>
 ```
 
-La comarca és `vall-aran` o `pallars-jussa`. Si l'usuari no en diu cap, fes-les totes, d'una en una.
+La comarca és `vall-aran`, `pallars-jussa` o `alta-ribagorca`. Si l'usuari no en diu cap, fes-les totes, d'una en una.
 
 | Ordre            | Què fa                                                                            |
 | ---------------- | --------------------------------------------------------------------------------- |
@@ -74,10 +74,15 @@ Del 9 de desembre al 10 de gener | | tota la comarca | Musèus dera Val d'Aran |
 - Posa-hi tots els actes vigents, encara que ja surtin en una altra font: els repetits els ajunta el
   programa. També els que no hi han d'anar, i descarta'ls al pas 3 perquè en quedi escrit el motiu.
 - Un programa («Nadau en Les») no és cap acte: ho són els que porta a dins.
-- Una fitxa sense cap acte vigent va amb la llista buida. Al Jussà hi ha també les notícies dels
+- Una fitxa sense cap acte vigent va amb la llista buida. Al Jussà i a l'Alta Ribagorça hi ha també les notícies dels
   ajuntaments (`noticia-…`): gairebé cap no anuncia res, però algun acte només surt allà.
 - El calendari comarcal del Jussà (`evo-…`) s'equivoca d'hora i de lloc: fes cas del cartell i del
   text, i no de les hores del calendari.
+- A l'Alta Ribagorça gairebé tot són fitxes per llegir, i el mateix acte surt en tres o quatre:
+  posa-hi el mateix títol. A vallboi.cat (`vallboi-…`), les dates són al final del títol, i hi
+  anuncien també bars, guies i empreses. L'hora d'una cursa és a la web de la cursa.
+- Dos actes del mateix dia i poble s'ajunten si els títols comparteixen una paraula («Espai jove» i
+  «espai familiar»): si són diferents, posa'ls títols que no s'assemblin.
 - Si no es llegeix bé, busca'l a la web o a les xarxes de qui l'organitza.
 
 ## 3. Decideix què és cada acte

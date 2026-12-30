@@ -1,0 +1,97 @@
+// Fitxes per llegir: el que porten les fonts d'una comarca quan el dia, l'hora i el lloc bons són al
+// cartell o al text. Els actes són els que hi diu, no la fitxa (vegeu agenda-recull.ts).
+
+import type { Acte } from './agenda-aparella'
+import { intenta, netejaTitol } from './agenda-comu'
+import { baixaText, NAVEGADOR } from './agenda-connectors'
+
+type Fitxa = Pick<
+  Acte,
+  'titol' | 'dataInici' | 'dataFi' | 'font' | 'fontId' | 'fontNom' | 'fontUrl' | 'cartell'
+>
+
+export const perLlegir = (f: Fitxa): Acte => ({
+  titol: f.titol,
+  dataInici: f.dataInici,
+  dataFi: f.dataFi,
+  font: f.font,
+  fontId: f.fontId,
+  fontNom: f.fontNom,
+  fontUrl: f.fontUrl,
+  // Sense imatge, es llegeix el text.
+  cartell: f.cartell ?? f.fontUrl,
+  horaInici: null,
+  horaFi: null,
+  lloc: null,
+  municipiCodi: null,
+})
+
+export const suma = (dia: string, dies: number) =>
+  new Date(Date.parse(dia) + dies * 86_400_000).toISOString().slice(0, 10)
+
+// --------------------------------------------------------------------------
+// Notícies: totes les que han sortit fa poc, perquè pel títol no se sap si anuncien cap acte. Cada
+// fitxa es queda a la taula fins que la web ja no la torna a portar: així només es llegeix una vegada.
+
+const DIES_NOTICIA = 45
+const DIES_FITXA = 60
+
+export interface Entrada {
+  id: string
+  titol: string
+  url: string
+  data: string // de publicació
+}
+
+export interface WebNoticies {
+  // Per al `font_id`: el codi del municipi o, si no és d'un ajuntament, un nom curt.
+  codi: string
+  fontNom: string
+  baixa: (des: string) => Promise<Entrada[]>
+}
+
+export async function noticiesPlone(web: string): Promise<Entrada[]> {
+  const rss = await baixaText(
+    `${web}/search_rss?sort_on=effective&sort_order=reverse&portal_type:list=News%20Item`,
+    NAVEGADOR
+  )
+  if (!rss.includes('<rdf:RDF')) throw new Error('la llista de notícies ha canviat')
+  return [...rss.matchAll(/<item [\s\S]*?<\/item>/g)].map(([item]) => {
+    const camp = (nom: string) =>
+      netejaTitol(new RegExp(`<${nom}>([\\s\\S]*?)</${nom}>`).exec(item)?.[1] ?? '')
+    const url = camp('link')
+    return {
+      id: url.split('/').at(-1)!,
+      titol: camp('title'),
+      url,
+      data: camp('dc:date').slice(0, 10).replace(/\//g, '-'),
+    }
+  })
+}
+
+export async function baixaNoticies(
+  webs: WebNoticies[],
+  font: string,
+  avui: string
+): Promise<Acte[]> {
+  const des = suma(avui, -DIES_NOTICIA)
+  const llistes = await Promise.all(
+    webs.map(async ({ codi, fontNom, baixa }) => {
+      const noticies = (await intenta(`notícies (${fontNom})`, () => baixa(des))) ?? []
+      return noticies
+        .filter(({ data }) => data >= des)
+        .map(({ id, titol, url, data }) =>
+          perLlegir({
+            titol,
+            dataInici: data,
+            dataFi: suma(data, DIES_FITXA),
+            font,
+            fontId: `noticia-${codi}-${id}`,
+            fontNom,
+            fontUrl: url,
+          })
+        )
+    })
+  )
+  return llistes.flat()
+}
