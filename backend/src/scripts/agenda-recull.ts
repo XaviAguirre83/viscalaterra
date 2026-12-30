@@ -63,7 +63,27 @@ const avuiISO = () => new Date().toISOString().slice(0, 10)
 // --------------------------------------------------------------------------
 // Recollir
 
-export async function recull(c: Comarca, noms: string[]): Promise<void> {
+// Baixa una font i en torna els actes, per enviar-los a una altra màquina (`aportades`, a `recull`): hi
+// ha webs que bloquegen el servidor. Del text de les fitxes només cal l'empremta.
+export async function baixaFont(c: Comarca, nom = ''): Promise<Record<string, Acte[]>> {
+  const baixa = c.fonts.find(([n]) => n === nom)?.[1]
+  if (!baixa) throw new Error(`cap font no es diu «${nom}»`)
+  const actes = await posaTextos(await baixa(avuiISO()))
+  return { [nom]: actes.map((a) => ({ ...a, text: a.text ? empremta(a.text) : null })) }
+}
+
+export async function recull(
+  c: Comarca,
+  noms: string[],
+  aportades: Record<string, Acte[]> = {}
+): Promise<void> {
+  for (const [nom, actes] of Object.entries(aportades)) {
+    if (!c.fonts.some(([n]) => n === nom)) throw new Error(`cap font no es diu «${nom}»`)
+    // Una llista buida faria sortir de l'Agenda tot el que ha portat la font.
+    if (!Array.isArray(actes) || !actes.length) throw new Error(`«${nom}» no porta cap acte`)
+    if (!actes.every((a) => a.font?.startsWith(`agenda-${c.codi}`)))
+      throw new Error(`els actes de «${nom}» no són de la comarca`)
+  }
   const avui = avuiISO()
   const fonts = c.fonts.filter(([nom]) => !noms.length || noms.includes(nom))
   if (!fonts.length)
@@ -71,7 +91,9 @@ export async function recull(c: Comarca, noms: string[]): Promise<void> {
   const baixades = await Promise.all(
     fonts.map(async ([nom, baixa]) => ({
       nom,
-      actes: await intenta(nom, async () => posaTextos(await baixa(avui))),
+      actes: Object.hasOwn(aportades, nom)
+        ? aportades[nom]!
+        : await intenta(nom, async () => posaTextos(await baixa(avui))),
     }))
   )
   await enTransaccio(async (client) => {
@@ -159,7 +181,9 @@ async function desa(client: PoolClient, comarca: string, a: Acte): Promise<boole
 // Paraules que no distingeixen un acte d'un altre del mateix poble i dia. D'exposicions n'hi pot
 // haver més d'una alhora, i no solen dir l'hora.
 const GENERIQUES = new Set(
-  'activitat exposicio nadal infantil gratuit gratuita dels dies dera deth'.split(' ')
+  'activitat exposicio nadal infantil gratuit gratuita dels dies dera deth quinto quina quines aportacio voluntaria'.split(
+    ' '
+  )
 )
 const RECINTES_GENERICS = new Set(
   'sala placa esglesia palau palai centre social sociau polivalent polivalenta municipal'.split(' ')

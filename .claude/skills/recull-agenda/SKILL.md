@@ -2,7 +2,7 @@
 name: recull-agenda
 description: >-
   Recollida setmanal de l'Agenda de les comarques que passen per la taula intermèdia (ara, la Val
-  d'Aran, el Pallars Jussà, l'Alta Ribagorça, el Pallars Sobirà i l'Alt Urgell): recollir les fonts, llegir els cartells nous, decidir què és cada acte,
+  d'Aran, el Pallars Jussà, l'Alta Ribagorça, el Pallars Sobirà, l'Alt Urgell i la Cerdanya): recollir les fonts, llegir els cartells nous, decidir què és cada acte,
   publicar a staging i preguntar per Telegram només el que no se sap. Fes-la servir quan l'usuari
   demani recollir, actualitzar o repassar aquestes agendes («recoge la agenda del Aran», «haz la
   recogida de esta semana», «¿hay actos nuevos en el Jussà?», «actualiza l'Alta Ribagorça»), encara que no s'esmenti cap skill. Per
@@ -21,7 +21,7 @@ Les ordres es llancen des de l'arrel del repositori i van contra **staging**:
 .claude/skills/recull-agenda/scripts/recull.sh <comarca> <ordre>
 ```
 
-La comarca és `vall-aran`, `pallars-jussa`, `alta-ribagorca`, `pallars-sobira` o `alt-urgell`. Si l'usuari no en diu cap, fes-les totes, d'una en una.
+La comarca és `vall-aran`, `pallars-jussa`, `alta-ribagorca`, `pallars-sobira`, `alt-urgell` o `cerdanya`. Si l'usuari no en diu cap, fes-les totes, d'una en una.
 
 | Ordre            | Què fa                                                                            |
 | ---------------- | --------------------------------------------------------------------------------- |
@@ -39,6 +39,9 @@ La clau la llegeix l'script: no obris el fitxer ni l'ensenyis.
 
 - **`✗ <font>`**: ha fallat. Els actes que ja en teníem es queden com estaven, i es pot continuar. A
   l'Alta Ribagorça, `vallboi` pot fallar sempre: la web bloqueja el servidor de staging.
+  A la Cerdanya, l'script baixa abans `turisme` des del portàtil (un minut més), perquè cerdanya.org
+  també bloqueja el servidor: cal tenir en marxa el Docker del projecte. Si no pot, avisa i segueix
+  sense, i `turisme` surt com a fallada.
 - **Cartells per llegir**: pas 2. **Per decidir**: pas 3.
 - **La seva font ja no els porta**: sortiran de l'Agenda. Si en són més de cinc, mira la web abans de
   publicar, perquè pot haver respost a mitges.
@@ -88,6 +91,11 @@ Del 9 de desembre al 10 de gener | | tota la comarca | Musèus dera Val d'Aran |
   llegir. Al Consell Comarcal (`cc-…`), l'hora i el lloc són al cartell, i un cicle hi surt com un sol
   rang: posa-hi una línia per sessió. L'«Espai de joc» i l'«Espai de temps per cures» són serveis de
   guarda, i els «Dia internacional de…» d'Organyà no són actes.
+- A la Cerdanya, gairebé tot surt a Turisme (`tec-…`), amb l'hora de fi. De vegades l'hora d'inici no és
+  la del cartell. Bolvir i Llívia posen el cartell del mes sencer a cada acte: llegeix-lo tot en una
+  sola fitxa, perquè hi ha actes que no surten enlloc més. A Puigcerdà, la visita dels Reis a Vilallobent i la
+  cavalcada són dos actes, com la rua dels patges i el Campament Reial. El que porta Pànxing
+  (`panx-…`) no són fitxes per llegir: si un títol o una hora no són bons, `repetitDe`.
 - Si falten molts mesos, posa-hi l'any («20 de setembre de 2027»): sense, es pot prendre pel que ja ha
   passat, i l'acte es perd sense cap avís.
 - Dos actes del mateix dia i poble s'ajunten si els títols comparteixen una paraula («Espai jove» i

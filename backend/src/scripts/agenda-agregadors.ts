@@ -428,11 +428,16 @@ const AMB_PROTAGONISTA =
   /^(concert|teatre|cinema|xerrada|conferencia|exposicio|presentacio|club de lectura)\b/
 
 // El tipus sol pot ser massa genèric («QUINTO»): quan la primera frase de
-// l'activitat el conté («Quinto de Nadal») o el completa, val com a títol.
-function titolPanxing(tipus: string, text: string): string {
+// l'activitat el conté («Quinto de Nadal») o el completa, val com a títol. També quan el tipus és un
+// apartat amb actes diferents («TALLERS»).
+function titolPanxing(tipus: string, text: string, apartat: boolean): string {
   const frase = (text.split(/(?<=[.!?][”"»]?)\s*(?=[\p{Lu}“"«])/u)[0] ?? '').replace(/[.\s]+$/, '')
   const nom = senseMajuscules(tipus)
+  // «“Contrabandistes del segle XXI”, a càrrec de…»
+  const citat = /^[“"«]([^”"»]+)[”"»]/.exec(frase)?.[1]
+  if (citat && frase.length > 90) return `${nom}: «${citat}»`
   if (!frase || frase.length > 120 || PRACTIC.test(frase)) return nom
+  if (apartat) return frase
   const mots = normalitza(tipus)
     .split(/[^a-z0-9]+/)
     .filter((m) => m.length >= 4)
@@ -447,7 +452,13 @@ function titolPanxing(tipus: string, text: string): string {
 
 export async function baixaPanxing(
   // `noms`: el del municipi de cada codi, per saber quan l'agenda parla d'un nucli.
-  o: FiltreAgregador & { comarca: string; noms: Record<string, string> }
+  // `municipiDelText`: el d'un recinte («Ajuntament d'Urús»), per als apartats que no són un poble
+  // («Parc Cadí Moixeró»).
+  o: FiltreAgregador & {
+    comarca: string
+    noms: Record<string, string>
+    municipiDelText?: (text: string) => string | null
+  }
 ): Promise<Acte[]> {
   const url = `https://www.panxing.net/${o.comarca}/agenda-general/`
   const html = await baixaText(url, NAVEGADOR)
@@ -459,6 +470,18 @@ export async function baixaPanxing(
   if (!paragrafs.some((p) => p.classe === 'agenda-data')) {
     throw new Error('la pàgina d’agenda ha canviat')
   }
+
+  // Els tipus que són un apartat: tenen més d'una data, cadascuna amb el seu text.
+  const textos = new Map<number, Set<string>>()
+  const tipusDe: number[] = []
+  for (const [i, { classe, text }] of paragrafs.entries()) {
+    const mateix = classe === 'agenda-data' || classe === 'agenda-activitat'
+    tipusDe[i] = mateix ? (tipusDe[i - 1] ?? i) : i
+    if (classe !== 'agenda-activitat' || paragrafs[i - 1]?.classe !== 'agenda-data') continue
+    const seus = textos.get(tipusDe[i]) ?? new Set()
+    textos.set(tipusDe[i], seus.add(text))
+  }
+  const esApartat = (i: number) => (textos.get(tipusDe[i] ?? i)?.size ?? 0) > 1
 
   const resultats: Acte[] = []
   const vistos = new Map<string, number>()
@@ -475,7 +498,7 @@ export async function baixaPanxing(
       tipus = text.replace(/^(?:ACTIVITATS DE NADAL|ALTRES ACTIVITATS)(?=\p{L})/u, '')
     } else if (classe === 'agenda-activitat') {
       tipus = /(?:^|[.!?)]|-)([\p{Lu}\d][\p{Lu}\d'’· ,-]{9,})$/u.exec(text)?.[1] ?? tipus
-    } else if (municipiCodi && tipus) {
+    } else if (tipus) {
       const fins = /^fins (?:al |a l['’])(.+)$/i.exec(text)?.[1]
       const dates = datesProperes(fins ?? text, o.avui)
       const seguent = paragrafs[i + 1]
@@ -488,7 +511,7 @@ export async function baixaPanxing(
       const parts = (horari ? horari.resta : sola)
         .split('•')
         .map((p) => p.trim())
-        .filter(Boolean)
+        .filter((p) => p && !/^(matí|tarda|vespre)$/i.test(p))
       const treuHora = (t = '') =>
         t.replace(
           /(?:\bde |\bd['’])?\d{1,2}(?:[.:]\d\d)?(?: (?:a|i) \d{1,2}(?:[.:]\d\d)?)? ?h$/i,
@@ -496,14 +519,21 @@ export async function baixaPanxing(
         )
       const esLloc = !!parts[0] && treuHora(parts[0]) === treuHora(parts[0]).toUpperCase()
       const recinte = esLloc ? senseMajuscules(treuHora(parts[0]).trim()) : ''
+      const codi = municipiCodi ?? o.municipiDelText?.(recinte) ?? null
+      if (!codi) continue
       const resta = treuHora(parts[esLloc ? 1 : 0])
         .replace(/\s*\borg(?:anitza)?(?:\.:|[.:])?\s*:?\s.*$/i, '')
         .trim()
-      const titol = titolPanxing(tipus, resta)
+      // No hi ha cap camp per al preu: que l'aportació és voluntària ho diu el títol.
+      const voluntaria = /aportació voluntària|taquilla inversa/i.test(sola)
+      const titol =
+        titolPanxing(tipus, resta, esApartat(i)) + (voluntaria ? ' (aportació voluntària)' : '')
 
       // En un nucli que no és el cap del municipi, el lloc diu quin és.
       const nucli =
-        clauPoble(poble) === clauPoble(o.noms[municipiCodi] ?? '') ? '' : senseMajuscules(poble)
+        !municipiCodi || clauPoble(poble) === clauPoble(o.noms[codi] ?? '')
+          ? ''
+          : senseMajuscules(poble)
       const lloc =
         nucli && !normalitza(recinte).includes(normalitza(nucli))
           ? [recinte, nucli].filter(Boolean).join(', ')
@@ -524,7 +554,7 @@ export async function baixaPanxing(
           dataFi,
           horaInici: horari?.horaInici ?? null,
           horaFi: horari?.horaFi ?? null,
-          municipiCodi,
+          municipiCodi: codi,
           lloc: lloc || null,
           font: o.font,
           fontId: `panx-${id}`,

@@ -9,7 +9,8 @@ import { Router } from 'express'
 //   POST /api/recull/:comarca/:ordre   (estat, recull, resol, publica o pregunta)
 //
 // Respon el que escriu l'ordre quan acaba: `recull` triga prop d'un minut. A `resol`, el cos és el
-// JSON de les decisions. Qui té la clau no pot fer res més al servidor.
+// JSON de les decisions; a `recull` pot portar les fonts que bloquegen el servidor, ja baixades. Qui
+// té la clau no pot fer res més al servidor.
 
 const router = Router()
 
@@ -40,11 +41,13 @@ router.post('/:comarca/:ordre', (req, res, next) => {
     res.status(409).type('text').send('Ja hi ha una ordre en marxa.\n')
     return
   }
+  const amb = JSON.stringify(req.body ?? {})
+  const opcions = ordre !== 'recull' ? [`--${ordre}`] : amb === '{}' ? [] : ['--aporta']
   enMarxa = true
   console.log(`[recull] ${comarca}: ${ordre}`)
   const proces = execFile(
     process.execPath,
-    [...process.execArgv, PROGRAMA, comarca, ...(ordre === 'recull' ? [] : [`--${ordre}`])],
+    [...process.execArgv, PROGRAMA, comarca, ...opcions],
     { timeout: TEMPS_MAXIM_MS },
     (err, stdout, stderr) => {
       enMarxa = false
@@ -57,7 +60,9 @@ router.post('/:comarca/:ordre', (req, res, next) => {
   )
   // Si el programa acaba sense llegir-ho, no és cap error del servidor.
   proces.stdin?.on('error', () => {})
-  proces.stdin?.end(ordre === 'resol' ? JSON.stringify(req.body) : undefined)
+  proces.stdin?.end(
+    ordre === 'resol' || opcions[0] === '--aporta' ? JSON.stringify(req.body) : undefined
+  )
 })
 
 export default router

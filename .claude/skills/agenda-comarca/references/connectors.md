@@ -5,8 +5,8 @@ Els camins de fitxer són a `backend/src/scripts/`.
 El que ja és comú i només cal cridar:
 
 - `agenda-importa.ts`: l'importador sencer quan hi ha moltes fonts (baixa, neteja, aparella, desa i
-  avisa). La comarca només hi posa la llista de fonts, els pobles i els criteris. Models: la Cerdanya,
-  el Ripollès i el Baix Camp.
+  avisa). La comarca només hi posa la llista de fonts, els pobles i els criteris. Models: el
+  Ripollès i el Baix Camp.
 - `agenda-comu.ts`: iCal de Plone, noms de poble (`pobleExacte`; amb la
   llista de pobles de la comarca, `lectorDePobles`), què no és un acte (`esActe`),
   `intenta`, el que es repeteix cada setmana (`limitaRepetits`: només els propers 90 dies) i els
@@ -169,9 +169,9 @@ El que ja és comú i només cal cridar:
 - surtdecasa.cat: el camp «Programa» d'una fitxa de festes porta cada acte, amb el dia, l'hora i el
   lloc. `baixaSurtdecasa` en treu un acte per línia, a més del de la fitxa.
 - Pànxing: l'agenda del mes d'una comarca en una sola pàgina (`baixaPanxing`). Es renova amb cada
-  número de la revista.
+  número de la revista. Un apartat que porta actes diferents («TALLERS») pren el títol de cada acte.
 - puigcerda.cat: el programa del mes, amb una capçalera per dia i un paràgraf per acte
-  (`baixaPuigcerda`, a `importa-agenda-cerdanya.ts`).
+  (`baixaPuigcerda`, a `recull-cerdanya.ts`).
 - El dia de la setmana serveix per comprovar la data: si no quadra, la font s'equivoca i l'acte no
   s'agafa.
 - «31 de desembre, 00.30 h» és la matinada del dia 1 (`agenda-importa.ts` ja ho arregla).
@@ -228,7 +228,7 @@ El que ja és comú i només cal cridar:
 ## Trampes comunes
 
 - Prova cada font també **des del servidor** (`ssh vlt-staging 'curl …'`), fitxes incloses: n'hi ha que
-  responen al portàtil i bloquegen el servidor. Que `curl` hi arribi no vol dir que Node també (Ripoll). Les que bloquegen s'apunten al document de pendents.
+  responen al portàtil i bloquegen el servidor. Que `curl` hi arribi no vol dir que Node també (Ripoll). Les que bloquegen s'apunten al document de pendents. Mentre no s'arregli, el portàtil la pot baixar i enviar-la amb la recollida (`--baixa` i `--aporta`, a `recull-agenda.ts`; `recull.sh` ja ho fa amb la Cerdanya).
 - Una llista pot estar limitada sense dir-ho (Ripollès Turisme només ensenya 16 actes i ignora
   `/page/2/`): els altres surten del mapa del web (`…-sitemap.xml`), amb la data de modificació.
 - Un enllaç compartit per diverses dates fa que els repetits es confonguin (es reconeixen per
