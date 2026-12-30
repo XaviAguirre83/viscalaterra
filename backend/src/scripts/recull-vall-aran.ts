@@ -22,6 +22,7 @@ import {
   NAVEGADOR,
 } from './agenda-connectors'
 import type { Comarca } from './agenda-recull'
+import { textosWordPress } from './agenda-textos'
 import { enCatala, titolAranes } from './aranes'
 import { horaDe, netejaHores } from './hores'
 import { llocAran, municipiAran, pobleAran, sensePoble } from './pobles-aran'
@@ -39,6 +40,8 @@ const municipiDelText = (text: string) => municipiAran(pobleAran(text) ?? '')
 
 async function baixaCalendari(avui: string): Promise<Acte[]> {
   const fitxes = await baixaEventOn(PAGINA, avui)
+  const ids = fitxes.map(({ id }) => id)
+  const textos = await textosWordPress(TORISME, 'ajde_events', ids)
   return fitxes.flatMap(({ id, titol, dataInici, dataFi, dates, imatge }) => {
     const poble = pobleAran(titol)
     const comuns = {
@@ -52,7 +55,8 @@ async function baixaCalendari(avui: string): Promise<Acte[]> {
       fontUrl: `${TORISME}/?p=${id}`,
     }
     // Amb cartell, una sola fitxa per llegir; sense, l'acte és el que diu el calendari.
-    if (imatge) return [{ ...comuns, dataInici, dataFi, fontId: String(id), cartell: imatge }]
+    const text = textos.get(String(id)) ?? null
+    if (imatge) return [{ ...comuns, dataInici, dataFi, fontId: String(id), cartell: imatge, text }]
     return dates.map(({ ri, ...dies }) => ({
       ...comuns,
       ...dies,

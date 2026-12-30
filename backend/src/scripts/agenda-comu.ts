@@ -26,6 +26,9 @@ export interface EsdevenimentCru extends Hores {
   // Adreça de la imatge o del PDF, si això és una fitxa que en porta. A la recollida
   // (agenda-recull.ts), els actes són els que hi diu, no la fitxa.
   cartell?: string | null
+  // El que diu el text d'una fitxa, per tornar-la a llegir si canvia. Sense, es busca a la seva
+  // pàgina (agenda-textos.ts); null és que la font no el dona.
+  text?: string | null
   // Si l'acte es repeteix i la font només en dona la propera data: l'últim dia, com a molt.
   repetitFins?: string
 }

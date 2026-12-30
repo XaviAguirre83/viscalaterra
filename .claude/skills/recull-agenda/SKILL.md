@@ -93,6 +93,9 @@ Del 9 de desembre al 10 de gener | | tota la comarca | Musèus dera Val d'Aran |
   passat, i l'acte es perd sense cap avís.
 - Dos actes del mateix dia i poble s'ajunten si els títols comparteixen una paraula («Espai jove» i
   «espai familiar»): si són diferents, posa'ls títols que no s'assemblin.
+- Una fitxa ja llegida hi torna a sortir si li canvia el títol, la data de fi, el cartell o el text:
+  potser hi han posat el programa o el lloc que faltava. Torna a posar-hi tots els actes vigents, i
+  revisa els que havies descartat per imprecisos.
 - Si no es llegeix bé, busca'l a la web o a les xarxes de qui l'organitza.
 
 ## 3. Decideix què és cada acte

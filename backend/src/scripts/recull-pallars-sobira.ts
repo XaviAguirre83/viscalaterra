@@ -24,6 +24,7 @@ import {
   baixaText,
   baixaTribe,
   nomAjuntament,
+  textNet,
 } from './agenda-connectors'
 import {
   baixaNoticies,
@@ -34,6 +35,7 @@ import {
   type WebNoticies,
 } from './agenda-fitxes'
 import type { Comarca } from './agenda-recull'
+import { textosWordPress } from './agenda-textos'
 import { diaDesDeUtc } from './hores'
 import { llocSobira, municipiDelText, municipiSobira, pobleSobira } from './pobles-sobira'
 
@@ -69,8 +71,17 @@ const calendariMec =
   (web: string, prefix: string, font: string, fontNom: string) =>
   async (avui: string): Promise<Acte[]> => {
     const fitxes = await baixaMec(`${web}/agenda/`, avui)
+    const ids = fitxes.map(({ id }) => id)
+    const textos = await textosWordPress(web, 'mec-events', ids)
     return fitxes.map(({ id, ...f }) =>
-      perLlegir({ ...f, font, fontId: `${prefix}-${id}`, fontNom, fontUrl: `${web}/?p=${id}` })
+      perLlegir({
+        ...f,
+        font,
+        fontId: `${prefix}-${id}`,
+        fontNom,
+        fontUrl: `${web}/?p=${id}`,
+        text: textos.get(id) ?? null,
+      })
     )
   }
 
@@ -93,6 +104,7 @@ interface ActeSort {
   id: number
   link: string
   title: { rendered: string }
+  content: { rendered: string }
   // Cada camp hi és com a text o com a llista d'un sol valor.
   meta?: Record<string, string | string[] | undefined>
   _embedded?: { 'wp:featuredmedia'?: { source_url?: string }[] }
@@ -105,7 +117,7 @@ async function baixaSort(avui: string): Promise<Acte[]> {
       await baixaText(
         `https://sort.cat/wp-json/wp/v2/lsvr_event?per_page=50&page=${pagina}` +
           `&after=${suma(avui, -DIES_ANUNCI)}T00:00:00&_embed=wp:featuredmedia` +
-          '&_fields=id,link,title,meta,_links,_embedded'
+          '&_fields=id,link,title,content,meta,_links,_embedded'
       )
     ) as ActeSort[]
     plena = actes.length === 50
@@ -124,6 +136,7 @@ async function baixaSort(avui: string): Promise<Acte[]> {
           fontNom: nomAjuntament('Sort'),
           fontUrl: a.link,
           cartell: a._embedded?.['wp:featuredmedia']?.[0]?.source_url,
+          text: textNet(a.content.rendered),
         })
       )
     }

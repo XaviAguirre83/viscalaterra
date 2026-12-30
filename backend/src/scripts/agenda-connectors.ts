@@ -55,6 +55,10 @@ export async function baixaFitxa(url: string): Promise<string | null> {
 export const textPla = (html: string) =>
   netejaTitol(html.replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<[^>]+>/g, ' '))
 
+// El text d'una fitxa, sense el codi que hi pugui haver.
+export const textNet = (html: string) =>
+  textPla(html.replace(/<(script|style)[\s\S]*?<\/\1>|<!--[\s\S]*?-->/g, ' '))
+
 export function unAnyDespres(avui: string): string {
   return `${Number(avui.slice(0, 4)) + 1}${avui.slice(4)}`
 }
@@ -135,6 +139,7 @@ export async function baixaTribe(f: FontTribe, avui: string): Promise<Esdevenime
         fontUrl: a.url,
         subtemesFont: [...new Set((a.categories ?? []).flatMap((c) => f.subtemes?.[c.slug] ?? []))],
         cartell: cartellTribe(a),
+        text: textNet(a.description ?? ''),
       })
     }
     url = dades.next_rest_url

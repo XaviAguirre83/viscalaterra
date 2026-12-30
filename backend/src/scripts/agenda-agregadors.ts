@@ -25,7 +25,7 @@ import {
   slug,
   type EsdevenimentCru,
 } from './agenda-comu'
-import { baixaFitxa, baixaText, eventsLd, NAVEGADOR, textPla } from './agenda-connectors'
+import { baixaFitxa, baixaText, eventsLd, NAVEGADOR, textNet, textPla } from './agenda-connectors'
 import { jaTranscrit } from './cartells'
 import { classificaAgenda } from './classifica-agenda'
 import { datesEnCatala, datesProperes, endema, horariEnCatala, MESOS } from './dates-catala'
@@ -270,6 +270,7 @@ export async function baixaSurtdecasa(
     const sencer = llegits.length === programes.length ? `pdf-${fitxaId}-` : undefined
     resultats.push(...llegits.flat().map((a) => ({ ...a, programa: sencer })))
 
+    const text = textNet(['quan', 'on', 'text-ag', 'programa'].map(cru).join(' '))
     const programa = programaSurtdecasa(cru('programa'), o.avui)
     const sessions = dates.flatMap(({ dataInici, dataFi, hora }) => {
       const fitxa = { titol, lloc, dataInici, dataFi, horaInici: hora, horaFi: null }
@@ -303,6 +304,7 @@ export async function baixaSurtdecasa(
         fontNom: 'Surtdecasa',
         // Una fitxa pot donar diversos actes: l'enllaç els distingeix.
         fontUrl: `${SURTDECASA}${cami}#${id}`,
+        text,
       })
     }
   }
@@ -383,6 +385,10 @@ export async function baixaPirineja(
         .replace(/\\(.)/g, '$1')
     )
     const titol = textPla(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(cap)?.[1] ?? '')
+    const cos =
+      /<div class="content-body inner-article-data">([\s\S]*?)<div class="metadata-body metadata-body-end/.exec(
+        html
+      )?.[1]
     const inici = iniciPirineja(`${titol}. ${resum}`, dataFi)
     const dataInici = inici ?? (o.avui < dataFi ? o.avui : dataFi)
     const lloc = camp('event-location-place')
@@ -402,6 +408,8 @@ export async function baixaPirineja(
       fontNom: 'Pirineja.cat',
       fontUrl: `${PIRINEJA}${cami}`,
       iniciDesconegut: inici === null,
+      // El resum només diu el dia: el programa, si n'hi ha, és al cos.
+      text: cos ? `${resum} ${textNet(cos)}` : null,
     })
   }
   return resultats

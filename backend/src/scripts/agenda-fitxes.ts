@@ -3,11 +3,11 @@
 
 import type { Acte } from './agenda-aparella'
 import { intenta, netejaTitol } from './agenda-comu'
-import { baixaText, NAVEGADOR, textPla } from './agenda-connectors'
+import { baixaText, NAVEGADOR, textNet, textPla } from './agenda-connectors'
 
 type Fitxa = Pick<
   Acte,
-  'titol' | 'dataInici' | 'dataFi' | 'font' | 'fontId' | 'fontNom' | 'fontUrl' | 'cartell'
+  'titol' | 'dataInici' | 'dataFi' | 'font' | 'fontId' | 'fontNom' | 'fontUrl' | 'cartell' | 'text'
 >
 
 export const perLlegir = (f: Fitxa): Acte => ({
@@ -20,6 +20,7 @@ export const perLlegir = (f: Fitxa): Acte => ({
   fontUrl: f.fontUrl,
   // Sense imatge, es llegeix el text.
   cartell: f.cartell ?? f.fontUrl,
+  text: f.text,
   horaInici: null,
   horaFi: null,
   lloc: null,
@@ -41,6 +42,7 @@ export interface Entrada {
   titol: string
   url: string
   data: string // de publicació
+  text?: string
 }
 
 export interface WebNoticies {
@@ -77,14 +79,21 @@ export async function entradesWordPress(
 ): Promise<Entrada[]> {
   const entrades = JSON.parse(
     await baixaText(
-      `${web}/wp-json/wp/v2/${tipus}?per_page=50&after=${des}T00:00:00&_fields=id,date,link,title`
+      `${web}/wp-json/wp/v2/${tipus}?per_page=50&after=${des}T00:00:00&_fields=id,date,link,title,content`
     )
-  ) as { id: number; date: string; link: string; title: { rendered: string } }[]
+  ) as {
+    id: number
+    date: string
+    link: string
+    title: { rendered: string }
+    content?: { rendered: string }
+  }[]
   return entrades.map((e) => ({
     id: String(e.id),
     titol: textPla(e.title.rendered),
     url: e.link,
     data: e.date.slice(0, 10),
+    text: e.content && textNet(e.content.rendered),
   }))
 }
 
@@ -99,7 +108,7 @@ export async function baixaNoticies(
       const noticies = (await intenta(`notícies (${fontNom})`, () => baixa(des))) ?? []
       return noticies
         .filter(({ data }) => data >= des)
-        .map(({ id, titol, url, data }) =>
+        .map(({ id, titol, url, data, text }) =>
           perLlegir({
             titol,
             dataInici: data,
@@ -108,6 +117,7 @@ export async function baixaNoticies(
             fontId: `noticia-${codi}-${id}`,
             fontNom,
             fontUrl: url,
+            text,
           })
         )
     })
