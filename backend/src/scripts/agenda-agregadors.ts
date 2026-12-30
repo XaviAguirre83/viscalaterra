@@ -240,16 +240,22 @@ export async function baixaSurtdecasa(
     const any = Number(/\d{4}/.exec(cru('any'))?.[0])
     const dates = any ? datesEnCatala(quan, any) : []
     if (dates.length === 0) console.log(`  · surtdecasa, data no reconeguda: «${quan}» (${titol})`)
-    const lloc = textPla(cru('on')) || null
+    // Un lloc que té pàgina a la web no és al camp «on»: hi ha l'enllaç en comptes seu.
+    const lloc =
+      textPla(cru('on') || (/ class='url-lloc'[^>]*>([^<]*)</.exec(fitxa)?.[1] ?? '')) || null
 
     // Si la fitxa enllaça el programa en PDF, a més de la fitxa en surt cada acte.
     const inici = dates[0]?.dataInici ?? ''
     const fi = dates.at(-1)?.dataFi ?? ''
     const programes = inici < fi ? programesEnPdf(cru('programa')) : []
     const llegits: Acte[][] = []
+    const perLlegir: string[] = []
     for (const url of programes) {
       const actesPdf = await actesDelPdf(url, titol, inici, fi)
-      if (!actesPdf) continue
+      if (!actesPdf) {
+        perLlegir.push(url)
+        continue
+      }
       const web = new URL(url).hostname.replace(/^www\./, '')
       const comuns = { municipiCodi, font: o.font, fontNom: `Programa en PDF (${web})` }
       llegits.push(
@@ -274,7 +280,7 @@ export async function baixaSurtdecasa(
           const dates = { dataInici: dia(s.dataInici), dataFi: dia(s.dataFi) }
           return { ...s, ...dates, titol: s.titol ?? titol }
         })
-        return [fitxa, ...actesPrograma]
+        return [{ ...fitxa, cartell: perLlegir.join(' ') || null }, ...actesPrograma]
       }
       // D'un dia: si el programa només hi té una línia, en diu l'hora i potser el lloc.
       const [unica, segona] = programa.filter((s) => s.dataInici === dataInici)

@@ -2,11 +2,11 @@
 name: recull-agenda
 description: >-
   Recollida setmanal de l'Agenda de les comarques que passen per la taula intermèdia (ara, la Val
-  d'Aran): recollir les fonts, llegir els cartells nous, decidir què és cada acte, publicar a staging
-  i preguntar per Telegram només el que no se sap. Fes-la servir quan l'usuari demani recollir,
-  actualitzar o repassar aquesta agenda («recoge la agenda del Aran», «haz la recogida de esta
-  semana», «¿hay actos nuevos en el Aran?»), encara que no s'esmenti cap skill. Per cobrir una
-  comarca nova o arreglar-ne les fonts, agenda-comarca.
+  d'Aran i el Pallars Jussà): recollir les fonts, llegir els cartells nous, decidir què és cada acte,
+  publicar a staging i preguntar per Telegram només el que no se sap. Fes-la servir quan l'usuari
+  demani recollir, actualitzar o repassar aquestes agendes («recoge la agenda del Aran», «haz la
+  recogida de esta semana», «¿hay actos nuevos en el Jussà?»), encara que no s'esmenti cap skill. Per
+  cobrir una comarca nova o arreglar-ne les fonts, agenda-comarca.
 ---
 
 # Recollida setmanal de l'Agenda
@@ -18,8 +18,10 @@ comprovar. El servidor no sap llegir cartells; per això aquestes comarques no s
 Les ordres es llancen des de l'arrel del repositori i van contra **staging**:
 
 ```bash
-.claude/skills/recull-agenda/scripts/recull.sh vall-aran <ordre>
+.claude/skills/recull-agenda/scripts/recull.sh <comarca> <ordre>
 ```
+
+La comarca és `vall-aran` o `pallars-jussa`. Si l'usuari no en diu cap, fes-les totes, d'una en una.
 
 | Ordre            | Què fa                                                                            |
 | ---------------- | --------------------------------------------------------------------------------- |
@@ -35,8 +37,9 @@ La clau la llegeix l'script: no obris el fitxer ni l'ensenyis.
 
 `recull`, i repassa cada apartat del resum:
 
-- **`✗ <font>`**: ha fallat. Els actes que ja en teníem es queden com estaven, i es pot continuar. A
-  staging, femturisme falla sempre: bloqueja el servidor.
+- **`✗ <font>`**: ha fallat. Els actes que ja en teníem es queden com estaven, i es pot continuar. N'hi
+  ha que fallen sempre: a l'Aran, femturisme (bloqueja el servidor de staging); al Jussà, `gavet` i
+  `sant-esteve` (el seu calendari demana iniciar sessió).
 - **Cartells per llegir**: pas 2. **Per decidir**: pas 3.
 - **La seva font ja no els porta**: sortiran de l'Agenda. Si en són més de cinc, mira la web abans de
   publicar, perquè pot haver respost a mitges.
@@ -61,6 +64,9 @@ Dies 16 de gener i 7 de febrer | de 9:00 a 21:00 | Sala Social, Salardú | Progr
 Del 9 de desembre al 10 de gener | | tota la comarca | Musèus dera Val d'Aran | exposicio
 ```
 
+- Obre també la fitxa, que és l'últim enllaç de la línia: si la imatge només és una foto, el que cal
+  saber és al text. La lectura substitueix la fitxa, així que posa-hi també el que només diu ella
+  (l'hora de fi). Si no diuen el mateix, mana el cartell.
 - El dia i l'hora, en català; el títol, com el diu el cartell i sense el poble. El que no hi surt es
   deixa buit.
 - El lloc, tal com el diu, també si és «per confirmar»: el programa ja aparta els imprecisos.
@@ -68,7 +74,10 @@ Del 9 de desembre al 10 de gener | | tota la comarca | Musèus dera Val d'Aran |
 - Posa-hi tots els actes vigents, encara que ja surtin en una altra font: els repetits els ajunta el
   programa. També els que no hi han d'anar, i descarta'ls al pas 3 perquè en quedi escrit el motiu.
 - Un programa («Nadau en Les») no és cap acte: ho són els que porta a dins.
-- Una fitxa sense cap acte vigent va amb la llista buida.
+- Una fitxa sense cap acte vigent va amb la llista buida. Al Jussà hi ha també les notícies dels
+  ajuntaments (`noticia-…`): gairebé cap no anuncia res, però algun acte només surt allà.
+- El calendari comarcal del Jussà (`evo-…`) s'equivoca d'hora i de lloc: fes cas del cartell i del
+  text, i no de les hores del calendari.
 - Si no es llegeix bé, busca'l a la web o a les xarxes de qui l'organitza.
 
 ## 3. Decideix què és cada acte
@@ -97,7 +106,7 @@ Escriu-ho a `docs/privat/agenda-recull/<AAAA-MM-DD>-<comarca>.json`, que no va a
     { "fitxa": "80572", "actes": [] }
   ],
   "decisions": [
-    { "acte": "2027-01-09-amics-de-montgarri-audi-4-cup-beret", "subtemes": ["esqui"] },
+    { "acte": "2027-01-09-amics-de-montgarri-audi-4-cup-beret", "subtemes": ["esports-neu"] },
     {
       "acte": "2026-12-31-cap-dan-en-baqueira-baqueira",
       "descartat": "Negoci privat: les torxes i els focs són de l'estació d'esquí"
@@ -120,7 +129,8 @@ Escriu-ho a `docs/privat/agenda-recull/<AAAA-MM-DD>-<comarca>.json`, que no va a
 - És tot o res: si una línia no s'entén, o un acte ja ha passat i no és a la taula, no es desa res i
   l'error diu quin és. Es pot repetir tantes vegades com calgui.
 - Queda l'última decisió que rep: no n'enviïs cap d'un acte que ja hagi decidit l'usuari. El que digui
-  al xat es desa amb `"per": "usuari"`, en un fitxer a part.
+  al xat es desa amb `"per": "usuari"`, en un fitxer a part. Si dona l'hora d'un acte que la font no
+  diu, va amb `"hora": "de 18:00 a 20:00"` al costat de `subtemes`, i val fins que la font en digui una.
 
 ## 5. Publica
 
@@ -152,5 +162,5 @@ Un criteri nou de l'usuari va a `criteris.md` i, si una regla el pot aplicar sol
 | 500  | El text diu què ha passat. `recull`, `resol` i `publica` no han deixat res a mitges |
 
 Per fer proves sense tocar staging, les mateixes ordres van contra la BD local i el bot de proves:
-`docker compose exec -T backend npm run -s recull-agenda -- vall-aran --estat` (o `--publica`,
+`docker compose exec -T backend npm run -s recull-agenda -- <comarca> --estat` (o `--publica`,
 `--pregunta`, `--resol < fitxer`; sense opció, recull).

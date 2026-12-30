@@ -186,6 +186,7 @@ export const TEMES_AGENDA: Tema[] = [
     codi: 'activitats',
     clau: 'que.agenda.activitats.titol',
     subtemes: [
+      { codi: 'acte-benefic', clau: 'que.agenda.activitats.acteBenefic' },
       { codi: 'benestar', clau: 'que.agenda.activitats.benestar' },
       { codi: 'curs', clau: 'que.agenda.activitats.curs' },
       { codi: 'formacio', clau: 'que.agenda.activitats.formacio' },
@@ -222,7 +223,7 @@ export const TEMES_AGENDA: Tema[] = [
     subtemes: [
       { codi: 'caminada-popular', clau: 'que.agenda.esports.caminadaPopular' },
       { codi: 'cursa-popular', clau: 'que.agenda.esports.cursaPopular' },
-      { codi: 'esqui', clau: 'que.agenda.esports.esqui' },
+      { codi: 'esports-neu', clau: 'que.agenda.esports.esportsNeu' },
       { codi: 'partit', clau: 'que.agenda.esports.partit' },
       { codi: 'patinatge-gel', clau: 'que.agenda.esports.patinatgeGel' },
       { codi: 'torneig', clau: 'que.agenda.esports.torneig' },

@@ -2,6 +2,7 @@
 // són a agenda-comu.ts.
 //
 //  - The Events Calendar (WordPress): REST `tribe/events/v1`.
+//  - EventON (WordPress): la crida interna que omple el calendari de la pàgina.
 //  - JSON-LD `Event`: fitxes i llistats (p. ex. Modern Events Calendar).
 //  - Generalitat: Agenda Cultural de Catalunya (dades obertes).
 //  - Webs municipals de la Diputació de Tarragona, en les dues versions: la
@@ -9,6 +10,7 @@
 //  - Webs municipals de la Diputació de Girona (WordPress): la categoria «Agenda».
 
 import {
+  decodeEntitats,
   esRecinte,
   espera,
   netejaTitol,
@@ -85,12 +87,18 @@ interface ActeTribe {
   all_day: boolean
   venue: LlocTribe | []
   categories?: { slug: string }[]
+  description?: string
+  image?: { url?: string } | false
 }
 
 // L'id d'una repetició no és el d'una entrada, sinó un de provisional a partir de
 // 10 milions: s'identifica pel final de l'enllaç («mercat-setmanal/2027-01-03»).
 const idTribe = (a: ActeTribe) =>
   a.id < 10_000_000 ? a.id : new URL(a.url).pathname.split('/').filter(Boolean).slice(1).join('-')
+
+// El cartell és la imatge de l'acte o, si no en té, la primera del text.
+const cartellTribe = (a: ActeTribe) =>
+  (a.image && a.image.url) || (/<img[^>]* src="([^"]+)"/.exec(a.description ?? '')?.[1] ?? null)
 
 export async function baixaTribe(f: FontTribe, avui: string): Promise<EsdevenimentCru[]> {
   const resultats: EsdevenimentCru[] = []
@@ -125,11 +133,117 @@ export async function baixaTribe(f: FontTribe, avui: string): Promise<Esdevenime
         fontNom: f.fontNom,
         fontUrl: a.url,
         subtemesFont: [...new Set((a.categories ?? []).flatMap((c) => f.subtemes?.[c.slug] ?? []))],
+        cartell: cartellTribe(a),
       })
     }
     url = dades.next_rest_url
   }
   return resultats
+}
+
+// --------------------------------------------------------------------------
+// EventON. El calendari es carrega amb una crida interna, amb la configuració que porta la pàgina.
+// Les hores no hi són de fiar: en una data repetida van en UTC i en la resta, en hora local.
+
+const DIES_ENDAVANT = 400
+
+interface DataEventOn {
+  event_id: number
+  // Número de la data, si l'acte es repeteix.
+  ri?: number | string
+  event_title: string
+  event_start_unix: string | number
+  event_end_unix: string | number
+  event_pmv?: { _thumbnail_id?: string[] }
+}
+
+export interface FitxaEventOn {
+  id: number
+  titol: string
+  // De la primera data que encara no ha passat a l'última.
+  dataInici: string
+  dataFi: string
+  dates: { dataInici: string; dataFi: string; ri: number }[]
+  imatge: string | null
+}
+
+async function datesEventOn(pagina: string): Promise<DataEventOn[]> {
+  const html = await baixaText(pagina)
+  const calendari = /<div id='(evcal_calendar_\d+)'/.exec(html)?.[1]
+  const global = /id='evo_global_data' data-d='([^']*)'/.exec(html)?.[1]
+  const opcions = /class='evo_cal_data'\s+data-sc='([^']*)'/.exec(html)?.[1]
+  if (!calendari || !global || !opcions) throw new Error('no hi ha la configuració del calendari')
+  const cos = new URLSearchParams({ action: 'eventon_init_load', global: decodeEntitats(global) })
+  // Hi ha webs que només responen amb aquest codi.
+  const nonce = /"n":"([0-9a-f]+)"/.exec(html)?.[1]
+  if (nonce) cos.append('nonce', nonce)
+  // Camp per camp: com a text sencer el plugin ignora fins quan es demana.
+  for (const [clau, valor] of Object.entries({
+    ...(JSON.parse(decodeEntitats(opcions)) as Record<string, unknown>),
+    focus_end_date_range: Math.floor(Date.now() / 1000) + DIES_ENDAVANT * 86_400,
+  }))
+    cos.append(`cals[${calendari}][sc][${clau}]`, String(valor))
+  const resposta = JSON.parse(
+    await baixaText(new URL('/wp-admin/admin-ajax.php', pagina).href, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: cos.toString(),
+    })
+  ) as { cals?: Record<string, { json?: DataEventOn[] }> }
+  const dates = resposta.cals?.[calendari]?.json
+  if (!dates) throw new Error('el calendari no torna cap llista')
+  return dates
+}
+
+// Identificador de la imatge → la seva adreça.
+async function adrecesDImatges(web: string, ids: string[]): Promise<Map<string, string>> {
+  const adreces = new Map<string, string>()
+  for (let i = 0; i < ids.length; i += 100) {
+    const include = ids.slice(i, i + 100).join(',')
+    const imatges = JSON.parse(
+      await baixaText(
+        `${web}/wp-json/wp/v2/media?include=${include}&per_page=100&_fields=id,source_url`
+      )
+    ) as { id: number; source_url: string }[]
+    for (const { id, source_url } of imatges) adreces.set(String(id), source_url)
+  }
+  return adreces
+}
+
+export async function baixaEventOn(pagina: string, avui: string): Promise<FitxaEventOn[]> {
+  const web = new URL(pagina).origin
+  const dia = (segons: string | number) =>
+    new Date(Number(segons) * 1000).toISOString().slice(0, 10)
+  const perActe = new Map<number, DataEventOn[]>()
+  for (const d of await datesEventOn(pagina)) {
+    if (dia(d.event_end_unix) < avui) continue
+    perActe.set(d.event_id, [...(perActe.get(d.event_id) ?? []), d])
+  }
+  const imatge = ([d]: DataEventOn[]) => {
+    const id = d?.event_pmv?._thumbnail_id?.[0]
+    return id && Number(id) > 0 ? id : null
+  }
+  const ids = [...perActe.values()].flatMap((dates) => imatge(dates) ?? [])
+  const adreces = await adrecesDImatges(web, [...new Set(ids)])
+  return [...perActe].map(([id, crues]) => {
+    const dates = crues.map((d) => ({
+      dataInici: dia(d.event_start_unix),
+      dataFi: dia(d.event_end_unix),
+      ri: Number(d.ri ?? 0),
+    }))
+    const idImatge = imatge(crues)
+    return {
+      id,
+      titol: netejaTitol(crues[0]!.event_title),
+      dataInici: dates.map((d) => d.dataInici).sort()[0]!,
+      dataFi: dates
+        .map((d) => d.dataFi)
+        .sort()
+        .at(-1)!,
+      dates,
+      imatge: idImatge && (adreces.get(idImatge) ?? `${web}/?attachment_id=${idImatge}`),
+    }
+  })
 }
 
 // --------------------------------------------------------------------------

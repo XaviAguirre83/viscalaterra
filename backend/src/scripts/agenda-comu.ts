@@ -23,6 +23,9 @@ export interface EsdevenimentCru extends Hores {
   categoria?: string
   // Subtemes que dona la categoria de la mateixa font (quan compten: `ambLaFont`).
   subtemesFont?: string[]
+  // Adreça de la imatge o del PDF, si això és una fitxa que en porta. A la recollida
+  // (agenda-recull.ts), els actes són els que hi diu, no la fitxa.
+  cartell?: string | null
 }
 
 export interface MunicipiPlone {
@@ -270,6 +273,19 @@ export function pobleExacte(pobles: Record<string, string>): (nom: string) => st
   return (nom) => codis.get(clauPoble(nom)) ?? null
 }
 
+// On es fa l'acte: el recinte i, si no és el que dona nom al municipi (el primer de cada llista),
+// el poble («Sala Sociau, Gessa»).
+export function llocAmbPoble(
+  pobles: Record<string, string>
+): (recinte: string | null, poble: string | null) => string | null {
+  const principals = new Set(Object.values(pobles).map((noms) => clauPoble(noms.split(',')[0]!)))
+  return (recinte, poble) => {
+    if (!poble || principals.has(clauPoble(poble))) return recinte
+    if (!recinte) return poble
+    return normalitza(recinte).endsWith(normalitza(poble)) ? recinte : `${recinte}, ${poble}`
+  }
+}
+
 // Un text que comença com un recinte o un espai públic («Local social d'Urtx»).
 const RECINTE =
   /^(placa|esglesia|ermita|capella|museu|biblioteca|local|sala|teatre (municipal|casino|principal)|poliesportiu|palau|pista|pavello|casino|rambla|carrer|passeig|parc(?! (de nadal|infantil))|auditori|ajuntament|centre|escola municipal|alberg)\b/
@@ -397,7 +413,7 @@ function completesa(a: Hores & { lloc: string | null }, municipi: string): numbe
 async function trobaDuplicat(
   client: PoolClient,
   ev: EsdevenimentCru,
-  altresFonts: string[]
+  altraFont: string
 ): Promise<ActeDesat | null> {
   if (!ev.municipiCodi) return null
   const { rows } = await client.query<ActeDesat>(
@@ -408,9 +424,9 @@ async function trobaDuplicat(
             to_char(e.hora_fi, 'HH24:MI') AS "horaFi"
      FROM esdeveniments e
      JOIN municipis m ON m.codi = e.municipi_codi
-     WHERE e.font = ANY($1::text[]) AND e.municipi_codi = $2 AND e.data_inici = $3
+     WHERE e.font = $1 AND e.municipi_codi = $2 AND e.data_inici = $3
      ORDER BY e.id`,
-    [altresFonts, ev.municipiCodi, ev.dataInici]
+    [altraFont, ev.municipiCodi, ev.dataInici]
   )
   return (
     rows.find(
@@ -452,20 +468,10 @@ async function desaCitacio(
 
 // Desa un acte contrastant-lo amb l'altra font de la comarca. Retorna 'repetit'
 // si ja hi era per l'altra font (mani qui mani).
-export function desaContrastat(
+export async function desaContrastat(
   client: PoolClient,
   ev: EsdevenimentCru,
   altraFont: string,
-  pendents: PendentClassificar[]
-): Promise<'desat' | 'repetit'> {
-  return desaContrastatEntre(client, ev, [altraFont], pendents)
-}
-
-// El mateix quan la comarca té més d'una altra font.
-export async function desaContrastatEntre(
-  client: PoolClient,
-  ev: EsdevenimentCru,
-  altresFonts: string[],
   pendents: PendentClassificar[]
 ): Promise<'desat' | 'repetit'> {
   // Si ja té fila pròpia només s'actualitza.
@@ -473,7 +479,7 @@ export async function desaContrastatEntre(
     ev.font,
     ev.fontId,
   ])
-  const altre = propi.rowCount ? null : await trobaDuplicat(client, ev, altresFonts)
+  const altre = propi.rowCount ? null : await trobaDuplicat(client, ev, altraFont)
   if (!altre) {
     await desaEsdeveniment(client, ev, pendents)
     return 'desat'

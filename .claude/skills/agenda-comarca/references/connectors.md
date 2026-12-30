@@ -1,8 +1,7 @@
 # Plataformes conegudes i com es llegeixen
 
-Els camins de fitxer són a `backend/src/scripts/`. Els importadors de la Val d'Aran i de l'Alta
-Ribagorça són anteriors a `agenda-comu.ts`: serveixen per veure el mecanisme, no per copiar-los
-sencers.
+Els camins de fitxer són a `backend/src/scripts/`. L'importador de l'Alta Ribagorça és anterior a
+`agenda-comu.ts`: serveix per veure el mecanisme, no per copiar-lo sencer.
 
 El que ja és comú i només cal cridar:
 
@@ -12,7 +11,7 @@ El que ja és comú i només cal cridar:
 - `agenda-comu.ts`: iCal de Plone, noms de poble (`pobleExacte`), què no és un acte (`esActe`),
   `intenta`, el que es repeteix cada setmana (`limitaRepetits`: només els propers 90 dies) i els
   repetits amb poques fonts (`desaContrastat`).
-- `agenda-connectors.ts`: `baixaTribe`, `eventsLd`, `baixaGeneralitat`, `baixaDiputacio` i
+- `agenda-connectors.ts`: `baixaTribe`, `baixaEventOn`, `eventsLd`, `baixaGeneralitat`, `baixaDiputacio` i
   `baixaDiputacioNova` (Tarragona) i `baixaDiputacioGirona`.
 - `agenda-connectors-barcelona.ts`: `baixaAgendaPhp`, `baixaWebDiba` i `baixaDadesDiba` (província de
   Barcelona).
@@ -44,7 +43,8 @@ El que ja és comú i només cal cridar:
 - Les dates bones són les del marcatge de cada targeta (`startDate`): `event_start_unix` va en UTC a
   les repeticions. Una fi a les 23:50 vol dir sense fi.
 - El text, a `/wp-json/wp/v2/ajde_events?include=<ids>`.
-- Model: `importa-agenda-pallars-jussa.ts`.
+- Ho fa `baixaEventOn`, amb la imatge de cada fitxa. Compte: la del Jussà s'equivoca sovint d'hora i de
+  lloc; el que val és el cartell o el text.
 
 ## EventPrime (WordPress; `em_front_event_object`)
 
@@ -187,8 +187,8 @@ El que ja és comú i només cal cridar:
 - No tot el que hi surt és un acte: horaris de botigues i mercats, sorteigs, visites sense data. I els
   dels centres comercials són de negocis.
 - A mà, `npm run importa-agenda-<comarca> cartells` (serveix per a qualsevol font, pel seu nom). En
-  desplegar, el servidor els desa sol un minut després d'arrencar (`programats.ts`). La Val d'Aran,
-  l'Alta Ribagorça i els dos Pallars encara no trien fonts: abans, passa'ls per `fontsDemanades`.
+  desplegar, el servidor els desa sol un minut després d'arrencar (`programats.ts`). L'Alta
+  Ribagorça i el Pallars Sobirà encara no trien fonts: abans, passa'ls per `fontsDemanades`.
 - Cada acte ha de tenir etiqueta: el classificador només llegeix el títol, i sovint no diu què és («El
   rescat dels minairons»). Als de `cartells.ts` se'ls posa a la mateixa línia; als altres, mira-ho
   després d'importar, perquè en local Telegram no n'avisa.
@@ -204,8 +204,13 @@ El que ja és comú i només cal cridar:
 
 ## HTML sense API
 
-- Drupal d'un Consell Comarcal (Alt Urgell), entrades programades de WordPress (la Torre de
-  Cabdella). Són els més fràgils: avisa al log si no troben cap acte.
+- Drupal d'un Consell Comarcal (Alt Urgell). Són els més fràgils: avisa al log si no troben cap acte.
+- Una web de turisme pot tenir millor agenda que la de l'ajuntament que la porta: la de la Vall Fosca
+  dona l'hora i el lloc en text, i la REST (`/wp-json/wp/v2/esdeveniment`), tots els actes. La de la
+  Torre de Cabdella només n'ensenya cinc i sense hora (`recull-pallars-jussa.ts`).
+- Les notícies dels ajuntaments anuncien actes que no surten a cap agenda. A Plone,
+  `/search_rss?sort_on=effective&sort_order=reverse&portal_type:list=News%20Item`; a WordPress,
+  `/wp-json/wp/v2/posts?after=<data>`.
 
 ## Trampes comunes
 
@@ -229,8 +234,8 @@ El que ja és comú i només cal cridar:
 4. Títol.
 
 Treu del diccionari els noms que també són paraules o cognoms corrents («Bar», «Mur», «Cava») i, si
-el text apunta a dos municipis, deixa'l buit. Model: `municipiDe` del Pallars Jussà. (L'Alt Urgell es
-queda amb l'últim que surt, perquè allà els títols acaben amb el lloc.)
+el text apunta a dos municipis, deixa'l buit. Model: `municipiDelText`, a `pobles-jussa.ts`. (L'Alt Urgell
+es queda amb l'últim que surt, perquè allà els títols acaben amb el lloc.)
 
 ## Hores i ritme
 

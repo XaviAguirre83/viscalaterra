@@ -28,6 +28,9 @@ Els ha posat l'usuari. Valen per als importadors i per a la recollida setmanal (
 - El que és per a **tota la família** porta també `nens` («Nens i família»), si no té ja un subtema
   d'aquest tema.
 - **Cap d'Any**: `festa`.
+- **Neu**: l'esquí, el surf de neu i les raquetes, també si és una ruta guiada, `esports-neu`.
+- **Donacions de sang, recaptes i actes solidaris**: `acte-benefic`, a més del que siguin (un concert
+  benèfic porta també `concert`).
 - Un **subtema nou** el decideix l'usuari.
 
 ## Quan no és clar

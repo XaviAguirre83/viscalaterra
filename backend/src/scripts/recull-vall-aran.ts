@@ -10,10 +10,18 @@
 //  - vielha-mijaran.org: l'agenda és buida; només s'avisa si deixa de ser-ho.
 //  - Els agregadors de sempre: Generalitat, Pirineja, femturisme i Surt de Casa.
 
+import type { Acte } from './agenda-aparella'
 import { baixaPlone, decodeEntitats, netejaTitol, slug, type EsdevenimentCru } from './agenda-comu'
 import { baixaFemturisme, baixaPirineja, baixaSurtdecasa } from './agenda-agregadors'
-import { baixaFitxa, baixaGeneralitat, baixaText, eventsLd, NAVEGADOR } from './agenda-connectors'
-import type { ActeRecollit, Comarca } from './agenda-recull'
+import {
+  baixaEventOn,
+  baixaFitxa,
+  baixaGeneralitat,
+  baixaText,
+  eventsLd,
+  NAVEGADOR,
+} from './agenda-connectors'
+import type { Comarca } from './agenda-recull'
 import { enCatala, titolAranes } from './aranes'
 import { horaDe, netejaHores } from './hores'
 import { llocAran, municipiAran, pobleAran, sensePoble } from './pobles-aran'
@@ -27,78 +35,11 @@ const PAGINA = `${TORISME}/agenda-2-2-2/`
 const municipiDelText = (text: string) => municipiAran(pobleAran(text) ?? '')
 
 // --------------------------------------------------------------------------
-// Torisme: el calendari és del plugin EventON i es carrega amb una crida interna, amb la
-// configuració que porta la pàgina.
+// Torisme: el calendari
 
-interface FitxaEventOn {
-  event_id: number
-  // Número de la data, si l'acte es repeteix.
-  ri?: number | string
-  event_title: string
-  event_start_unix: string | number
-  event_end_unix: string | number
-  event_pmv?: { _thumbnail_id?: string[] }
-}
-
-const DIES_ENDAVANT = 400
-const dataDeUnix = (segons: string | number) =>
-  new Date(Number(segons) * 1000).toISOString().slice(0, 10)
-
-async function fitxesDelCalendari(): Promise<FitxaEventOn[]> {
-  const html = await baixaText(PAGINA)
-  const calendari = /<div id='(evcal_calendar_\d+)'/.exec(html)?.[1]
-  const global = /id='evo_global_data' data-d='([^']*)'/.exec(html)?.[1]
-  const opcions = /class='evo_cal_data'\s+data-sc='([^']*)'/.exec(html)?.[1]
-  if (!calendari || !global || !opcions) throw new Error('no hi ha la configuració del calendari')
-  const cos = new URLSearchParams({ action: 'eventon_init_load', global: decodeEntitats(global) })
-  // Camp per camp: com a text sencer el plugin ignora fins quan es demana.
-  for (const [clau, valor] of Object.entries({
-    ...(JSON.parse(decodeEntitats(opcions)) as Record<string, unknown>),
-    focus_end_date_range: Math.floor(Date.now() / 1000) + DIES_ENDAVANT * 86_400,
-  }))
-    cos.append(`cals[${calendari}][sc][${clau}]`, String(valor))
-  const resposta = JSON.parse(
-    await baixaText(`${TORISME}/wp-admin/admin-ajax.php`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: cos.toString(),
-    })
-  ) as { cals?: Record<string, { json?: FitxaEventOn[] }> }
-  const fitxes = resposta.cals?.[calendari]?.json
-  if (!fitxes) throw new Error('el calendari no torna cap llista')
-  return fitxes
-}
-
-// Identificador de la imatge → la seva adreça.
-async function adrecesDeCartells(ids: string[]): Promise<Map<string, string>> {
-  const adreces = new Map<string, string>()
-  for (let i = 0; i < ids.length; i += 100) {
-    const include = ids.slice(i, i + 100).join(',')
-    const imatges = JSON.parse(
-      await baixaText(
-        `${TORISME}/wp-json/wp/v2/media?include=${include}&per_page=100&_fields=id,source_url`
-      )
-    ) as { id: number; source_url: string }[]
-    for (const { id, source_url } of imatges) adreces.set(String(id), source_url)
-  }
-  return adreces
-}
-
-async function baixaCalendari(avui: string): Promise<ActeRecollit[]> {
-  const perActe = new Map<number, FitxaEventOn[]>()
-  for (const f of await fitxesDelCalendari()) {
-    if (dataDeUnix(f.event_end_unix) < avui) continue
-    perActe.set(f.event_id, [...(perActe.get(f.event_id) ?? []), f])
-  }
-  const imatge = ([f]: FitxaEventOn[]) => {
-    const id = f?.event_pmv?._thumbnail_id?.[0]
-    return id && Number(id) > 0 ? id : null
-  }
-  const ids = [...perActe.values()].flatMap((dates) => imatge(dates) ?? [])
-  const adreces = await adrecesDeCartells([...new Set(ids)])
-
-  return [...perActe].flatMap(([id, dates]) => {
-    const titol = netejaTitol(dates[0]!.event_title)
+async function baixaCalendari(avui: string): Promise<Acte[]> {
+  const fitxes = await baixaEventOn(PAGINA, avui)
+  return fitxes.flatMap(({ id, titol, dataInici, dataFi, dates, imatge }) => {
     const poble = pobleAran(titol)
     const comuns = {
       titol: titolAranes(sensePoble(titol)),
@@ -110,26 +51,12 @@ async function baixaCalendari(avui: string): Promise<ActeRecollit[]> {
       fontNom: "Agenda Val d'Aran (Torisme Val d'Aran)",
       fontUrl: `${TORISME}/?p=${id}`,
     }
-    const inicis = dates.map((d) => dataDeUnix(d.event_start_unix)).sort()
-    const fins = dates.map((d) => dataDeUnix(d.event_end_unix)).sort()
-    const cartell = imatge(dates)
     // Amb cartell, una sola fitxa per llegir; sense, l'acte és el que diu el calendari.
-    if (cartell) {
-      return [
-        {
-          ...comuns,
-          dataInici: inicis[0]!,
-          dataFi: fins.at(-1)!,
-          fontId: String(id),
-          cartell: adreces.get(cartell) ?? `${TORISME}/?attachment_id=${cartell}`,
-        },
-      ]
-    }
-    return dates.map((d) => ({
+    if (imatge) return [{ ...comuns, dataInici, dataFi, fontId: String(id), cartell: imatge }]
+    return dates.map(({ ri, ...dies }) => ({
       ...comuns,
-      dataInici: dataDeUnix(d.event_start_unix),
-      dataFi: dataDeUnix(d.event_end_unix),
-      fontId: Number(d.ri ?? 0) > 0 ? `${id}-${d.ri}` : String(id),
+      ...dies,
+      fontId: ri > 0 ? `${id}-${ri}` : String(id),
     }))
   })
 }
@@ -137,7 +64,7 @@ async function baixaCalendari(avui: string): Promise<ActeRecollit[]> {
 // --------------------------------------------------------------------------
 // Torisme: «Activitats deth 21 deseme ath 10 de gèr», un PDF nou cada setmana.
 
-async function baixaActivitats(avui: string): Promise<ActeRecollit[]> {
+async function baixaActivitats(avui: string): Promise<Acte[]> {
   const html = await baixaText(PAGINA)
   const url = [...html.matchAll(/href="([^"]+\.pdf)"/gi)]
     .map(([, adreca = '']) => decodeEntitats(adreca))
@@ -170,7 +97,7 @@ async function baixaActivitats(avui: string): Promise<ActeRecollit[]> {
 // Els actes s'hi publiquen poques setmanes abans, i cada fitxa triga uns deu segons.
 const DIES_ENRERE = 60
 
-async function baixaNautAran(avui: string): Promise<ActeRecollit[]> {
+async function baixaNautAran(avui: string): Promise<Acte[]> {
   const des = new Date(Date.parse(avui) - DIES_ENRERE * 86_400_000).toISOString().slice(0, 19)
   const fitxes = JSON.parse(
     await baixaText(
@@ -178,7 +105,7 @@ async function baixaNautAran(avui: string): Promise<ActeRecollit[]> {
       NAVEGADOR
     )
   ) as { id: number; link: string }[]
-  const resultats: ActeRecollit[] = []
+  const resultats: Acte[] = []
   for (const { id, link } of fitxes) {
     const html = (await baixaFitxa(link)) ?? ''
     const [ev] = eventsLd(html)
@@ -235,7 +162,7 @@ async function baixaAranNoticies(): Promise<EsdevenimentCru[]> {
   }))
 }
 
-async function vigilaVielha(): Promise<ActeRecollit[]> {
+async function vigilaVielha(): Promise<Acte[]> {
   const html = await baixaText('http://www.vielha-mijaran.org/agenda/', NAVEGADOR)
   if (!html.includes('No se han encontrado resultados'))
     console.warn("  ⚠ vielha-mijaran.org ja té actes a l'agenda: cal fer-ne el lector")
@@ -251,8 +178,8 @@ interface Opcions {
 }
 
 const agregador =
-  (nom: string, baixa: (o: Opcions) => Promise<ActeRecollit[]>) =>
-  async (avui: string): Promise<ActeRecollit[]> => {
+  (nom: string, baixa: (o: Opcions) => Promise<Acte[]>) =>
+  async (avui: string): Promise<Acte[]> => {
     const municipiDe = (text: string) => municipiAran(text) ?? municipiDelText(text)
     const actes = await baixa({ font: `${FONT}-${nom}`, avui, municipiDe })
     return actes.map((a) => ({ ...a, titol: sensePoble(a.titol) }))

@@ -6,7 +6,7 @@ description: >-
   l'agenda. Fes-la servir sempre que es tracti d'afegir, documentar o revisar l'agenda d'una comarca
   o d'un municipi («ahora la Cerdanya», «seguimos con el Berguedà», «busca fuentes de agenda de
   Tremp», «haz el integrador», «no salen eventos del Alt Urgell»), encara que no s'esmenti cap skill.
-  Per a la recollida setmanal de la Val d'Aran, recull-agenda.
+  Per a la recollida setmanal de la Val d'Aran i el Pallars Jussà, recull-agenda.
 ---
 
 # Agenda d'una comarca
@@ -104,7 +104,7 @@ d'una transacció que es desfà.
   `backend/` i fora del contenidor (a dins no hi ha `frontend/`).
 - **Canviar una etiqueta de lloc** demana també una migració (com la 009): les importacions n'afegeixen
   als actes que ja hi són, però no en treuen cap.
-- **Repetits** amb `desaContrastat` / `desaContrastatEntre`: mana la informació més completa, sigui
+- **Repetits** amb `desaContrastat`: mana la informació més completa, sigui
   del nivell que sigui, i no es barregen camps.
 - **Idempotent**: `font_id` estable amb el prefix del mecanisme; `font` és `agenda-<comarca>`
   (municipals), `…-comarcal`, `…-generalitat` o la de cada agregador. Els actes passats no s'esborren.

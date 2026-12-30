@@ -26,8 +26,8 @@ interface TascaProgramada {
 
 // Els dilluns, separades 10 minuts perquè no coincideixin.
 //
-// La Val d'Aran no hi és: es recull amb recull-agenda.ts, que no es pot programar aquí perquè
-// els cartells els ha de llegir Claude.
+// La Val d'Aran i el Pallars Jussà no hi són: es recullen amb recull-agenda.ts, que no es pot
+// programar aquí perquè els cartells els ha de llegir Claude.
 const TASQUES: TascaProgramada[] = [
   {
     nom: 'agenda-alta-ribagorca',
@@ -40,11 +40,6 @@ const TASQUES: TascaProgramada[] = [
     nom: 'agenda-pallars-sobira',
     horari: '20 6 * * 1',
     fitxer: 'importa-agenda-pallars-sobira.js',
-  },
-  {
-    nom: 'agenda-pallars-jussa',
-    horari: '30 6 * * 1',
-    fitxer: 'importa-agenda-pallars-jussa.js',
   },
   {
     nom: 'agenda-alt-urgell',

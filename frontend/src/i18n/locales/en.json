@@ -232,7 +232,7 @@
         "torneig": "Tournament",
         "torneigEscacs": "Chess tournament",
         "cursaPopular": "Fun run",
-        "esqui": "Skiing",
+        "esportsNeu": "Snow sports",
         "caminadaPopular": "Community walk",
         "patinatgeGel": "Ice skating"
       },
@@ -288,6 +288,7 @@
       },
       "activitats": {
         "titol": "Activities",
+        "acteBenefic": "Charity event",
         "benestar": "Wellness",
         "curs": "Course",
         "formacio": "Training",
