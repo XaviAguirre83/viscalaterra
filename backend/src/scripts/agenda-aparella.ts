@@ -1,6 +1,6 @@
 // Aparellament d'actes d'una comarca amb moltes fonts: el mateix acte pot venir
 // com a rang en una i per dates en una altra, i molts títols comparteixen
-// paraules sense tenir res a veure. Ho fan servir el Baix Camp i el Maresme; amb
+// paraules sense tenir res a veure. Ho fa servir el Maresme; amb
 // poques fonts n'hi ha prou amb `desaContrastat` (agenda-comu.ts).
 
 import type { PoolClient } from 'pg'

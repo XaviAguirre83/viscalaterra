@@ -37,6 +37,10 @@ export const suma = (dia: string, dies: number) =>
 const DIES_NOTICIA = 45
 const DIES_FITXA = 60
 
+// Tràmits i serveis que els ajuntaments pengen al mateix lloc que els actes.
+export const TRAMITS =
+  /\b(banca|bancària) mòbil\b|mossos d['’]esquadra|\bdels mossos\b|\bfarmaciola\b|\bITV\b|\bimpostos\b|\bvoluminosos\b|\bcursos de català\b|\bsubvenci(ó|ons)\b|\bcalendari fiscal\b|\beleccions\b|\bpressupost(os)?\b|\bordenances\b|\bplens?\b|\bedicte\b|\btall de (llum|subministrament)|\bafectacions de trànsit\b|\bvacunació\b|\bprocés selectiu\b/i
+
 export interface Entrada {
   id: string
   titol: string
@@ -71,7 +75,13 @@ export async function noticiesPlone(web: string): Promise<Entrada[]> {
   })
 }
 
-// Un canal RSS (WordPress, Wix): les últimes entrades. A WordPress, amb el text sencer.
+// «Mon, 07 Dec 2026 09:00:00 +0000»; a les webs de la Diputació de Tarragona, «07/12/2026».
+const diaRss = (data: string) =>
+  /^\d\d\/\d\d\/\d{4}$/.test(data)
+    ? data.split('/').reverse().join('-')
+    : new Date(data).toISOString().slice(0, 10)
+
+// Un canal RSS (WordPress, Wix, Diputació de Tarragona): les últimes entrades. A WordPress, amb el text sencer.
 export async function noticiesRss(canal: string): Promise<Entrada[]> {
   const rss = await baixaText(canal, NAVEGADOR)
   if (!rss.includes('<channel>')) throw new Error('el canal de notícies ha canviat')
@@ -86,7 +96,7 @@ export async function noticiesRss(canal: string): Promise<Entrada[]> {
       id: /\?p=(\d+)$/.exec(guid)?.[1] ?? guid,
       titol: textPla(camp('title')),
       url: textPla(camp('link')).replace(/\?utm_.*$/, ''),
-      data: new Date(camp('pubDate')).toISOString().slice(0, 10),
+      data: diaRss(camp('pubDate')),
       text: textNet(camp('content:encoded') || camp('description')),
     }
   })

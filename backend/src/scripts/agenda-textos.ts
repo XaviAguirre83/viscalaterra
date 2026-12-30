@@ -31,11 +31,13 @@ export async function textosWordPress(
 // On és el text de l'acte a la pàgina, segons la plataforma.
 const CONTINGUTS = [
   /<article id="content"[\s\S]*?<\/article>/, // Plone
+  /<div id="viewlet-below-content-title"[\s\S]*?(?=<div id="viewlet-below-content-body")/, // Plone, tema de Cambrils
   /<div class="buildmode-full">[\s\S]*?<!-- \/buildmode -->/, // Consell Comarcal de l'Alt Urgell
   /<div id="block-vallboi-bt-content"[\s\S]*?<\/main>/, // vallboi.cat
   /<div class="my-5 leading-normal prose[\s\S]*?<\/main>/, // Turisme Alta Ribagorça
   /<div\s+class="tribe-events-single-event-description[\s\S]*?(?=<div\s+class="tribe-events tribe-common)/, // The Events Calendar
   /<div class="entry-content">[\s\S]*?(?=<div class="nav-posts )/, // Diputació de Girona
+  /<div class="mec-single-event-description[\s\S]*?(?=<div class="mec-(?:event-social|events-meta))/, // Modern Events Calendar
 ]
 const ALHORA = 2 // pàgines d'una mateixa web: gairebé tots els ajuntaments comparteixen servidor
 

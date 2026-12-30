@@ -19,8 +19,7 @@ setmanal de Torisme Val d'Aran té lector propi.
 - Un programa es tanca setmanes abans. Per això només afegeix actes: si l'acte ja surt en una altra
   font, s'hi afegeix l'enllaç i prou (`agenda-aparella.ts`).
 - Al registre de l'importador, un `?` és un acte que s'ha deixat perquè hi havia dubtes, i un `✗`
-  és un programa sencer que no s'ha entès o que només és una imatge. Els `✗` es transcriuen a
-  `cartells.ts`, i els que ja hi són no es tornen a llegir.
+  és un programa sencer que no s'ha entès o que només és una imatge.
 - **Cada poble maqueta el seu a la seva manera.** Dels 22 programes que el lector no havia vist mai,
   a la primera n'ha entès 6. Els altres els rebutja, i no en desa cap acte.
 - **Entès no vol dir complet.** Del de Nadal de Reus, contrastat a mà el 29-12-2026, en treu 16 dels

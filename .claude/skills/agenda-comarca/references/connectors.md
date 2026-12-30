@@ -5,8 +5,7 @@ Els camins de fitxer són a `backend/src/scripts/`.
 El que ja és comú i només cal cridar:
 
 - `agenda-importa.ts`: l'importador sencer quan hi ha moltes fonts (baixa, neteja, aparella, desa i
-  avisa). La comarca només hi posa la llista de fonts, els pobles i els criteris. Models: el
-  Baix Camp i el Maresme.
+  avisa). La comarca només hi posa la llista de fonts, els pobles i els criteris. Model: el Maresme.
 - `agenda-comu.ts`: iCal de Plone, noms de poble (`pobleExacte`; amb la
   llista de pobles de la comarca, `lectorDePobles`), què no és un acte (`esActe`),
   `intenta`, el que es repeteix cada setmana (`limitaRepetits`: només els propers 90 dies) i els
@@ -20,7 +19,6 @@ El que ja és comú i només cal cridar:
 - `agenda-agregadors.ts`: costadaurada.info, femturisme, surtdecasa, pirineja, Cicle Gaudí i Pànxing.
 - `dates-catala.ts`: dates i hores escrites en text («Dies 29 de desembre i 4 de gener», «De 18.30 a
   20 h»), amb any o sense. `horariDinsText` troba l'horari enmig d'una descripció.
-- `cartells.ts`: els actes d'un programa que només és una imatge o un PDF (vegeu «Cartells»).
 - `agenda-aparella.ts`: repetits quan hi ha moltes fonts. Cada comarca hi posa els seus topònims a
   les paraules genèriques: sense això ajunta actes que no tenen res a veure.
 
@@ -68,7 +66,7 @@ El que ja és comú i només cal cridar:
   dona 12 actes per dia: cal demanar-li un límit més alt.
 - El text net, a `/wp-json/wp/v2/mec-events/<id>`. Model: `recull-pallars-sobira.ts`.
 - Abans de demanar fitxes, mira la pàgina d'agenda: hi ha webs que ja hi posen un JSON-LD per acte
-  (la Selva del Camp).
+  (la Selva del Camp). Compara'n l'hora amb la que es veu a la pàgina: a la Selva hi va una hora de més.
 - Vista de mosaic (`mecTileView`): POST a `admin-ajax.php` amb `action=mec_tile_load_month`,
   `mec_year`, `mec_month` i la cadena `atts` de la pàgina, un mes per petició. El JSON-LD (nom i
   dates) i les targetes (hora i lloc) van en el mateix ordre (Cambrils Turisme).
@@ -84,7 +82,7 @@ El que ja és comú i només cal cridar:
 ## My Calendar (`/wp-json/my-calendar/v1/events?from=&to=`)
 
 - Actes agrupats per dia: desduplica per `occur_id`. Porta festius i calendaris de serveis.
-- Model: l'Albiol, a `importa-agenda-baix-camp.ts`.
+- Model: l'Albiol, a `recull-baix-camp.ts`.
 
 ## Webs de la Diputació de Tarragona (Drupal; molts `<nom>.altanet.org`)
 
@@ -130,11 +128,11 @@ El que ja és comú i només cal cridar:
 
 ## Dades obertes d'un ajuntament (Reus, CSV)
 
-- Porta categoria, que serveix de subtema quan el títol no diu què és (`subtemesFont`). Alguns rangs
+- Alguns rangs
   són dies solts: compara'ls amb la fitxa.
 - El CSV porta files sense fitxa publicada (403): no s'agafen. En actes de diversos dies, la fi pot
   ser la de la primera sessió: els que el llistat web mostra en marxa agafen les dates de la fitxa
-  (`baixaReus`, a `importa-agenda-baix-camp.ts`).
+  (`baixaReus`, a `recull-baix-camp.ts`).
 
 ## Calendari d'Outlook incrustat (`outlook.office365.com/owa/calendar/…/calendar.html`)
 
@@ -186,20 +184,14 @@ El que ja és comú i només cal cridar:
 - Busca l'original a la web de l'ajuntament. L'agregador (pirineja.cat) en sol tenir una còpia reduïda
   o només un tros. A WordPress, `/wp-json/wp/v2/media?mime_type=application/pdf&after=<data>`; a
   Plone, `/@@search?SearchableText=nadal&sort_on=Date`.
-- Es transcriu a `cartells.ts`, un acte per línia i amb el dia de la setmana: si no quadra amb la
-  data, l'acte no entra. Una imatge es llegeix a ull. Un PDF sol portar text (`pdftotext -layout`),
-  però en columnes: mira també les pàgines (`pdftoppm`), perquè el que obre una columna pot ser del dia
-  de la pàgina anterior (el 30 de desembre, al de Reus).
+- Una imatge es llegeix a ull. Un PDF sol portar text (`pdftotext -layout`), però en columnes: mira
+  també les pàgines (`pdftoppm`), perquè el que obre una columna pot ser del dia de la pàgina anterior.
+  Una comarca de la taula intermèdia el llegeix a la recollida (`recull-agenda`).
 - Un programa es tanca setmanes abans i porta errades (al de Reus, una cursa «2024» i una fira que
   acaba abans de començar): contrasta'l amb l'agenda i la nota de premsa de l'ajuntament. El que no es
   pot aclarir no hi entra.
 - No tot el que hi surt és un acte: horaris de botigues i mercats, sorteigs, visites sense data. I els
   dels centres comercials són de negocis.
-- A mà, `npm run importa-agenda-<comarca> cartells` (serveix per a qualsevol font, pel seu nom). En
-  desplegar, el servidor els desa sol un minut després d'arrencar (`programats.ts`).
-- Cada acte ha de tenir etiqueta: el classificador només llegeix el títol, i sovint no diu què és («El
-  rescat dels minairons»). Als de `cartells.ts` se'ls posa a la mateixa línia; als altres, mira-ho
-  després d'importar, perquè en local Telegram no n'avisa.
 - Després d'importar, busca repetits dia per dia en aquell poble: els actes grossos (Reis, Cap d'Any)
   surten a totes les fonts, amb títols diferents. El poble dins del títol («La cavalcada dels Reis |
   Reus») impedeix reconèixer-los: treu-lo al connector.
