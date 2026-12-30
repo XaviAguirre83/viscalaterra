@@ -21,9 +21,18 @@ import { ALTA_RIBAGORCA } from './recull-alta-ribagorca'
 import { CERDANYA } from './recull-cerdanya'
 import { PALLARS_JUSSA } from './recull-pallars-jussa'
 import { PALLARS_SOBIRA } from './recull-pallars-sobira'
+import { RIPOLLES } from './recull-ripolles'
 import { VALL_ARAN } from './recull-vall-aran'
 
-const COMARQUES = [VALL_ARAN, PALLARS_JUSSA, ALTA_RIBAGORCA, PALLARS_SOBIRA, ALT_URGELL, CERDANYA]
+const COMARQUES = [
+  VALL_ARAN,
+  PALLARS_JUSSA,
+  ALTA_RIBAGORCA,
+  PALLARS_SOBIRA,
+  ALT_URGELL,
+  CERDANYA,
+  RIPOLLES,
+]
 
 async function textDeLEntrada(): Promise<string> {
   let text = ''

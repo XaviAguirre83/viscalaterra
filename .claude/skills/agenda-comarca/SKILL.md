@@ -7,7 +7,7 @@ description: >-
   o d'un municipi («ahora la Cerdanya», «seguimos con el Berguedà», «busca fuentes de agenda de
   Tremp», «haz el integrador», «no salen eventos del Alt Urgell»), encara que no s'esmenti cap skill.
   Per a la recollida setmanal de la Val d'Aran, el Pallars Jussà, l'Alta Ribagorça, el Pallars
-  Sobirà, l'Alt Urgell i la Cerdanya, recull-agenda.
+  Sobirà, l'Alt Urgell, la Cerdanya i el Ripollès, recull-agenda.
 ---
 
 # Agenda d'una comarca
@@ -89,7 +89,7 @@ i què descartes, i espera el vistiplau.
 ## 3. Integradors
 
 Un `backend/src/scripts/importa-agenda-<comarca>.ts` per comarca. Parteix de l'importador del
-Ripollès: llista les fonts, i `agenda-importa.ts` fa la resta. Si necessites una funció que és dins un
+Maresme: llista les fonts, i `agenda-importa.ts` fa la resta. Si necessites una funció que és dins un
 altre importador, mou-la a un fitxer comú en lloc de copiar-la. Si toques un fitxer comú, comprova que
 les altres comarques donen els mateixos actes: un assaig amb el codi de main i un amb el nou, dins
 d'una transacció que es desfà.

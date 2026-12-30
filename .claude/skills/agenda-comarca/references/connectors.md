@@ -6,7 +6,7 @@ El que ja és comú i només cal cridar:
 
 - `agenda-importa.ts`: l'importador sencer quan hi ha moltes fonts (baixa, neteja, aparella, desa i
   avisa). La comarca només hi posa la llista de fonts, els pobles i els criteris. Models: el
-  Ripollès i el Baix Camp.
+  Baix Camp i el Maresme.
 - `agenda-comu.ts`: iCal de Plone, noms de poble (`pobleExacte`; amb la
   llista de pobles de la comarca, `lectorDePobles`), què no és un acte (`esActe`),
   `intenta`, el que es repeteix cada setmana (`limitaRepetits`: només els propers 90 dies) i els
@@ -16,7 +16,7 @@ El que ja és comú i només cal cridar:
 - `agenda-connectors-barcelona.ts`: `baixaAgendaPhp`, `baixaWebDiba` i `baixaDadesDiba` (província de
   Barcelona).
 - `agenda-fitxes.ts`: per a la taula intermèdia, les fitxes que ha de llegir Claude (`perLlegir`) i les
-  notícies dels ajuntaments (`baixaNoticies`).
+  notícies dels ajuntaments (`baixaNoticies`), de Plone, de WordPress o d'un canal RSS.
 - `agenda-agregadors.ts`: costadaurada.info, femturisme, surtdecasa, pirineja, Cicle Gaudí i Pànxing.
 - `dates-catala.ts`: dates i hores escrites en text («Dies 29 de desembre i 4 de gener», «De 18.30 a
   20 h»), amb any o sense. `horariDinsText` troba l'horari enmig d'una descripció.
@@ -99,8 +99,9 @@ El que ja és comú i només cal cridar:
   data en un camp (`dd/mm/aaaa`, un o dos dies) o en text. L'hora i el lloc, si hi són, a l'extracte.
 - Barreja avisos i serveis, i un rang d'un mes sencer és el cartell del mes: no és cap acte.
 - La data del llistat no vol dir el mateix a tot arreu: a Ribes de Freser i Vilallonga de Ter és la de
-  publicació, i a Setcases, els dies que l'avís és visible. Amb `dataAlText`, la data es llegeix al
-  títol o a l'extracte; sense data de publicació, ha de dur l'any o el dia de la setmana.
+  publicació, i a Setcases, els dies que l'avís és visible.
+- **Millor el canal RSS** (`/feed/`) amb `noticiesRss`: una sola petició porta les deu últimes entrades,
+  agenda i notícies juntes, amb la data de publicació i el text sencer. Model: `recull-ripolles.ts`.
 - Són totes al mateix servidor, que talla les connexions després d'unes desenes de peticions
   seguides: demana-hi poc i a poc a poc, també quan facis proves.
 
@@ -139,13 +140,13 @@ El que ja és comú i només cal cridar:
 
 - El mateix enllaç acabat en `calendar.ics` és un iCal públic: `baixaPlone` amb `ical`. No porta
   adreça per acte (posa-hi `#<data>-<títol>`) i les repeticions (`RRULE`) no es despleguen.
-- Model: Campdevànol, a `importa-agenda-ripolles.ts`.
+- Model: Campdevànol, a `recull-ripolles.ts`.
 
 ## JEvents (Joomla; `month.calendar`, `icalrepeat.detail`)
 
 - Una pàgina per mes (`…/month.calendar/2027/01/15/-`); el títol i l'hora són a l'etiqueta de cada
   acte, amb les entitats escapades dues vegades.
-- Model: Sant Joan de les Abadesses, a `importa-agenda-ripolles.ts`. Amb la vista de llista
+- Model: Sant Joan de les Abadesses, a `recull-ripolles.ts`. Amb la vista de llista
   (`list.events/-?start=10`), Teià, a `importa-agenda-maresme.ts`: l'hora és a la fitxa.
 
 ## LSVR (`/wp-json/wp/v2/lsvr_event`)

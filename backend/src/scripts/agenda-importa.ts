@@ -1,6 +1,6 @@
 // El que fan igual els importadors d'agenda amb moltes fonts: baixar-les totes,
 // netejar els actes, aparellar-los, desar-los i avisar dels que no s'han pogut
-// classificar. El fan servir el Baix Camp i el Ripollès.
+// classificar. El fan servir el Baix Camp i el Maresme.
 
 import type { PoolClient } from 'pg'
 import { aparellador, type Acte, type CriterisAparellament } from './agenda-aparella'
