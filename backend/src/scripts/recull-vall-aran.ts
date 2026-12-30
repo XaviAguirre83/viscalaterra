@@ -8,11 +8,12 @@
 //    veu a la fitxa.
 //  - Ajuntaments de Bossòst i de Bausen, i Aran Notícies: iCal.
 //  - vielha-mijaran.org: l'agenda és buida; només s'avisa si deixa de ser-ho.
-//  - Els agregadors de sempre: Generalitat, Pirineja, femturisme i Surt de Casa.
+//  - Els agregadors de sempre: Generalitat, Pirineja i Surt de Casa. Femturisme bloqueja el servidor i
+//    no hi aporta res de propi.
 
 import type { Acte } from './agenda-aparella'
 import { baixaPlone, decodeEntitats, netejaTitol, slug, type EsdevenimentCru } from './agenda-comu'
-import { baixaFemturisme, baixaPirineja, baixaSurtdecasa } from './agenda-agregadors'
+import { baixaPirineja, baixaSurtdecasa } from './agenda-agregadors'
 import {
   baixaEventOn,
   baixaFitxa,
@@ -201,12 +202,6 @@ export const VALL_ARAN: Comarca = {
     ['vielha', vigilaVielha],
     ['generalitat', agregador('generalitat', (o) => baixaGeneralitat({ ...o, comarca: 'aran' }))],
     ['pirineja', agregador('pirineja', (o) => baixaPirineja({ ...o, comarca: 'vall-daran' }))],
-    [
-      'femturisme',
-      agregador('femturisme', (o) =>
-        baixaFemturisme({ ...o, ubicacions: ['alt-pirineu-aran-vegueria'] })
-      ),
-    ],
     ['surtdecasa', agregador('surtdecasa', (o) => baixaSurtdecasa({ ...o, edicio: 'pirineus' }))],
   ],
   parcials: [`${FONT}-nautaran`], // només les fitxes publicades fa poc

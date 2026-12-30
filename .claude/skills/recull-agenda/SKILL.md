@@ -37,9 +37,8 @@ La clau la llegeix l'script: no obris el fitxer ni l'ensenyis.
 
 `recull`, i repassa cada apartat del resum:
 
-- **`✗ <font>`**: ha fallat. Els actes que ja en teníem es queden com estaven, i es pot continuar. N'hi
-  ha que fallen sempre: a l'Aran, femturisme (bloqueja el servidor de staging); al Jussà, `gavet` i
-  `sant-esteve` (el seu calendari demana iniciar sessió).
+- **`✗ <font>`**: ha fallat. Els actes que ja en teníem es queden com estaven, i es pot continuar. A
+  l'Alta Ribagorça, `vallboi` pot fallar sempre: la web bloqueja el servidor de staging.
 - **Cartells per llegir**: pas 2. **Per decidir**: pas 3.
 - **La seva font ja no els porta**: sortiran de l'Agenda. Si en són més de cinc, mira la web abans de
   publicar, perquè pot haver respost a mitges.
