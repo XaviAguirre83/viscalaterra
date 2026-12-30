@@ -64,7 +64,8 @@ El que ja és comú i només cal cridar:
 - Alguns tallen la connexió si la User-Agent sembla un navegador.
 - **Ho fa `baixaMec`**, amb la pàgina del calendari: demana 12 mesos (`mec_monthly_view_load_month`) i
   en treu tots els dies de cada acte. El llistat REST i la fitxa no els diuen, i s'hi perden les
-  exposicions i els pessebres. Sense la cadena `atts` de la pàgina, el calendari torna buit.
+  exposicions i els pessebres. Sense la cadena `atts` de la pàgina, el calendari torna buit. Per defecte només
+  dona 12 actes per dia: cal demanar-li un límit més alt.
 - El text net, a `/wp-json/wp/v2/mec-events/<id>`. Model: `recull-pallars-sobira.ts`.
 - Abans de demanar fitxes, mira la pàgina d'agenda: hi ha webs que ja hi posen un JSON-LD per acte
   (la Selva del Camp).

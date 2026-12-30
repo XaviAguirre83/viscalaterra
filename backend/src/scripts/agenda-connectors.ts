@@ -259,6 +259,8 @@ export interface FitxaMec {
 }
 
 const MESOS_MEC = 12
+// Si no es diu res, el calendari només torna 12 actes per dia.
+const LIMIT_MEC = `${encodeURIComponent('atts[sk-options][monthly_view][limit]')}=200`
 
 export async function baixaMec(pagina: string, avui: string): Promise<FitxaMec[]> {
   // Sense la configuració de la pàgina (`atts`, ja codificada), el calendari torna buit.
@@ -274,7 +276,7 @@ export async function baixaMec(pagina: string, avui: string): Promise<FitxaMec[]
       await baixaText(`${new URL(pagina).origin}/wp-admin/admin-ajax.php`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: `action=mec_monthly_view_load_month&mec_year=${a}&mec_month=${m}&${atts}`,
+        body: `action=mec_monthly_view_load_month&mec_year=${a}&mec_month=${m}&${atts}&${LIMIT_MEC}`,
       })
     ) as { month?: string }
     if (!resposta.month) throw new Error('el calendari no torna cap mes')
