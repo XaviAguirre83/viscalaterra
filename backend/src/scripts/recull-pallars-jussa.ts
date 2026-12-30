@@ -20,14 +20,13 @@ import {
   baixaText,
   baixaTribe,
   nomAjuntament,
-  textPla,
 } from './agenda-connectors'
 import {
   baixaNoticies,
+  entradesWordPress,
   noticiesPlone,
   perLlegir,
   suma,
-  type Entrada,
   type WebNoticies,
 } from './agenda-fitxes'
 import type { Comarca } from './agenda-recull'
@@ -83,23 +82,6 @@ async function baixaComarcal(avui: string): Promise<Acte[]> {
       cartell: imatge,
     })
   )
-}
-
-// --------------------------------------------------------------------------
-// WordPress: el que s'hi ha publicat des d'un dia.
-
-async function entradesWordPress(web: string, tipus: string, des: string): Promise<Entrada[]> {
-  const entrades = JSON.parse(
-    await baixaText(
-      `${web}/wp-json/wp/v2/${tipus}?per_page=50&after=${des}T00:00:00&_fields=id,date,link,title`
-    )
-  ) as { id: number; date: string; link: string; title: { rendered: string } }[]
-  return entrades.map((e) => ({
-    id: String(e.id),
-    titol: textPla(e.title.rendered),
-    url: e.link,
-    data: e.date.slice(0, 10),
-  }))
 }
 
 // --------------------------------------------------------------------------

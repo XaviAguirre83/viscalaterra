@@ -147,7 +147,7 @@ async function desa(client: PoolClient, comarca: string, a: Acte): Promise<boole
 // Paraules que no distingeixen un acte d'un altre del mateix poble i dia. D'exposicions n'hi pot
 // haver més d'una alhora, i no solen dir l'hora.
 const GENERIQUES = new Set(
-  'activitat exposicio nadal infantil gratuit gratuita dels dies'.split(' ')
+  'activitat exposicio nadal infantil gratuit gratuita dels dies dera deth'.split(' ')
 )
 const RECINTES_GENERICS = new Set(
   'sala placa esglesia palau palai centre social sociau polivalent polivalenta municipal'.split(' ')
@@ -312,6 +312,8 @@ function ajuntaRepetits(files: Fila[], c: Comarca, antics: Set<Fila>): void {
       c
         .enCatala(text)
         .split(/[^a-z0-9]+/)
+        // Els apòstrofs ja no hi són: «d'Aran» arriba com a «daran».
+        .map((m) => m.replace(/^d(?=.{4})/, (d) => (c.codi.includes(m.slice(1)) ? '' : d)))
         .filter((m) => m.length >= 4 && !c.codi.includes(m) && !c.municipiDe(m))
         .map((m) => m.replace(/s$/, ''))
         .filter((m) => !GENERIQUES.has(m))

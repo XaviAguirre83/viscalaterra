@@ -11,6 +11,10 @@ Els ha posat l'usuari. Valen per als importadors i per a la recollida setmanal (
   d'un celler, el sopar temàtic d'una estació d'esquí, la cartellera d'una cadena de cinemes com
   Cinesa o Balañá, les visites d'un monument que explota una societat. La cartellera d'un cinema petit
   de poble sí que hi va.
+- **Si és gratuït, hi va**, encara que l'organitzi un negoci: la font ha de dir que l'entrada és
+  gratuïta. Si no diu res del preu, no compta com a gratuït.
+- **Si l'organitza també l'ajuntament**, o una altra entitat pública, hi va encara que es faci en un
+  negoci (la trobada d'una llibreria).
 - Mira la sala i **qui l'organitza**, no qui l'anuncia. Si no es pot saber, pregunta-ho.
 - **Fora els imprecisos**: si la font mateixa diu que el lloc està per confirmar, l'acte no hi va fins
   que ho digui, encara que sigui públic.

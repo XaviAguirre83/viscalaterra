@@ -13,12 +13,11 @@
 
 import type { Acte } from './agenda-aparella'
 import { baixaPlone, netejaTitol, normalitza, slug, type MunicipiPlone } from './agenda-comu'
-import { baixaPirineja, baixaSurtdecasa } from './agenda-agregadors'
+import { baixaCicleGaudi, baixaPirineja, baixaSurtdecasa } from './agenda-agregadors'
 import { baixaGeneralitat, baixaText, NAVEGADOR, nomAjuntament, textPla } from './agenda-connectors'
 import { baixaNoticies, noticiesPlone, perLlegir, type WebNoticies } from './agenda-fitxes'
 import type { Comarca } from './agenda-recull'
 import { datesProperes } from './dates-catala'
-import { horaDe } from './hores'
 import {
   llocRibagorca,
   municipiDelText,
@@ -164,40 +163,6 @@ async function baixaVallDeBoi(avui: string): Promise<Acte[]> {
 }
 
 // --------------------------------------------------------------------------
-// El Cicle Gaudí: cada sala té una pàgina amb les properes sessions, una per mes.
-
-const SALA_GAUDI = 'https://ciclegaudi.cat/sales/vall-de-boi/'
-
-async function baixaCicleGaudi(): Promise<Acte[]> {
-  const html = await baixaText(SALA_GAUDI, NAVEGADOR)
-  const programa = html.split('Programació i horaris')[1]
-  if (!programa) throw new Error('la pàgina de la sala no porta el programa (ha canviat?)')
-  // Cada sessió comença amb el títol de la pel·lícula en un <h5>.
-  return programa.split(/(?=<h5\b)/).flatMap((tros) => {
-    const titol = netejaTitol(textPla(/^<h5\b[^>]*>([\s\S]*?)<\/h5>/.exec(tros)?.[1] ?? ''))
-    const quan = /(\d{2})\/(\d{2})\/(\d{4})\s+(\d{1,2}:\d{2})\s*h/.exec(textPla(tros))
-    if (!titol || !quan) return []
-    const [, dia, mes, any, hora] = quan
-    const data = `${any}-${mes}-${dia}`
-    return [
-      {
-        titol: `Cinema: ${titol} (Cicle Gaudí)`,
-        dataInici: data,
-        dataFi: data,
-        horaInici: horaDe(hora!.padStart(5, '0')),
-        horaFi: null,
-        municipiCodi: '250432',
-        lloc: "Sala d'actes de l'Ajuntament, Barruera",
-        font: `${FONT}-cicle-gaudi`,
-        fontId: `gaudi-${data}-${slug(titol)}`,
-        fontNom: 'Cicle Gaudí',
-        fontUrl: SALA_GAUDI,
-      },
-    ]
-  })
-}
-
-// --------------------------------------------------------------------------
 
 const NOTICIES: WebNoticies[] = Object.values(AMB_PLONE).map(({ codi, fontNom, base }) => ({
   codi,
@@ -220,7 +185,16 @@ export const ALTA_RIBAGORCA: Comarca = {
         )
       },
     ]),
-    ['cicle-gaudi', baixaCicleGaudi],
+    [
+      'cicle-gaudi',
+      () =>
+        baixaCicleGaudi({
+          sala: 'vall-de-boi',
+          font: `${FONT}-cicle-gaudi`,
+          municipiCodi: '250432',
+          lloc: "Sala d'actes de l'Ajuntament, Barruera",
+        }),
+    ],
     ['noticies', (avui) => baixaNoticies(NOTICIES, `${FONT}-noticies`, avui)],
     [
       'generalitat',

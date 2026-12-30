@@ -3,7 +3,8 @@
 //
 //  - The Events Calendar (WordPress): REST `tribe/events/v1`.
 //  - EventON (WordPress): la crida interna que omple el calendari de la pàgina.
-//  - JSON-LD `Event`: fitxes i llistats (p. ex. Modern Events Calendar).
+//  - Modern Events Calendar (WordPress): la crida interna que canvia de mes.
+//  - JSON-LD `Event`: fitxes i llistats.
 //  - Generalitat: Agenda Cultural de Catalunya (dades obertes).
 //  - Webs municipals de la Diputació de Tarragona, en les dues versions: la
 //    vella (`/agenda` amb filtre de dates) i la nova (un llistat per categoria).
@@ -242,6 +243,65 @@ export async function baixaEventOn(pagina: string, avui: string): Promise<FitxaE
         .at(-1)!,
       dates,
       imatge: idImatge && (adreces.get(idImatge) ?? `${web}/?attachment_id=${idImatge}`),
+    }
+  })
+}
+
+// --------------------------------------------------------------------------
+// Modern Events Calendar (WordPress). Ni el llistat REST ni la fitxa no diuen tots els dies d'un acte
+// que en dura més d'un: només surten al calendari, que es demana mes a mes.
+
+export interface FitxaMec {
+  id: string
+  titol: string
+  dataInici: string
+  dataFi: string
+}
+
+const MESOS_MEC = 12
+
+export async function baixaMec(pagina: string, avui: string): Promise<FitxaMec[]> {
+  // Sense la configuració de la pàgina (`atts`, ja codificada), el calendari torna buit.
+  const atts = /atts:\s*"([^"]+)"/.exec(await baixaText(pagina))?.[1]
+  if (!atts) throw new Error('no hi ha la configuració del calendari')
+  const [any, mes] = [Number(avui.slice(0, 4)), Number(avui.slice(5, 7))]
+  const perActe = new Map<string, { titol: string; dies: string[] }>()
+  let darrerMes = ''
+  for (let i = 0; i < MESOS_MEC; i++) {
+    darrerMes = new Date(Date.UTC(any, mes - 1 + i, 1)).toISOString().slice(0, 7)
+    const [a, m] = darrerMes.split('-')
+    const resposta = JSON.parse(
+      await baixaText(`${new URL(pagina).origin}/wp-admin/admin-ajax.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `action=mec_monthly_view_load_month&mec_year=${a}&mec_month=${m}&${atts}`,
+      })
+    ) as { month?: string }
+    if (!resposta.month) throw new Error('el calendari no torna cap mes')
+    // Un bloc per dia, amb els seus actes.
+    for (const dia of resposta.month.split('class="mec-calendar-events-sec"').slice(1)) {
+      const data = /data-mec-cell="(\d{4})(\d{2})(\d{2})"/.exec(dia)?.slice(1).join('-')
+      if (!data) throw new Error('un dia del calendari no diu la data')
+      for (const [, id = '', titol = ''] of dia.matchAll(
+        /data-event-id="(\d+)"[^>]*>([\s\S]*?)<\/a>/g
+      )) {
+        const acte = perActe.get(id) ?? { titol: netejaTitol(textPla(titol)), dies: [] }
+        acte.dies.push(data)
+        perActe.set(id, acte)
+      }
+    }
+  }
+  if (!perActe.size) throw new Error('cap acte al calendari (ha canviat la pàgina?)')
+  return [...perActe].map(([id, { titol, dies }]) => {
+    dies.sort()
+    const fi = dies.at(-1)!
+    return {
+      id,
+      titol,
+      dataInici: dies[0]!,
+      // Un curs de cada setmana arriba fins a l'últim mes demanat: amb la fi de debò, la data
+      // canviaria cada mes i s'hauria de tornar a llegir.
+      dataFi: fi.slice(0, 7) >= darrerMes ? `${any + 1}-12-31` : fi,
     }
   })
 }

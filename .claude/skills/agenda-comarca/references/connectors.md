@@ -11,13 +11,13 @@ El que ja és comú i només cal cridar:
   llista de pobles de la comarca, `lectorDePobles`), què no és un acte (`esActe`),
   `intenta`, el que es repeteix cada setmana (`limitaRepetits`: només els propers 90 dies) i els
   repetits amb poques fonts (`desaContrastat`).
-- `agenda-connectors.ts`: `baixaTribe`, `baixaEventOn`, `eventsLd`, `baixaGeneralitat`, `baixaDiputacio` i
+- `agenda-connectors.ts`: `baixaTribe`, `baixaEventOn`, `baixaMec`, `eventsLd`, `baixaGeneralitat`, `baixaDiputacio` i
   `baixaDiputacioNova` (Tarragona) i `baixaDiputacioGirona`.
 - `agenda-connectors-barcelona.ts`: `baixaAgendaPhp`, `baixaWebDiba` i `baixaDadesDiba` (província de
   Barcelona).
 - `agenda-fitxes.ts`: per a la taula intermèdia, les fitxes que ha de llegir Claude (`perLlegir`) i les
   notícies dels ajuntaments (`baixaNoticies`).
-- `agenda-agregadors.ts`: costadaurada.info, femturisme, surtdecasa, pirineja i Pànxing.
+- `agenda-agregadors.ts`: costadaurada.info, femturisme, surtdecasa, pirineja, Cicle Gaudí i Pànxing.
 - `dates-catala.ts`: dates i hores escrites en text («Dies 29 de desembre i 4 de gener», «De 18.30 a
   20 h»), amb any o sense. `horariDinsText` troba l'horari enmig d'una descripció.
 - `cartells.ts`: els actes d'un programa que només és una imatge o un PDF (vegeu «Cartells»).
@@ -62,7 +62,10 @@ El que ja és comú i només cal cridar:
 - El llistat no porta lloc ni la data de l'acte (`date` és la de publicació): JSON-LD de cada fitxa.
   No filtra per data, així que no tornis a demanar les fitxes ja desades.
 - Alguns tallen la connexió si la User-Agent sembla un navegador.
-- Model: la comarcal d'`importa-agenda-pallars-sobira.ts`.
+- **Ho fa `baixaMec`**, amb la pàgina del calendari: demana 12 mesos (`mec_monthly_view_load_month`) i
+  en treu tots els dies de cada acte. El llistat REST i la fitxa no els diuen, i s'hi perden les
+  exposicions i els pessebres. Sense la cadena `atts` de la pàgina, el calendari torna buit.
+- El text net, a `/wp-json/wp/v2/mec-events/<id>`. Model: `recull-pallars-sobira.ts`.
 - Abans de demanar fitxes, mira la pàgina d'agenda: hi ha webs que ja hi posen un JSON-LD per acte
   (la Selva del Camp).
 - Vista de mosaic (`mecTileView`): POST a `admin-ajax.php` amb `action=mec_tile_load_month`,
@@ -147,7 +150,7 @@ El que ja és comú i només cal cridar:
 ## LSVR (`/wp-json/wp/v2/lsvr_event`)
 
 - No filtra per data, les hores van en UTC (`horaDesDeUtc`) i el lloc surt al text.
-- Model: Sort, a `importa-agenda-pallars-sobira.ts`.
+- Model: Sort, a `recull-pallars-sobira.ts` (les metadades poden venir com a llista d'un sol valor).
 
 ## Fitxes amb JSON-LD (`schema.org/Event`)
 
@@ -191,8 +194,7 @@ El que ja és comú i només cal cridar:
 - No tot el que hi surt és un acte: horaris de botigues i mercats, sorteigs, visites sense data. I els
   dels centres comercials són de negocis.
 - A mà, `npm run importa-agenda-<comarca> cartells` (serveix per a qualsevol font, pel seu nom). En
-  desplegar, el servidor els desa sol un minut després d'arrencar (`programats.ts`). El
-  Pallars Sobirà encara no tria fonts: abans, passa'l per `fontsDemanades`.
+  desplegar, el servidor els desa sol un minut després d'arrencar (`programats.ts`).
 - Cada acte ha de tenir etiqueta: el classificador només llegeix el títol, i sovint no diu què és («El
   rescat dels minairons»). Als de `cartells.ts` se'ls posa a la mateixa línia; als altres, mira-ho
   després d'importar, perquè en local Telegram no n'avisa.
@@ -212,7 +214,8 @@ El que ja és comú i només cal cridar:
 - vallboi.cat (Drupal): la data és text lliure i sense any («28, 29 i 30 de desembre»); si no s'entén,
   la fitxa es queda fins a final de temporada (`recull-alta-ribagorca.ts`).
 - Cicle Gaudí: `ciclegaudi.cat/sales/<sala>/` porta el dia i l'hora de les properes pel·lícules de cada
-  poble. Model: `baixaCicleGaudi`, a `recull-alta-ribagorca.ts`.
+  poble. Ho fa `baixaCicleGaudi`, a
+  `agenda-agregadors.ts`.
 - Una web de turisme pot tenir millor agenda que la de l'ajuntament que la porta: la de la Vall Fosca
   dona l'hora i el lloc en text, i la REST (`/wp-json/wp/v2/esdeveniment`), tots els actes. La de la
   Torre de Cabdella només n'ensenya cinc i sense hora (`recull-pallars-jussa.ts`).
