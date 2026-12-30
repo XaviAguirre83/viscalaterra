@@ -78,7 +78,7 @@ export interface FontTribe {
   // Prefix del font_id: diferent per a cada web que comparteixi `font`.
   prefix?: string
   // null: sense municipi segur; undefined: és fora de la comarca i no es desa.
-  municipi: (lloc: LlocTribe) => string | null | undefined
+  municipi: (lloc: LlocTribe, organitzador: string) => string | null | undefined
   // Subtemes de cada categoria de la web (només compten si el títol no en dona).
   subtemes?: Record<string, string[]>
 }
@@ -91,6 +91,7 @@ interface ActeTribe {
   end_date: string
   all_day: boolean
   venue: LlocTribe | []
+  organizer?: { organizer?: string }[]
   categories?: { slug: string }[]
   description?: string
   image?: { url?: string } | false
@@ -118,7 +119,8 @@ export async function baixaTribe(f: FontTribe, avui: string): Promise<Esdevenime
     }
     for (const a of dades.events) {
       const lloc: LlocTribe = Array.isArray(a.venue) ? {} : a.venue
-      const municipiCodi = f.municipi(lloc)
+      const organitzador = (a.organizer ?? []).map((o) => o.organizer ?? '').join(', ')
+      const municipiCodi = f.municipi(lloc, netejaTitol(organitzador))
       if (municipiCodi === undefined) continue
       const dataInici = a.start_date.slice(0, 10)
       const dataFi = a.end_date.slice(0, 10)

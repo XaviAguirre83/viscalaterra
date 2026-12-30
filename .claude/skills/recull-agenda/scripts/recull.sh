@@ -16,4 +16,17 @@ ordre=${2:?falta l’ordre}
 cos=(-X POST)
 [ "$ordre" != resol ] || cos=(--json "@${3:?falta el fitxer de decisions}")
 
+# cerdanya.org bloqueja el servidor: la baixa aquest ordinador, i la hi envia.
+if [ "$comarca $ordre" = 'cerdanya recull' ]; then
+  baixada=$(mktemp)
+  trap 'rm -f "$baixada"' EXIT
+  arrel=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+  if docker compose --project-directory "$arrel" exec -T backend \
+    npm run -s recull-agenda -- cerdanya --baixa turisme < /dev/null > "$baixada"; then
+    cos=(--json "@$baixada")
+  else
+    echo '⚠ No s’ha pogut baixar cerdanya.org des d’aquí: la recollida segueix sense.' >&2
+  fi
+fi
+
 curl -sS --fail-with-body --max-time 600 -H "@$CLAU" "${cos[@]}" "$PORTA/$comarca/$ordre"

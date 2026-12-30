@@ -13,6 +13,8 @@ Els ha posat l'usuari. Valen per als importadors i per a la recollida setmanal (
   de poble sí que hi va.
 - **Si és gratuït, hi va**, encara que l'organitzi un negoci: la font ha de dir que l'entrada és
   gratuïta. Si no diu res del preu, no compta com a gratuït.
+- **L'aportació voluntària (o taquilla inversa) compta com a gratuïta**, també si el fa un particular: ho
+  fan molts artistes petits. S'ha de veure: posa «(aportació voluntària)» al final del títol.
 - **Si l'organitza també l'ajuntament**, o una altra entitat pública, hi va encara que es faci en un
   negoci (la trobada d'una llibreria).
 - Mira la sala i **qui l'organitza**, no qui l'anuncia. Si no es pot saber, pregunta-ho.
