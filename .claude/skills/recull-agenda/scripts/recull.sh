@@ -16,21 +16,23 @@ ordre=${2:?falta l’ordre}
 cos=(-X POST)
 [ "$ordre" != resol ] || cos=(--json "@${3:?falta el fitxer de decisions}")
 
-# Webs que bloquegen el servidor (cerdanya.org i ripoll.cat): les baixa aquest ordinador, i les hi envia.
+# Webs que bloquegen el servidor: les baixa aquest ordinador, i les hi envia. Surt de Casa no el bloqueja,
+# però triga massa per a una petició (10 segons per fitxa).
 case "$comarca $ordre" in
-  'cerdanya recull') font=turisme ;;
-  'ripolles recull') font=ripoll ;;
-  *) font='' ;;
+  'cerdanya recull') fonts=(turisme) ;;
+  'ripolles recull') fonts=(ripoll) ;;
+  'baix-camp recull') fonts=(reus cambrils cambrils-noticies hospitalet surtdecasa) ;;
+  *) fonts=() ;;
 esac
-if [ -n "$font" ]; then
+if [ ${#fonts[@]} -gt 0 ]; then
   baixada=$(mktemp)
   trap 'rm -f "$baixada"' EXIT
   arrel=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
   if docker compose --project-directory "$arrel" exec -T backend \
-    npm run -s recull-agenda -- "$comarca" --baixa "$font" < /dev/null > "$baixada"; then
+    npm run -s recull-agenda -- "$comarca" --baixa "${fonts[@]}" < /dev/null > "$baixada"; then
     cos=(--json "@$baixada")
   else
-    echo '⚠ No s’ha pogut baixar «$font» des d’aquí: la recollida segueix sense.' >&2
+    echo "⚠ No s’ha pogut baixar «${fonts[*]}» des d’aquí: la recollida segueix sense." >&2
   fi
 fi
 

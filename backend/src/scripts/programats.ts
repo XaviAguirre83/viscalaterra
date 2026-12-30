@@ -6,8 +6,7 @@
 // `node dist/scripts/<fitxer>.js` (vegeu reference_staging_comandes).
 //
 // En arrencar el servidor, a més, s'importen les comarques que encara no tenen cap
-// acte i els programes transcrits a cartells.ts: així una comarca o un cartell nous
-// surten sols en desplegar-los, sense esperar dilluns.
+// acte: així una comarca nova surt sola en desplegar-la, sense esperar dilluns.
 //
 // Només s'arrenca en producció (vegeu index.ts): en dev no hi ha `dist/` fiable
 // i no interessa trucar llocs externs cada cop que es reinicia `tsx watch`.
@@ -16,7 +15,6 @@ import { execFile } from 'node:child_process'
 import path from 'node:path'
 import cron from 'node-cron'
 import { pool } from '../db'
-import { COMARQUES_AMB_CARTELLS } from './cartells'
 
 interface TascaProgramada {
   nom: string // també és el començament de `esdeveniments.font` dels seus actes
@@ -24,17 +22,12 @@ interface TascaProgramada {
   fitxer: string // relatiu a aquest directori, ja compilat (.js)
 }
 
-// Els dilluns, separades 10 minuts perquè no coincideixin.
+// Els dilluns; si n'hi ha més d'una, separades 10 minuts perquè no coincideixin.
 //
-// La Val d'Aran, els dos Pallars, l'Alta Ribagorça, l'Alt Urgell, la Cerdanya i el Ripollès no hi
-// són: es recullen amb recull-agenda.ts, que no es pot programar aquí perquè els cartells els ha de
-// llegir Claude.
+// La Val d'Aran, els dos Pallars, l'Alta Ribagorça, l'Alt Urgell, la Cerdanya, el Ripollès i el
+// Baix Camp no hi són: es recullen amb recull-agenda.ts, que no es pot programar aquí perquè els
+// cartells els ha de llegir Claude.
 const TASQUES: TascaProgramada[] = [
-  {
-    nom: 'agenda-baix-camp',
-    horari: '50 6 * * 1',
-    fitxer: 'importa-agenda-baix-camp.js',
-  },
   {
     nom: 'agenda-maresme',
     horari: '20 7 * * 1',
@@ -47,14 +40,13 @@ const ESPERA_ARRENCADA_MS = 60_000
 
 const enMarxa = new Set<string>()
 
-// Sense `fonts`, totes les de la comarca.
-function executa(t: TascaProgramada, ...fonts: string[]): Promise<void> {
+function executa(t: TascaProgramada): Promise<void> {
   if (enMarxa.has(t.nom)) return Promise.resolve()
   enMarxa.add(t.nom)
-  console.log(`[programats] executant ${[t.nom, ...fonts].join(' ')}…`)
+  console.log(`[programats] executant ${t.nom}…`)
   const script = path.join(__dirname, t.fitxer)
   return new Promise((resol) => {
-    execFile(process.execPath, [script, ...fonts], (err, stdout, stderr) => {
+    execFile(process.execPath, [script], (err, stdout, stderr) => {
       enMarxa.delete(t.nom)
       if (stdout.trim()) console.log(`[programats:${t.nom}] ${stdout.trim()}`)
       if (stderr.trim()) console.error(`[programats:${t.nom}] ${stderr.trim()}`)
@@ -77,24 +69,14 @@ async function importaComarquesBuides(): Promise<void> {
   }
 }
 
-// No s'han de baixar d'enlloc: desar-los és qüestió de segons, i els que ja hi són no canvien.
-async function importaCartells(): Promise<void> {
-  for (const t of TASQUES) {
-    if (COMARQUES_AMB_CARTELLS.some((comarca) => t.nom === `agenda-${comarca}`))
-      await executa(t, 'cartells')
-  }
-}
-
 export function iniciaTasquesProgramades(): void {
   for (const t of TASQUES) {
     cron.schedule(t.horari, () => void executa(t))
     console.log(`[programats] ${t.nom} programada (${t.horari})`)
   }
   setTimeout(() => {
-    importaComarquesBuides()
-      .then(importaCartells)
-      .catch((err: unknown) => {
-        console.error('[programats] no s’han pogut fer les importacions de l’arrencada:', err)
-      })
+    importaComarquesBuides().catch((err: unknown) => {
+      console.error('[programats] no s’han pogut fer les importacions de l’arrencada:', err)
+    })
   }, ESPERA_ARRENCADA_MS)
 }

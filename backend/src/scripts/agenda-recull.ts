@@ -30,6 +30,8 @@ export interface Comarca {
   llocDe: (recinte: string | null, poble: string | null) => string | null
   // El títol en català i sense el poble, per a les regles i per comparar-lo.
   enCatala: (titol: string) => string
+  // Mots que en aquesta comarca no distingeixen un acte d'un altre (sense accents ni plural).
+  generics?: string[]
   // Negocis que les fonts anuncien com un acte més.
   privats: RegExp
 }
@@ -63,13 +65,22 @@ const avuiISO = () => new Date().toISOString().slice(0, 10)
 // --------------------------------------------------------------------------
 // Recollir
 
-// Baixa una font i en torna els actes, per enviar-los a una altra màquina (`aportades`, a `recull`): hi
+// Baixa unes fonts i en torna els actes, per enviar-los a una altra màquina (`aportades`, a `recull`): hi
 // ha webs que bloquegen el servidor. Del text de les fitxes només cal l'empremta.
-export async function baixaFont(c: Comarca, nom = ''): Promise<Record<string, Acte[]>> {
-  const baixa = c.fonts.find(([n]) => n === nom)?.[1]
-  if (!baixa) throw new Error(`cap font no es diu «${nom}»`)
-  const actes = await posaTextos(await baixa(avuiISO()))
-  return { [nom]: actes.map((a) => ({ ...a, text: a.text ? empremta(a.text) : null })) }
+// Si en falla una, les altres hi van igualment.
+export async function baixaFonts(c: Comarca, noms: string[]): Promise<Record<string, Acte[]>> {
+  const baixades: Record<string, Acte[]> = {}
+  await Promise.all(
+    noms.map(async (nom) => {
+      const baixa = c.fonts.find(([n]) => n === nom)?.[1]
+      if (!baixa) throw new Error(`cap font no es diu «${nom}»`)
+      const actes = await intenta(nom, async () => posaTextos(await baixa(avuiISO())))
+      if (actes?.length)
+        baixades[nom] = actes.map((a) => ({ ...a, text: a.text ? empremta(a.text) : null }))
+    })
+  )
+  if (!Object.keys(baixades).length) throw new Error('no s’ha pogut baixar cap acte')
+  return baixades
 }
 
 export async function recull(
@@ -353,7 +364,7 @@ function ajuntaRepetits(files: Fila[], c: Comarca, antics: Set<Fila>): void {
         .filter((m) => m.length >= 4 && !c.codi.includes(m) && !c.municipiDe(m))
         .filter((m) => !GENERIQUES.has(m))
         .map((m) => m.replace(/s$/, ''))
-        .filter((m) => !GENERIQUES.has(m))
+        .filter((m) => !GENERIQUES.has(m) && !c.generics?.includes(m))
     )
   const dades = new Map(
     files.map((f) => [

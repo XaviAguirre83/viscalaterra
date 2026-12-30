@@ -41,6 +41,7 @@ import {
   noticiesRss,
   perLlegir,
   suma,
+  TRAMITS,
   type WebNoticies,
 } from './agenda-fitxes'
 import type { Comarca } from './agenda-recull'
@@ -355,10 +356,6 @@ async function baixaMollo(avui: string): Promise<Acte[]> {
 
 // --------------------------------------------------------------------------
 // Notícies
-
-// Tràmits i serveis que els ajuntaments pengen al mateix lloc que els actes.
-const TRAMITS =
-  /\b(banca|bancària) mòbil\b|mossos d['’]esquadra|\bdels mossos\b|\bfarmaciola\b|\bITV\b|\bimpostos\b|\bvoluminosos\b|\bcursos de català\b|\bsubvenci(ó|ons)\b|\bcalendari fiscal\b|\beleccions\b|\bpressupost(os)?\b|\bordenances\b|\bplens?\b|\bedicte\b|\btall de (llum|subministrament)|\bafectacions de trànsit\b|\bvacunació\b|\bprocés selectiu\b/i
 
 const AMB_GIRONA: MunicipiPlone[] = [
   { codi: '170372', nom: 'Campelles', base: 'https://campelles.cat' },

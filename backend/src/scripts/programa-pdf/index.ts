@@ -2,7 +2,7 @@
 // hores en català) i per la mida, el gruix i la posició de la lletra.
 //
 // Davant del dubte no en surt res: un acte que no quadra es deixa (`dubtes`) i, si no ha entès
-// el programa, no se n'aprofita cap (`motius`). Aquests s'han de transcriure a cartells.ts.
+// el programa, no se n'aprofita cap (`motius`).
 
 import { senseMajuscules } from '../agenda-comu'
 import type { Hores } from '../hores'

@@ -2,8 +2,8 @@
 name: recull-agenda
 description: >-
   Recollida setmanal de l'Agenda de les comarques que passen per la taula intermèdia (ara, la Val
-  d'Aran, el Pallars Jussà, l'Alta Ribagorça, el Pallars Sobirà, l'Alt Urgell, la Cerdanya i el Ripollès): recollir les fonts, llegir els cartells nous, decidir què és cada acte,
-  publicar a staging i preguntar per Telegram només el que no se sap. Fes-la servir quan l'usuari
+  d'Aran, el Pallars Jussà, l'Alta Ribagorça, el Pallars Sobirà, l'Alt Urgell, la Cerdanya, el Ripollès i el Baix
+  Camp): recollir les fonts, llegir els cartells nous, decidir què és cada acte, publicar a staging i preguntar per Telegram només el que no se sap. Fes-la servir quan l'usuari
   demani recollir, actualitzar o repassar aquestes agendes («recoge la agenda del Aran», «haz la
   recogida de esta semana», «¿hay actos nuevos en el Jussà?», «actualiza l'Alta Ribagorça»), encara que no s'esmenti cap skill. Per
   cobrir una comarca nova o arreglar-ne les fonts, agenda-comarca.
@@ -21,7 +21,8 @@ Les ordres es llancen des de l'arrel del repositori i van contra **staging**:
 .claude/skills/recull-agenda/scripts/recull.sh <comarca> <ordre>
 ```
 
-La comarca és `vall-aran`, `pallars-jussa`, `alta-ribagorca`, `pallars-sobira`, `alt-urgell`, `cerdanya` o `ripolles`. Si l'usuari no en diu cap, fes-les totes, d'una en una.
+La comarca és `vall-aran`, `pallars-jussa`, `alta-ribagorca`, `pallars-sobira`, `alt-urgell`, `cerdanya`,
+`ripolles` o `baix-camp`. Si l'usuari no en diu cap, fes-les totes, d'una en una.
 
 | Ordre            | Què fa                                                                            |
 | ---------------- | --------------------------------------------------------------------------------- |
@@ -39,9 +40,12 @@ La clau la llegeix l'script: no obris el fitxer ni l'ensenyis.
 
 - **`✗ <font>`**: ha fallat. Els actes que ja en teníem es queden com estaven, i es pot continuar. A
   l'Alta Ribagorça, `vallboi` pot fallar sempre: la web bloqueja el servidor de staging.
-  A la Cerdanya i al Ripollès, l'script baixa abans `turisme` (cerdanya.org) i `ripoll` (ripoll.cat)
-  des del portàtil, perquè també bloquegen el servidor: cal tenir en marxa el Docker del projecte. Si no pot, avisa i segueix
-  sense, i aquella font surt com a fallada.
+  A la Cerdanya, al Ripollès i al Baix Camp, l'script baixa abans des del portàtil les webs que també
+  bloquegen el servidor (cerdanya.org, ripoll.cat, i reus.cat, cambrils.cat i
+  hospitalet-valldellors.cat): cal tenir en marxa el Docker del projecte. Si no pot, avisa i segueix
+  sense, i aquelles fonts surten com a fallades.
+  Al Baix Camp baixa també Surt de Casa, que triga uns vuit minuts.
+  Les notícies de Riudoms i de Capafonts fallen pel certificat, i no s'hi pot fer res.
 - **Cartells per llegir**: pas 2. **Per decidir**: pas 3.
 - **La seva font ja no els porta**: sortiran de l'Agenda. Si en són més de cinc, mira la web abans de
   publicar, perquè pot haver respost a mitges.
@@ -102,6 +106,10 @@ Del 9 de desembre al 10 de gener | | tota la comarca | Musèus dera Val d'Aran |
   hora, mana el cartell. Les pàgines de Molló (`mollo-…`) poden ensenyar encara el programa de l'any
   passat: mira'n l'any. Vallter i la Vall de Núria són de la Generalitat; els tallers amb cavalls, les
   raquetes de Guies Roc Blanc i les sortides de Phototrekking, de negocis.
+- Al Baix Camp, el gruix és a Canal Reus (`tec-…`), a la web de Reus (`reus-…`) i a les notícies dels
+  pobles petits, que hi posen el programa sencer de cada festa en imatges. A Vinyols, cada acte és una
+  notícia «AGENDA NADALENCA». Lo Submarino de Reus el porta una promotora: hi van els seus concerts de
+  Reus Cultura Contemporània, del Festival Accents i del Fortuny, i la resta són de negocis.
 - Si falten molts mesos, posa-hi l'any («20 de setembre de 2027»): sense, es pot prendre pel que ja ha
   passat, i l'acte es perd sense cap avís.
 - Dos actes del mateix dia i poble s'ajunten si els títols comparteixen una paraula («Espai jove» i

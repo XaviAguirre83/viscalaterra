@@ -26,7 +26,7 @@ import {
   type EsdevenimentCru,
 } from './agenda-comu'
 import { baixaFitxa, baixaText, eventsLd, NAVEGADOR, textNet, textPla } from './agenda-connectors'
-import { jaTranscrit } from './cartells'
+import { perLlegir as fitxaPerLlegir } from './agenda-fitxes'
 import { classificaAgenda } from './classifica-agenda'
 import { datesEnCatala, datesProperes, endema, horariEnCatala, MESOS } from './dates-catala'
 import { horaDe, netejaHores } from './hores'
@@ -201,17 +201,20 @@ function programaSurtdecasa(html: string, avui: string): Sessio[] {
   return sessions
 }
 
-// «Consulta totes les activitats aquí (enllaç PDF)». De vegades n'hi ha més d'un. Els que ja són
-// a cartells.ts surten d'allà.
+// «Consulta totes les activitats aquí (enllaç PDF)». De vegades n'hi ha més d'un.
 function programesEnPdf(html: string): string[] {
   const urls = [...html.matchAll(/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)]
     .filter(([, url = '', text = '']) => /\bpdf\b/i.test(text) || /\.pdf$/i.test(url))
     .map(([, url = '']) => decodeEntitats(url))
-  return [...new Set(urls)].filter((url) => !jaTranscrit(url))
+  return [...new Set(urls)]
 }
 
 export async function baixaSurtdecasa(
-  o: FiltreAgregador & { edicio: 'camp' | 'pirineus' | 'barcelona' }
+  o: FiltreAgregador & {
+    edicio: 'camp' | 'pirineus' | 'barcelona'
+    // Només la fitxa, per llegir: el programa no es desglossa.
+    perLlegir?: boolean
+  }
 ): Promise<Acte[]> {
   const actes = new Map<string, { titol: string; municipiCodi: string }>()
   for (let pagina = 0; pagina < 10; pagina++) {
@@ -245,6 +248,26 @@ export async function baixaSurtdecasa(
     const lloc =
       textPla(cru('on') || (/ class='url-lloc'[^>]*>([^<]*)</.exec(fitxa)?.[1] ?? '')) || null
 
+    const text = textNet(['quan', 'on', 'text-ag', 'programa'].map(cru).join(' '))
+    if (o.perLlegir) {
+      const [primera] = dates
+      if (!primera) continue
+      resultats.push(
+        fitxaPerLlegir({
+          titol,
+          dataInici: primera.dataInici,
+          dataFi: dates.at(-1)!.dataFi,
+          font: o.font,
+          fontId: `sdc-${fitxaId}`,
+          fontNom: 'Surtdecasa',
+          fontUrl: `${SURTDECASA}${cami}`,
+          cartell: programesEnPdf(cru('programa'))[0],
+          text,
+        })
+      )
+      continue
+    }
+
     // Si la fitxa enllaça el programa en PDF, a més de la fitxa en surt cada acte.
     const inici = dates[0]?.dataInici ?? ''
     const fi = dates.at(-1)?.dataFi ?? ''
@@ -270,7 +293,6 @@ export async function baixaSurtdecasa(
     const sencer = llegits.length === programes.length ? `pdf-${fitxaId}-` : undefined
     resultats.push(...llegits.flat().map((a) => ({ ...a, programa: sencer })))
 
-    const text = textNet(['quan', 'on', 'text-ag', 'programa'].map(cru).join(' '))
     const programa = programaSurtdecasa(cru('programa'), o.avui)
     const sessions = dates.flatMap(({ dataInici, dataFi, hora }) => {
       const fitxa = { titol, lloc, dataInici, dataFi, horaInici: hora, horaFi: null }

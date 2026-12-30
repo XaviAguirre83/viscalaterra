@@ -7,7 +7,7 @@ description: >-
   o d'un municipi («ahora la Cerdanya», «seguimos con el Berguedà», «busca fuentes de agenda de
   Tremp», «haz el integrador», «no salen eventos del Alt Urgell»), encara que no s'esmenti cap skill.
   Per a la recollida setmanal de la Val d'Aran, el Pallars Jussà, l'Alta Ribagorça, el Pallars
-  Sobirà, l'Alt Urgell, la Cerdanya i el Ripollès, recull-agenda.
+  Sobirà, l'Alt Urgell, la Cerdanya, el Ripollès i el Baix Camp, recull-agenda.
 ---
 
 # Agenda d'una comarca

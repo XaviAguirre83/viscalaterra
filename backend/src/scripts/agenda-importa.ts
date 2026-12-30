@@ -1,6 +1,6 @@
 // El que fan igual els importadors d'agenda amb moltes fonts: baixar-les totes,
 // netejar els actes, aparellar-los, desar-los i avisar dels que no s'han pogut
-// classificar. El fan servir el Baix Camp i el Maresme.
+// classificar. El fa servir el Maresme.
 
 import type { PoolClient } from 'pg'
 import { aparellador, type Acte, type CriterisAparellament } from './agenda-aparella'
@@ -14,7 +14,7 @@ import { pool } from '../db'
 export type Correccions = Record<string, { dies: string[]; horaInici?: string; horaFi?: string }>
 
 export interface Importacio {
-  // De la comarca, per als missatges («Baix Camp»).
+  // De la comarca, per als missatges («Maresme»).
   nom: string
   avui: string
   // Les fonts amb una fila per data van davant de les que les resumeixen en rangs.
