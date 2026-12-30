@@ -6,11 +6,13 @@
 // No toca `esdeveniments`: publicar el que ja està net (agenda-publica.ts) i preguntar els dubtes
 // (agenda-dubtes.ts) són passos a part.
 
+import { createHash } from 'node:crypto'
 import type { PoolClient } from 'pg'
 import { pool } from '../db'
 import type { Acte } from './agenda-aparella'
-import { esActe, intenta, slug } from './agenda-comu'
+import { esActe, intenta, normalitza, slug } from './agenda-comu'
 import { enTransaccio } from './agenda-publica'
+import { posaTextos } from './agenda-textos'
 import { CATALEG_AGENDA } from './cataleg-agenda'
 import { classificaAgenda } from './classifica-agenda'
 import { datesProperes, horariEnCatala } from './dates-catala'
@@ -67,7 +69,10 @@ export async function recull(c: Comarca, noms: string[]): Promise<void> {
   if (!fonts.length)
     throw new Error(`cap font no es diu així; hi ha ${c.fonts.map(([nom]) => nom).join(', ')}`)
   const baixades = await Promise.all(
-    fonts.map(async ([nom, baixa]) => ({ nom, actes: await intenta(nom, () => baixa(avui)) }))
+    fonts.map(async ([nom, baixa]) => ({
+      nom,
+      actes: await intenta(nom, async () => posaTextos(await baixa(avui))),
+    }))
   )
   await enTransaccio(async (client) => {
     const passats = await client.query(
@@ -95,13 +100,16 @@ export async function recull(c: Comarca, noms: string[]): Promise<void> {
   await resum(c.codi)
 }
 
+// El que diu el text d'una fitxa, en una sola paraula. Les majúscules i els espais no compten.
+const empremta = (text: string) => createHash('md5').update(normalitza(text)).digest('hex')
+
 // Torna si l'acte és nou.
 async function desa(client: PoolClient, comarca: string, a: Acte): Promise<boolean> {
   const { rows } = await client.query<{ nou: boolean }>(
     `INSERT INTO esdeveniments_recollits AS r
        (comarca, titol, data_inici, data_fi, hora_inici, hora_fi, lloc_nom, municipi_codi,
-        font, font_id, font_nom, font_url, cartell)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+        font, font_id, font_nom, font_url, cartell, empremta)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $15)
      ON CONFLICT (font, font_id) DO UPDATE SET
        titol = EXCLUDED.titol, data_fi = EXCLUDED.data_fi,
        -- Sense inici a la font, es manté el de la primera vegada.
@@ -115,9 +123,12 @@ async function desa(client: PoolClient, comarca: string, a: Acte): Promise<boole
        lloc_nom = EXCLUDED.lloc_nom, municipi_codi = EXCLUDED.municipi_codi,
        font_nom = EXCLUDED.font_nom, font_url = EXCLUDED.font_url,
        cartell = EXCLUDED.cartell, vist_at = now(),
+       -- Si avui no s'ha pogut llegir el text, val l'última empremta que se'n té.
+       empremta = COALESCE(EXCLUDED.empremta, r.empremta),
        -- Una fitxa que ha canviat s'ha de tornar a llegir.
-       estat = CASE WHEN r.estat = 'llegit' AND (r.titol, r.data_fi, r.cartell)
+       estat = CASE WHEN r.estat = 'llegit' AND ((r.titol, r.data_fi, r.cartell)
                          IS DISTINCT FROM (EXCLUDED.titol, EXCLUDED.data_fi, EXCLUDED.cartell)
+                         OR COALESCE(r.empremta <> EXCLUDED.empremta, false))
                     THEN 'per-llegir' ELSE r.estat END
      RETURNING (xmax = 0) AS nou`,
     [
@@ -135,6 +146,7 @@ async function desa(client: PoolClient, comarca: string, a: Acte): Promise<boole
       a.fontUrl,
       a.cartell ?? null,
       a.iniciDesconegut ?? false,
+      a.cartell && typeof a.text === 'string' ? empremta(a.text) : null,
     ]
   )
   return rows[0]?.nou ?? false

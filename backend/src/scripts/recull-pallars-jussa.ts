@@ -30,6 +30,7 @@ import {
   type WebNoticies,
 } from './agenda-fitxes'
 import type { Comarca } from './agenda-recull'
+import { textosWordPress } from './agenda-textos'
 import { llocJussa, municipiDelText, municipiJussa, pobleJussa } from './pobles-jussa'
 
 const CODI = 'pallars-jussa'
@@ -70,6 +71,8 @@ const TORRE = {
 async function baixaComarcal(avui: string): Promise<Acte[]> {
   const web = 'https://pallarsjussa.info'
   const fitxes = await baixaEventOn(`${web}/esdeveniments/`, avui)
+  const ids = fitxes.map(({ id }) => id)
+  const textos = await textosWordPress(web, 'ajde_events', ids)
   return fitxes.map(({ id, titol, dataInici, dataFi, imatge }) =>
     perLlegir({
       titol,
@@ -80,6 +83,7 @@ async function baixaComarcal(avui: string): Promise<Acte[]> {
       fontNom: 'Agenda Pallars Jussà (pallarsjussa.info)',
       fontUrl: `${web}/?p=${id}`,
       cartell: imatge,
+      text: textos.get(String(id)) ?? null,
     })
   )
 }
@@ -113,6 +117,7 @@ async function baixaVallFosca(avui: string): Promise<Acte[]> {
         fontNom: 'Vall Fosca (vallfosca.net)',
         fontUrl: e.url,
         cartell: cartell?.[1]?.replace(/-\d+x\d+(?=\.\w+$)/, ''),
+        text: e.text,
       })
     )
   }
