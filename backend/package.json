@@ -16,7 +16,6 @@
     "importa-policia-bcn": "tsx src/scripts/importa-policia-bcn.ts",
     "importa-agenda-alta-ribagorca": "tsx src/scripts/importa-agenda-alta-ribagorca.ts",
     "importa-agenda-pallars-sobira": "tsx src/scripts/importa-agenda-pallars-sobira.ts",
-    "importa-agenda-pallars-jussa": "tsx src/scripts/importa-agenda-pallars-jussa.ts",
     "importa-agenda-alt-urgell": "tsx src/scripts/importa-agenda-alt-urgell.ts",
     "importa-agenda-baix-camp": "tsx src/scripts/importa-agenda-baix-camp.ts",
     "importa-agenda-cerdanya": "tsx src/scripts/importa-agenda-cerdanya.ts",

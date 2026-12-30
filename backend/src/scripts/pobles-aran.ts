@@ -3,7 +3,7 @@
 // també es fan actes. Era Bordeta (Arres i Vilamòs) i Pontaut (Bausen i Canejan) són de dos
 // municipis i no hi són.
 
-import { normalitza, pobleExacte } from './agenda-comu'
+import { llocAmbPoble, normalitza, pobleExacte } from './agenda-comu'
 
 const POBLES: Record<string, string> = {
   '252430':
@@ -19,6 +19,7 @@ const POBLES: Record<string, string> = {
   '252477': 'Vilamòs',
 }
 export const municipiAran = pobleExacte(POBLES)
+export const llocAran = llocAmbPoble(POBLES)
 
 // Recintes d'un sol poble, per quan el text no el diu («12:30 h. Glèisa Era Purificacion.»).
 const RECINTES: Record<string, string> = {
@@ -75,14 +76,4 @@ export function pobleAran(text: string): string | null {
 export function sensePoble(titol: string): string {
   const [, abans = '', darrer = ''] = /^(.+?)\s*(?:[-–]|\. )\s*([^-–.]+)$/.exec(titol) ?? []
   return darrer && municipiAran(darrer) ? abans : titol
-}
-
-const NOMS_DE_MUNICIPI = new Set(Object.values(POBLES).map((noms) => noms.split(',')[0]))
-
-// On es fa l'acte: el recinte i, si no és el que dona nom al municipi, el poble («Sala Sociau,
-// Gessa»).
-export function llocAran(recinte: string | null, poble: string | null): string | null {
-  if (!poble || NOMS_DE_MUNICIPI.has(poble)) return recinte
-  if (!recinte) return poble
-  return normalitza(recinte).endsWith(normalitza(poble)) ? recinte : `${recinte}, ${poble}`
 }

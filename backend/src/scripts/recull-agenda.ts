@@ -13,9 +13,10 @@ import { pool } from '../db'
 import { pregunta } from './agenda-dubtes'
 import { publicaComarca } from './agenda-publica'
 import { recull, resol, resum, type Resolucio } from './agenda-recull'
+import { PALLARS_JUSSA } from './recull-pallars-jussa'
 import { VALL_ARAN } from './recull-vall-aran'
 
-const COMARQUES = [VALL_ARAN]
+const COMARQUES = [VALL_ARAN, PALLARS_JUSSA]
 
 async function textDeLEntrada(): Promise<string> {
   let text = ''

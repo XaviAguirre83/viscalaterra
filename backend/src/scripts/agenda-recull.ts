@@ -15,15 +15,9 @@ import { CATALEG_AGENDA } from './cataleg-agenda'
 import { classificaAgenda } from './classifica-agenda'
 import { datesProperes, horariEnCatala } from './dates-catala'
 
-export type ActeRecollit = Acte & {
-  // Adreça de la imatge o del PDF, si això és una fitxa que en porta. Els actes són els que hi
-  // diu, no la fitxa.
-  cartell?: string | null
-}
-
 export interface Comarca {
   codi: string
-  fonts: [nom: string, baixa: (avui: string) => Promise<ActeRecollit[]>][]
+  fonts: [nom: string, baixa: (avui: string) => Promise<Acte[]>][]
   // Les que no tornen a portar tot el que ha de venir (el camp `font` dels seus actes): si un acte
   // hi falta, no vol dir que l'hagin tret.
   parcials: string[]
@@ -102,7 +96,7 @@ export async function recull(c: Comarca, noms: string[]): Promise<void> {
 }
 
 // Torna si l'acte és nou.
-async function desa(client: PoolClient, comarca: string, a: ActeRecollit): Promise<boolean> {
+async function desa(client: PoolClient, comarca: string, a: Acte): Promise<boolean> {
   const { rows } = await client.query<{ nou: boolean }>(
     `INSERT INTO esdeveniments_recollits AS r
        (comarca, titol, data_inici, data_fi, hora_inici, hora_fi, lloc_nom, municipi_codi,
@@ -113,7 +107,11 @@ async function desa(client: PoolClient, comarca: string, a: ActeRecollit): Promi
        -- Sense inici a la font, es manté el de la primera vegada.
        data_inici = CASE WHEN $14 THEN LEAST(r.data_inici, EXCLUDED.data_fi)
                          ELSE EXCLUDED.data_inici END,
-       hora_inici = EXCLUDED.hora_inici, hora_fi = EXCLUDED.hora_fi,
+       -- La que ha dit l'usuari val mentre la font no en digui cap.
+       hora_inici = CASE WHEN EXCLUDED.hora_inici IS NULL AND r.decidit_per = 'usuari'
+                         THEN r.hora_inici ELSE EXCLUDED.hora_inici END,
+       hora_fi = CASE WHEN EXCLUDED.hora_inici IS NULL AND r.decidit_per = 'usuari'
+                      THEN r.hora_fi ELSE EXCLUDED.hora_fi END,
        lloc_nom = EXCLUDED.lloc_nom, municipi_codi = EXCLUDED.municipi_codi,
        font_nom = EXCLUDED.font_nom, font_url = EXCLUDED.font_url,
        cartell = EXCLUDED.cartell, vist_at = now(),
@@ -146,8 +144,11 @@ async function desa(client: PoolClient, comarca: string, a: ActeRecollit): Promi
 // Endreçar: què és cada acte i quins són el mateix. Es pot repetir tantes vegades com calgui: el
 // que surt de les regles es torna a calcular i el que han decidit Claude o l'usuari es queda.
 
-// Paraules que no distingeixen un acte d'un altre del mateix poble i dia.
-const GENERIQUES = new Set('activitat nadal infantil gratuit gratuita dels dies'.split(' '))
+// Paraules que no distingeixen un acte d'un altre del mateix poble i dia. D'exposicions n'hi pot
+// haver més d'una alhora, i no solen dir l'hora.
+const GENERIQUES = new Set(
+  'activitat exposicio nadal infantil gratuit gratuita dels dies'.split(' ')
+)
 const RECINTES_GENERICS = new Set(
   'sala placa esglesia palau palai centre social sociau polivalent polivalenta municipal'.split(' ')
 )
@@ -249,12 +250,13 @@ function decideix(f: Fila, c: Comarca, jaSabut: Decisio | undefined): void {
     f.estat = 'descartat'
     f.motiu = 'Negoci privat'
     f.decidit = jaSabut?.privat ? 'agenda' : 'regles'
+  } else if (f.cartell) {
+    // També si el títol no és cap acte: «Agenda de gener» en porta uns quants a dins.
+    f.estat = 'per-llegir'
   } else if (!esActe(f)) {
     f.estat = 'descartat'
     f.motiu = 'No és un acte'
     f.decidit = 'regles'
-  } else if (f.cartell) {
-    f.estat = 'per-llegir'
   } else {
     f.subtemes = jaSabut?.subtemes ?? classificaAgenda(c.enCatala(f.titol))
     f.estat = f.subtemes.length ? 'classificat' : 'nou'
@@ -400,6 +402,8 @@ export interface Resolucio {
   decisions?: {
     acte: string
     subtemes?: string[]
+    // Amb `subtemes`: l'hora que ha dit l'usuari i la font no diu («de 18:00 a 20:00»).
+    hora?: string
     // La pregunta per a l'usuari, amb tot el que li cal per contestar sense obrir res: qui
     // l'organitza (o que no ho diu), el preu i el que hi falta.
     dubte?: string
@@ -423,6 +427,9 @@ export async function resol(c: Comarca, r: Resolucio): Promise<void> {
     for (const { fitxa, actes } of r.lectures ?? []) await desaLectura(client, c, per, fitxa, actes)
     for (const d of r.decisions ?? []) {
       const estat = d.subtemes ? 'classificat' : d.dubte ? 'dubte' : 'descartat'
+      const horari = d.hora ? horariEnCatala(`${d.hora} h`) : null
+      if (d.hora && !(horari?.horaInici && d.subtemes && per === 'usuari'))
+        throw new Error(`«${d.acte}»: l'hora «${d.hora}» no s'entén o no és de l'usuari`)
       const { rows } = await client.query<{ id: number }>(
         'SELECT id FROM esdeveniments_recollits WHERE comarca = $1 AND font_id = ANY($2)',
         [c.codi, [d.acte, d.repetitDe].filter(Boolean)]
@@ -432,6 +439,8 @@ export async function resol(c: Comarca, r: Resolucio): Promise<void> {
       await client.query(
         `UPDATE esdeveniments_recollits
          SET estat = $3, motiu = $4, subtemes = $5, decidit_per = $6,
+             hora_inici = CASE WHEN $8::time IS NULL THEN hora_inici ELSE $8 END,
+             hora_fi = CASE WHEN $8::time IS NULL THEN hora_fi ELSE $9::time END,
              repetit_de = (SELECT id FROM esdeveniments_recollits WHERE comarca = $1 AND font_id = $7)
          WHERE comarca = $1 AND font_id = $2`,
         [
@@ -442,6 +451,8 @@ export async function resol(c: Comarca, r: Resolucio): Promise<void> {
           comprovaCodis(d.subtemes ?? []),
           per,
           d.repetitDe ?? null,
+          horari?.horaInici ?? null,
+          horari?.horaFi ?? null,
         ]
       )
     }
@@ -537,7 +548,10 @@ export async function resum(comarca: string): Promise<void> {
     for (const f of files)
       console.log(`    ${f.fontId} | ${quan(f)} | ${f.titol} | ${f.lloc ?? '—'} | ${detall(f)}`)
   }
-  llista('Cartells per llegir', de('per-llegir'), (f) => f.cartell)
+  // La fitxa també: si la imatge només és una foto, el que cal saber és al text.
+  llista('Cartells per llegir', de('per-llegir'), (f) =>
+    [...new Set([f.cartell, f.fontUrl])].join(' · ')
+  )
   llista('Per decidir', de('nou'), (f) => f.fontUrl)
   llista('Dubtes per a l’usuari', de('dubte'), (f) => f.motiu)
   llista(

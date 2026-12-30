@@ -37,6 +37,9 @@ const QUINA = ['quina', 'quines'].flatMap((quina) =>
   ['a', 'al', 'de', 'del', 'pro', 'solidaria', 'solidaries'].map((mot) => `${quina} ${mot}`)
 )
 
+// Senceres: «benefici» i «beneficiari» no ho són.
+const BENEFICS = ['benefic', 'benefica', 'benefiques', 'solidari', 'solidaria', 'solidaries']
+
 // Reis d'Orient i patges reials: animació infantil (decisió de l'usuari, 29-dic-2026).
 // «Reis» sol no hi és: també surt a la missa, al concert o a la fira de Reis.
 const REIS = [
@@ -60,6 +63,15 @@ const REIS = [
 
 const PARAULES_CLAU: Record<string, string[]> = {
   // activitats
+  'acte-benefic': [
+    'donacio de sang',
+    'donacions de sang',
+    'donacio de plasma',
+    ...BENEFICS,
+    'gran recapte',
+    'recapte daliments',
+    'recollida daliments',
+  ],
   benestar: ['ioga', 'yoga', 'meditacio', 'mindfulness', 'benestar'],
   curs: ['curs de', 'curset'],
   formacio: ['classes de', 'formacio'],
@@ -98,6 +110,7 @@ const PARAULES_CLAU: Record<string, string[]> = {
     'club de lectura',
     'grup de lectura',
     'aula dextensio',
+    'aula universitaria',
     'tertulia',
     'club descriptura',
     'club de conversa',
@@ -117,7 +130,18 @@ const PARAULES_CLAU: Record<string, string[]> = {
     'batega el bac',
     'surroca amunt',
   ],
-  esqui: ['esqui', 'esquiad', 'skimo', 'marxa beret', 'sortida a espot esqui'],
+  'esports-neu': [
+    'esqui',
+    'esquiad',
+    'skimo',
+    'marxa beret',
+    'sortida a espot esqui',
+    'raqueta de neu',
+    'raquetes de neu',
+    'snowboard',
+    'surf de neu',
+    'esports de neu',
+  ],
   partit: ['partit de futbol', 'partit de basquet'],
   'patinatge-gel': ['patinatge sobre gel', 'pista de gel'],
   torneig: ['torneig', 'concurs', 'competicio'],
@@ -243,6 +267,7 @@ const SENCERES = new Set([
   'cap dan',
   'trail',
   'esqui',
+  ...BENEFICS,
   ...QUINA,
 ])
 
