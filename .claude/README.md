@@ -45,7 +45,7 @@ JSON no admet comentaris, per això es documenten les regles aquí.
 ## Skills
 
 - `skills/agenda-comarca/` (a git): cobrir l'Agenda d'una comarca, dels pobles de cada municipi fins als actes a staging. S'invoca amb `/agenda-comarca <comarca>`. Els criteris de què entra a l'Agenda i com s'etiqueta són al seu `references/criteris.md`.
-- `skills/recull-agenda/` (a git): la recollida setmanal de la Val d'Aran i el Pallars Jussà a staging, cartells inclosos. Es demana amb una frase («recoge la agenda del Aran») o amb `/recull-agenda`.
+- `skills/recull-agenda/` (a git): la recollida setmanal de la Val d'Aran, el Pallars Jussà i l'Alta Ribagorça a staging, cartells inclosos. Es demana amb una frase («recoge la agenda del Aran») o amb `/recull-agenda`.
 - La resta (enllaços a `.agents/`) són skills instal·lades de fora i no van a git.
 
 ## Hooks de `settings.json`

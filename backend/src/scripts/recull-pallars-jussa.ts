@@ -12,17 +12,24 @@
 //  - Generalitat, Pirineja i Surt de Casa. Femturisme no porta res de la comarca.
 
 import type { Acte } from './agenda-aparella'
-import { baixaPlone, intenta, netejaTitol, normalitza, type MunicipiPlone } from './agenda-comu'
+import { baixaPlone, normalitza, type MunicipiPlone } from './agenda-comu'
 import { baixaPirineja, baixaSurtdecasa } from './agenda-agregadors'
 import {
   baixaEventOn,
   baixaGeneralitat,
   baixaText,
   baixaTribe,
-  NAVEGADOR,
   nomAjuntament,
   textPla,
 } from './agenda-connectors'
+import {
+  baixaNoticies,
+  noticiesPlone,
+  perLlegir,
+  suma,
+  type Entrada,
+  type WebNoticies,
+} from './agenda-fitxes'
 import type { Comarca } from './agenda-recull'
 import { llocJussa, municipiDelText, municipiJussa, pobleJussa } from './pobles-jussa'
 
@@ -59,21 +66,6 @@ const TORRE = {
   base: 'https://www.torredecapdella.org',
 }
 
-// Una fitxa per llegir: els actes són els que hi diu.
-type Fitxa = Pick<
-  Acte,
-  'titol' | 'dataInici' | 'dataFi' | 'font' | 'fontId' | 'fontNom' | 'fontUrl' | 'cartell'
->
-const perLlegir = (f: Fitxa): Acte => ({
-  ...f,
-  // Sense imatge, es llegeix el text.
-  cartell: f.cartell ?? f.fontUrl,
-  horaInici: null,
-  horaFi: null,
-  lloc: null,
-  municipiCodi: null,
-})
-
 // --------------------------------------------------------------------------
 
 async function baixaComarcal(avui: string): Promise<Acte[]> {
@@ -95,16 +87,6 @@ async function baixaComarcal(avui: string): Promise<Acte[]> {
 
 // --------------------------------------------------------------------------
 // WordPress: el que s'hi ha publicat des d'un dia.
-
-const suma = (dia: string, dies: number) =>
-  new Date(Date.parse(dia) + dies * 86_400_000).toISOString().slice(0, 10)
-
-interface Entrada {
-  id: string
-  titol: string
-  url: string
-  data: string // de publicació
-}
 
 async function entradesWordPress(web: string, tipus: string, des: string): Promise<Entrada[]> {
   const entrades = JSON.parse(
@@ -156,60 +138,19 @@ async function baixaVallFosca(avui: string): Promise<Acte[]> {
 }
 
 // --------------------------------------------------------------------------
-// Notícies: totes les que han sortit fa poc, perquè pel títol no se sap si anuncien cap acte. Cada
-// fitxa es queda a la taula fins que la web ja no la torna a portar: així només es llegeix una vegada.
 
-const DIES_NOTICIA = 45
-const DIES_FITXA = 60
-
-async function noticiesPlone(web: string): Promise<Entrada[]> {
-  const rss = await baixaText(
-    `${web}/search_rss?sort_on=effective&sort_order=reverse&portal_type:list=News%20Item`,
-    NAVEGADOR
-  )
-  if (!rss.includes('<rdf:RDF')) throw new Error('la llista de notícies ha canviat')
-  return [...rss.matchAll(/<item [\s\S]*?<\/item>/g)].map(([item]) => {
-    const camp = (nom: string) =>
-      netejaTitol(new RegExp(`<${nom}>([\\s\\S]*?)</${nom}>`).exec(item)?.[1] ?? '')
-    const url = camp('link')
-    return {
-      id: url.split('/').at(-1)!,
-      titol: camp('title'),
-      url,
-      data: camp('dc:date').slice(0, 10).replace(/\//g, '-'),
-    }
-  })
-}
-
-async function baixaNoticies(avui: string): Promise<Acte[]> {
-  const des = suma(avui, -DIES_NOTICIA)
-  const webs = [
-    ...Object.values(AMB_PLONE).map((m) => ({ ...m, baixa: () => noticiesPlone(m.base) })),
-    ...[POBLA, TORRE].map((m) => ({
-      ...m,
-      baixa: () => entradesWordPress(m.base, 'posts', des),
-    })),
-  ]
-  const llistes = await Promise.all(
-    webs.map(async ({ codi, nom, baixa }) => {
-      const noticies = (await intenta(`notícies de ${nom}`, baixa)) ?? []
-      return noticies
-        .filter(({ data }) => data >= des)
-        .map(({ id, titol, url, data }) =>
-          perLlegir({
-            titol,
-            dataInici: data,
-            dataFi: suma(data, DIES_FITXA),
-            font: `${FONT}-noticies`,
-            fontId: `noticia-${codi}-${id}`,
-            fontNom: nomAjuntament(nom),
-            fontUrl: url,
-          })
-        )
-    })
-  )
-  return llistes.flat()
-}
+const NOTICIES: WebNoticies[] = [
+  ...Object.values(AMB_PLONE).map(({ codi, nom, base }) => ({
+    codi,
+    fontNom: nomAjuntament(nom),
+    baixa: () => noticiesPlone(base),
+  })),
+  ...[POBLA, TORRE].map(({ codi, nom, base }) => ({
+    codi,
+    fontNom: nomAjuntament(nom),
+    baixa: (des: string) => entradesWordPress(base, 'posts', des),
+  })),
+]
 
 // --------------------------------------------------------------------------
 
@@ -238,7 +179,7 @@ export const PALLARS_JUSSA: Comarca = {
         ),
     ],
     ['vall-fosca', baixaVallFosca],
-    ['noticies', baixaNoticies],
+    ['noticies', (avui) => baixaNoticies(NOTICIES, `${FONT}-noticies`, avui)],
     [
       'generalitat',
       (avui) =>

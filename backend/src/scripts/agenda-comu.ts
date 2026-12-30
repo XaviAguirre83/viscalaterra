@@ -26,6 +26,8 @@ export interface EsdevenimentCru extends Hores {
   // Adreça de la imatge o del PDF, si això és una fitxa que en porta. A la recollida
   // (agenda-recull.ts), els actes són els que hi diu, no la fitxa.
   cartell?: string | null
+  // Si l'acte es repeteix i la font només en dona la propera data: l'últim dia, com a molt.
+  repetitFins?: string
 }
 
 export interface MunicipiPlone {
@@ -151,6 +153,17 @@ function dataICSaISO(valor: string): string | null {
   return m ? `${m[1]}-${m[2]}-${m[3]}` : null
 }
 
+// L'últim dia d'una repetició (`RRULE`): el que diu o, si només diu quantes vegades, el més tard que
+// pot ser.
+const DIES_PERIODE: Record<string, number> = { DAILY: 1, WEEKLY: 7, MONTHLY: 31, YEARLY: 366 }
+function fiRepeticio(regla: string, dataInici: string): string | undefined {
+  const camp = Object.fromEntries(regla.split(';').map((c) => c.split('=')))
+  if (camp.UNTIL) return dataICSaISO(camp.UNTIL) ?? undefined
+  const dies = (DIES_PERIODE[camp.FREQ] ?? 0) * Number(camp.INTERVAL ?? 1) * (camp.COUNT - 1)
+  if (!dies) return undefined
+  return new Date(Date.parse(dataInici) + dies * 86_400_000).toISOString().slice(0, 10)
+}
+
 // Plone (o el WAF al davant) rebutja amb 403 les peticions sense un
 // User-Agent de navegador.
 export const UA_NAVEGADOR =
@@ -189,6 +202,7 @@ export async function baixaPlone(m: MunicipiPlone, font: string): Promise<Esdeve
       fontId: `plone-${vevent.UID}`,
       fontNom: `Ajuntament de ${m.nom}`,
       fontUrl: vevent.URL ?? m.base,
+      ...(vevent.RRULE ? { repetitFins: fiRepeticio(vevent.RRULE, dataInici) } : {}),
       ...(vevent.CATEGORIES ? { categoria: categoriaICS(vevent.CATEGORIES) } : {}),
     })
   }
@@ -283,6 +297,66 @@ export function llocAmbPoble(
     if (!poble || principals.has(clauPoble(poble))) return recinte
     if (!recinte) return poble
     return normalitza(recinte).endsWith(normalitza(poble)) ? recinte : `${recinte}, ${poble}`
+  }
+}
+
+// Quin poble diu un text lliure («Sala Polivalent, Espui») i de quin municipi és.
+export function lectorDePobles(o: {
+  // Codi de municipi → noms separats per comes; el primer és el que dona nom al municipi.
+  pobles: Record<string, string>
+  // Altres maneres de dir un poble, i recintes que només hi ha en un.
+  esA?: Record<string, string>
+  // Municipis i valls que no són cap poble: no diuen on es fa l'acte.
+  noPobles?: string[]
+  // Unifica com s'escriuen els noms abans de buscar-los.
+  prepara?: (text: string) => string
+}) {
+  const { pobles: POBLES, esA = {}, noPobles = [], prepara = (text) => text } = o
+  const exacte = pobleExacte(POBLES)
+  const municipiDe = (poble: string) => exacte(prepara(poble))
+  const pla = (text: string) =>
+    normalitza(prepara(text).replace(/-/g, ' '))
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim()
+  // De més llarg a més curt: «Palau de Noguera» abans que «Noguera». Sense apòstrof, «d'Espui» és
+  // «despui».
+  const noms = [
+    ...Object.values(POBLES).flatMap((llista) => llista.split(',')),
+    ...Object.keys(esA),
+  ]
+    .sort((a, b) => b.length - a.length)
+    .map((nom) => ({
+      poble: esA[nom] ?? nom,
+      patro: new RegExp(` [dl]?${pla(nom)}(?= )`, 'g'),
+    }))
+
+  function poblesDins(text: string): Set<string> {
+    let resta = ` ${pla(text)} `
+    const trobats = new Set<string>()
+    for (const { poble, patro } of noms) {
+      const abans = resta
+      resta = resta.replace(patro, ' ')
+      if (resta !== abans) trobats.add(poble)
+    }
+    return trobats
+  }
+
+  return {
+    municipiDe,
+    // El municipi que diu un text, o null si no en diu cap o en diu més d'un.
+    municipiDelText(text: string): string | null {
+      const codis = new Set([...poblesDins(text)].map(municipiDe))
+      return codis.size === 1 ? [...codis][0]! : null
+    },
+    // El poble que diu un text. Si també hi surt el municipi («Espui, la Torre de Cabdella»), no
+    // compta.
+    pobleDe(text: string): string | null {
+      const trobats = poblesDins(text)
+      for (const nom of noPobles) trobats.delete(nom)
+      if (trobats.size > 1)
+        for (const llista of Object.values(POBLES)) trobats.delete(llista.split(',')[0]!)
+      return trobats.size === 1 ? [...trobats][0]! : null
+    },
   }
 }
 

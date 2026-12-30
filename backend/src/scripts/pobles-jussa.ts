@@ -1,7 +1,7 @@
 // Pobles del Pallars Jussà i a quin municipi són (Idescat, 2025). El primer de cada llista és el que
 // dona nom al municipi. No hi són els noms massa corrents («Mur», «la Rua», «Castellnou»).
 
-import { llocAmbPoble, normalitza, pobleExacte } from './agenda-comu'
+import { lectorDePobles, llocAmbPoble } from './agenda-comu'
 
 const POBLES: Record<string, string> = {
   '250019': 'Abella de la Conca,Bóixols,Carreu',
@@ -47,45 +47,8 @@ const NO_POBLES = ['Castell de Mur', 'Conca de Dalt', 'Isona i Conca Dellà', 'V
 // L'Ajuntament de la Torre l'escriu amb pe.
 const ambBe = (text: string) => text.replace(/capdella/gi, 'Cabdella')
 
-const exacte = pobleExacte(POBLES)
-export const municipiJussa = (poble: string) => exacte(ambBe(poble))
+const pobles = lectorDePobles({ pobles: POBLES, esA: ES_A, noPobles: NO_POBLES, prepara: ambBe })
+export const municipiJussa = pobles.municipiDe
+export const municipiDelText = pobles.municipiDelText
+export const pobleJussa = pobles.pobleDe
 export const llocJussa = llocAmbPoble(POBLES)
-
-const pla = (text: string) =>
-  normalitza(ambBe(text).replace(/-/g, ' '))
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
-
-// De més llarg a més curt: «Palau de Noguera» abans que «Noguera». Sense apòstrof, «d'Espui» és
-// «despui».
-const NOMS = [...Object.values(POBLES).flatMap((noms) => noms.split(',')), ...Object.keys(ES_A)]
-  .sort((a, b) => b.length - a.length)
-  .map((nom) => ({
-    poble: ES_A[nom] ?? nom,
-    patro: new RegExp(` [dl]?${pla(nom)}(?= )`, 'g'),
-  }))
-
-function poblesDins(text: string): Set<string> {
-  let resta = ` ${pla(text)} `
-  const pobles = new Set<string>()
-  for (const { poble, patro } of NOMS) {
-    const abans = resta
-    resta = resta.replace(patro, ' ')
-    if (resta !== abans) pobles.add(poble)
-  }
-  return pobles
-}
-
-// El municipi que diu un text, o null si no en diu cap o en diu més d'un.
-export function municipiDelText(text: string): string | null {
-  const codis = new Set([...poblesDins(text)].map(municipiJussa))
-  return codis.size === 1 ? [...codis][0]! : null
-}
-
-// El poble que diu un text. Si també hi surt el municipi («Espui, la Torre de Cabdella»), no compta.
-export function pobleJussa(text: string): string | null {
-  const pobles = poblesDins(text)
-  for (const nom of NO_POBLES) pobles.delete(nom)
-  if (pobles.size > 1) for (const noms of Object.values(POBLES)) pobles.delete(noms.split(',')[0]!)
-  return pobles.size === 1 ? [...pobles][0]! : null
-}

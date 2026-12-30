@@ -1,20 +1,22 @@
 # Plataformes conegudes i com es llegeixen
 
-Els camins de fitxer són a `backend/src/scripts/`. L'importador de l'Alta Ribagorça és anterior a
-`agenda-comu.ts`: serveix per veure el mecanisme, no per copiar-lo sencer.
+Els camins de fitxer són a `backend/src/scripts/`.
 
 El que ja és comú i només cal cridar:
 
 - `agenda-importa.ts`: l'importador sencer quan hi ha moltes fonts (baixa, neteja, aparella, desa i
   avisa). La comarca només hi posa la llista de fonts, els pobles i els criteris. Models: la Cerdanya,
   el Ripollès i el Baix Camp.
-- `agenda-comu.ts`: iCal de Plone, noms de poble (`pobleExacte`), què no és un acte (`esActe`),
+- `agenda-comu.ts`: iCal de Plone, noms de poble (`pobleExacte`; amb la
+  llista de pobles de la comarca, `lectorDePobles`), què no és un acte (`esActe`),
   `intenta`, el que es repeteix cada setmana (`limitaRepetits`: només els propers 90 dies) i els
   repetits amb poques fonts (`desaContrastat`).
 - `agenda-connectors.ts`: `baixaTribe`, `baixaEventOn`, `eventsLd`, `baixaGeneralitat`, `baixaDiputacio` i
   `baixaDiputacioNova` (Tarragona) i `baixaDiputacioGirona`.
 - `agenda-connectors-barcelona.ts`: `baixaAgendaPhp`, `baixaWebDiba` i `baixaDadesDiba` (província de
   Barcelona).
+- `agenda-fitxes.ts`: per a la taula intermèdia, les fitxes que ha de llegir Claude (`perLlegir`) i les
+  notícies dels ajuntaments (`baixaNoticies`).
 - `agenda-agregadors.ts`: costadaurada.info, femturisme, surtdecasa, pirineja i Pànxing.
 - `dates-catala.ts`: dates i hores escrites en text («Dies 29 de desembre i 4 de gener», «De 18.30 a
   20 h»), amb any o sense. `horariDinsText` troba l'horari enmig d'una descripció.
@@ -31,6 +33,8 @@ El que ja és comú i només cal cridar:
   «futurs»: filtra per `dataFi`.
 - Plone 6 (Palafolls) no té iCal: `/++api++/@search?portal_type=Event&metadata_fields=start…`, amb
   `Accept: application/json` i les hores en UTC.
+- D'un acte que es repeteix (`RRULE`), només en dona la propera data; `repetitFins` diu fins quan
+  dura, i totes les dates són a la fitxa.
 - Els calendaris públics buits es poden incloure: no costa res i poden reviure.
 
 ## EventON (WordPress; `evcal_calendar_` a l'HTML)
@@ -51,7 +55,7 @@ El que ja és comú i només cal cridar:
 - `ep_get_calendar_event` amb el nonce, per **anys naturals sencers** (un altre rang retalla).
 - El llistat no porta lloc: cada fitxa té el camp `ltw_event_localitzacio` amb coordenades. Els actes
   recurrents només el porten a la primera fitxa; les altres l'hereten pel títol.
-- Model: `importa-agenda-alta-ribagorca.ts`.
+- Model: `baixaTurisme`, a `recull-alta-ribagorca.ts`.
 
 ## Modern Events Calendar (`/wp-json/wp/v2/mec-events`)
 
@@ -187,8 +191,8 @@ El que ja és comú i només cal cridar:
 - No tot el que hi surt és un acte: horaris de botigues i mercats, sorteigs, visites sense data. I els
   dels centres comercials són de negocis.
 - A mà, `npm run importa-agenda-<comarca> cartells` (serveix per a qualsevol font, pel seu nom). En
-  desplegar, el servidor els desa sol un minut després d'arrencar (`programats.ts`). L'Alta
-  Ribagorça i el Pallars Sobirà encara no trien fonts: abans, passa'ls per `fontsDemanades`.
+  desplegar, el servidor els desa sol un minut després d'arrencar (`programats.ts`). El
+  Pallars Sobirà encara no tria fonts: abans, passa'l per `fontsDemanades`.
 - Cada acte ha de tenir etiqueta: el classificador només llegeix el títol, i sovint no diu què és («El
   rescat dels minairons»). Als de `cartells.ts` se'ls posa a la mateixa línia; als altres, mira-ho
   després d'importar, perquè en local Telegram no n'avisa.
@@ -205,6 +209,10 @@ El que ja és comú i només cal cridar:
 ## HTML sense API
 
 - Drupal d'un Consell Comarcal (Alt Urgell). Són els més fràgils: avisa al log si no troben cap acte.
+- vallboi.cat (Drupal): la data és text lliure i sense any («28, 29 i 30 de desembre»); si no s'entén,
+  la fitxa es queda fins a final de temporada (`recull-alta-ribagorca.ts`).
+- Cicle Gaudí: `ciclegaudi.cat/sales/<sala>/` porta el dia i l'hora de les properes pel·lícules de cada
+  poble. Model: `baixaCicleGaudi`, a `recull-alta-ribagorca.ts`.
 - Una web de turisme pot tenir millor agenda que la de l'ajuntament que la porta: la de la Vall Fosca
   dona l'hora i el lloc en text, i la REST (`/wp-json/wp/v2/esdeveniment`), tots els actes. La de la
   Torre de Cabdella només n'ensenya cinc i sense hora (`recull-pallars-jussa.ts`).
@@ -234,7 +242,8 @@ El que ja és comú i només cal cridar:
 4. Títol.
 
 Treu del diccionari els noms que també són paraules o cognoms corrents («Bar», «Mur», «Cava») i, si
-el text apunta a dos municipis, deixa'l buit. Model: `municipiDelText`, a `pobles-jussa.ts`. (L'Alt Urgell
+el text apunta a dos municipis, deixa'l buit. Model: `lectorDePobles`, amb els pobles de
+`pobles-ribagorca.ts`. (L'Alt Urgell
 es queda amb l'últim que surt, perquè allà els títols acaben amb el lloc.)
 
 ## Hores i ritme

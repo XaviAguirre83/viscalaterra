@@ -6,7 +6,7 @@ description: >-
   l'agenda. Fes-la servir sempre que es tracti d'afegir, documentar o revisar l'agenda d'una comarca
   o d'un municipi («ahora la Cerdanya», «seguimos con el Berguedà», «busca fuentes de agenda de
   Tremp», «haz el integrador», «no salen eventos del Alt Urgell»), encara que no s'esmenti cap skill.
-  Per a la recollida setmanal de la Val d'Aran i el Pallars Jussà, recull-agenda.
+  Per a la recollida setmanal de la Val d'Aran, el Pallars Jussà i l'Alta Ribagorça, recull-agenda.
 ---
 
 # Agenda d'una comarca
