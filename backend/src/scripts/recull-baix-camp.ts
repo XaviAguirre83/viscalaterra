@@ -868,6 +868,6 @@ export const BAIX_CAMP: Comarca = {
     'cicle cinema concert conte dart espectacle familia festival fortuny fotografia gaudi intransferible lectura ludoteca mercat musica personal reial taller teatre visita'.split(
       ' '
     ),
-  // Un pub, un cinema i un monument que explota una societat.
-  privats: /\bbeach point\b|\bcasa nav[aà]s\b|\bcinema rambla de l.art\b/i,
+  // Un pub i un monument que explota una societat.
+  privats: /\bbeach point\b|\bcasa nav[aà]s\b/i,
 }
