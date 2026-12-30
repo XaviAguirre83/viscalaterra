@@ -229,7 +229,7 @@ El que ja és comú i només cal cridar:
 ## Trampes comunes
 
 - Prova cada font també **des del servidor** (`ssh vlt-staging 'curl …'`), fitxes incloses: n'hi ha que
-  responen al portàtil i bloquegen el servidor. Que `curl` hi arribi no vol dir que Node també (Ripoll). Les que bloquegen s'apunten al document de pendents. Mentre no s'arregli, el portàtil la pot baixar i enviar-la amb la recollida (`--baixa` i `--aporta`, a `recull-agenda.ts`; `recull.sh` ja ho fa amb la Cerdanya).
+  responen al portàtil i bloquegen el servidor. Que `curl` hi arribi no vol dir que Node també (Ripoll). Les que bloquegen s'apunten al document de pendents. Mentre no s'arregli, el portàtil la pot baixar i enviar-la amb la recollida (`--baixa` i `--aporta`, a `recull-agenda.ts`; `recull.sh` ja ho fa amb cerdanya.org i ripoll.cat).
 - Una llista pot estar limitada sense dir-ho (Ripollès Turisme només ensenya 16 actes i ignora
   `/page/2/`): els altres surten del mapa del web (`…-sitemap.xml`), amb la data de modificació.
 - Un enllaç compartit per diverses dates fa que els repetits es confonguin (es reconeixen per

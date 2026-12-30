@@ -16,16 +16,21 @@ ordre=${2:?falta l’ordre}
 cos=(-X POST)
 [ "$ordre" != resol ] || cos=(--json "@${3:?falta el fitxer de decisions}")
 
-# cerdanya.org bloqueja el servidor: la baixa aquest ordinador, i la hi envia.
-if [ "$comarca $ordre" = 'cerdanya recull' ]; then
+# Webs que bloquegen el servidor (cerdanya.org i ripoll.cat): les baixa aquest ordinador, i les hi envia.
+case "$comarca $ordre" in
+  'cerdanya recull') font=turisme ;;
+  'ripolles recull') font=ripoll ;;
+  *) font='' ;;
+esac
+if [ -n "$font" ]; then
   baixada=$(mktemp)
   trap 'rm -f "$baixada"' EXIT
   arrel=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
   if docker compose --project-directory "$arrel" exec -T backend \
-    npm run -s recull-agenda -- cerdanya --baixa turisme < /dev/null > "$baixada"; then
+    npm run -s recull-agenda -- "$comarca" --baixa "$font" < /dev/null > "$baixada"; then
     cos=(--json "@$baixada")
   else
-    echo '⚠ No s’ha pogut baixar cerdanya.org des d’aquí: la recollida segueix sense.' >&2
+    echo '⚠ No s’ha pogut baixar «$font» des d’aquí: la recollida segueix sense.' >&2
   fi
 fi
 
