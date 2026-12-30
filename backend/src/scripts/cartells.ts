@@ -26,20 +26,6 @@ interface Cartell {
 }
 
 const CARTELLS: Record<string, Cartell[]> = {
-  'alt-urgell': [
-    {
-      municipiCodi: '250772',
-      fontNom: 'Ajuntament de Coll de Nargó',
-      url: 'https://collnargo.ddl.net/actualitat/noticies/programa-festes-nadal-nargo',
-      publicat: '2026-11-25',
-      actes: `
-        Divendres 1 de gener | 11:30 | Església Parroquial | Missa de la solemnitat de la Mare de Déu – Cap d'any
-        Dissabte 2 de gener | 18:30 | Ermita Sant Climent | Arribada del Patge Reial i després xocolatada a càrrec de l'AFA
-        Dilluns 4 de gener | 16:30 | Sala Polivalent Ajuntament | Taller a càrrec de Turrais: «Preparem l'arribada de SSMM els Reis d'Orient» i berenar
-        Dimarts 5 de gener | 18:30 | Ermita Sant Climent | Cavalcada de SSMM els Reis d'Orient
-        Dimecres 6 de gener | 11:30 | Església Parroquial | Missa de Reis`,
-    },
-  ],
   'baix-camp': [
     {
       // El que el PDF no diu o diu malament surt de la web de l'Ajuntament: els horaris de

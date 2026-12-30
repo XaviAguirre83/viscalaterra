@@ -13,12 +13,13 @@ import { pool } from '../db'
 import { pregunta } from './agenda-dubtes'
 import { publicaComarca } from './agenda-publica'
 import { recull, resol, resum, type Resolucio } from './agenda-recull'
+import { ALT_URGELL } from './recull-alt-urgell'
 import { ALTA_RIBAGORCA } from './recull-alta-ribagorca'
 import { PALLARS_JUSSA } from './recull-pallars-jussa'
 import { PALLARS_SOBIRA } from './recull-pallars-sobira'
 import { VALL_ARAN } from './recull-vall-aran'
 
-const COMARQUES = [VALL_ARAN, PALLARS_JUSSA, ALTA_RIBAGORCA, PALLARS_SOBIRA]
+const COMARQUES = [VALL_ARAN, PALLARS_JUSSA, ALTA_RIBAGORCA, PALLARS_SOBIRA, ALT_URGELL]
 
 async function textDeLEntrada(): Promise<string> {
   let text = ''

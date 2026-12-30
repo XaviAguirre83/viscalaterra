@@ -1,7 +1,7 @@
 // Aparellament d'actes d'una comarca amb moltes fonts: el mateix acte pot venir
 // com a rang en una i per dates en una altra, i molts títols comparteixen
-// paraules sense tenir res a veure. Ho fan servir l'Alt Urgell, el Baix Camp, la
-// Cerdanya i el Ripollès; amb poques fonts n'hi ha prou amb `desaContrastat` (agenda-comu.ts).
+// paraules sense tenir res a veure. Ho fan servir el Baix Camp, la Cerdanya i el
+// Ripollès; amb poques fonts n'hi ha prou amb `desaContrastat` (agenda-comu.ts).
 
 import type { PoolClient } from 'pg'
 import { desaContrastat, normalitza, type EsdevenimentCru } from './agenda-comu'

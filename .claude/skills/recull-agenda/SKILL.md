@@ -2,7 +2,7 @@
 name: recull-agenda
 description: >-
   Recollida setmanal de l'Agenda de les comarques que passen per la taula intermèdia (ara, la Val
-  d'Aran, el Pallars Jussà, l'Alta Ribagorça i el Pallars Sobirà): recollir les fonts, llegir els cartells nous, decidir què és cada acte,
+  d'Aran, el Pallars Jussà, l'Alta Ribagorça, el Pallars Sobirà i l'Alt Urgell): recollir les fonts, llegir els cartells nous, decidir què és cada acte,
   publicar a staging i preguntar per Telegram només el que no se sap. Fes-la servir quan l'usuari
   demani recollir, actualitzar o repassar aquestes agendes («recoge la agenda del Aran», «haz la
   recogida de esta semana», «¿hay actos nuevos en el Jussà?», «actualiza l'Alta Ribagorça»), encara que no s'esmenti cap skill. Per
@@ -21,7 +21,7 @@ Les ordres es llancen des de l'arrel del repositori i van contra **staging**:
 .claude/skills/recull-agenda/scripts/recull.sh <comarca> <ordre>
 ```
 
-La comarca és `vall-aran`, `pallars-jussa`, `alta-ribagorca` o `pallars-sobira`. Si l'usuari no en diu cap, fes-les totes, d'una en una.
+La comarca és `vall-aran`, `pallars-jussa`, `alta-ribagorca`, `pallars-sobira` o `alt-urgell`. Si l'usuari no en diu cap, fes-les totes, d'una en una.
 
 | Ordre            | Què fa                                                                            |
 | ---------------- | --------------------------------------------------------------------------------- |
@@ -85,6 +85,12 @@ Del 9 de desembre al 10 de gener | | tota la comarca | Musèus dera Val d'Aran |
   net de cada fitxa és a `/wp-json/wp/v2/mec-events/<número>`. El calendari de Llavorsí
   (`plone-…@www.llavorsi.cat`) reaprofita fitxes velles: mira'n el text, i no les dates. Les sessions
   del Cicle Gaudí a Sort són imprecises mentre el teatre no tingui calefacció.
+- A l'Alt Urgell, gairebé tot surt a RàdioSeu (`rs-…`) i a laseu.cat (`laseu-…`), que no són fitxes per
+  llegir. Al Consell Comarcal (`cc-…`), l'hora i el lloc són al cartell, i un cicle hi surt com un sol
+  rang: posa-hi una línia per sessió. L'«Espai de joc» i l'«Espai de temps per cures» són serveis de
+  guarda, i els «Dia internacional de…» d'Organyà no són actes.
+- Si falten molts mesos, posa-hi l'any («20 de setembre de 2027»): sense, es pot prendre pel que ja ha
+  passat, i l'acte es perd sense cap avís.
 - Dos actes del mateix dia i poble s'ajunten si els títols comparteixen una paraula («Espai jove» i
   «espai familiar»): si són diferents, posa'ls títols que no s'assemblin.
 - Si no es llegeix bé, busca'l a la web o a les xarxes de qui l'organitza.
