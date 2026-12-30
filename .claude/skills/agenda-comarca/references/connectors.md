@@ -162,7 +162,7 @@ El que ja és comú i només cal cridar:
   l'hora d'inici de vegades és una altra i els dies solts hi surten com un rang: mana el text de la
   fitxa. Una fi inventada, a més, la fa semblar la font més completa i tapa l'hora bona de l'ajuntament.
 - A femturisme, un acte que es repeteix té un `Event` per data.
-- Model: `importa-agenda-alt-urgell.ts`.
+- Model: `recull-alt-urgell.ts`.
 
 ## Programes en text
 
@@ -211,7 +211,8 @@ El que ja és comú i només cal cridar:
 
 ## HTML sense API
 
-- Drupal d'un Consell Comarcal (Alt Urgell). Són els més fràgils: avisa al log si no troben cap acte.
+- Drupal d'un Consell Comarcal (Alt Urgell, `recull-alt-urgell.ts`). Són els més fràgils: avisa al log
+  si no troben cap acte.
 - vallboi.cat (Drupal): la data és text lliure i sense any («28, 29 i 30 de desembre»); si no s'entén,
   la fitxa es queda fins a final de temporada (`recull-alta-ribagorca.ts`).
 - Cicle Gaudí: `ciclegaudi.cat/sales/<sala>/` porta el dia i l'hora de les properes pel·lícules de cada
@@ -247,8 +248,8 @@ El que ja és comú i només cal cridar:
 
 Treu del diccionari els noms que també són paraules o cognoms corrents («Bar», «Mur», «Cava») i, si
 el text apunta a dos municipis, deixa'l buit. Model: `lectorDePobles`, amb els pobles de
-`pobles-ribagorca.ts`. (L'Alt Urgell
-es queda amb l'últim que surt, perquè allà els títols acaben amb el lloc.)
+`pobles-ribagorca.ts`. (L'Alt Urgell,
+a `pobles-urgell.ts`, es queda amb l'últim que surt, perquè allà els títols acaben amb el lloc.)
 
 ## Hores i ritme
 

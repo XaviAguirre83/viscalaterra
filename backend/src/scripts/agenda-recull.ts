@@ -315,6 +315,7 @@ function ajuntaRepetits(files: Fila[], c: Comarca, antics: Set<Fila>): void {
         // Els apòstrofs ja no hi són: «d'Aran» arriba com a «daran».
         .map((m) => m.replace(/^d(?=.{4})/, (d) => (c.codi.includes(m.slice(1)) ? '' : d)))
         .filter((m) => m.length >= 4 && !c.codi.includes(m) && !c.municipiDe(m))
+        .filter((m) => !GENERIQUES.has(m))
         .map((m) => m.replace(/s$/, ''))
         .filter((m) => !GENERIQUES.has(m))
     )
@@ -347,6 +348,9 @@ function ajuntaRepetits(files: Fila[], c: Comarca, antics: Set<Fila>): void {
     const distancia =
       a.horaInici && b.horaInici ? Math.abs(minuts(a.horaInici) - minuts(b.horaInici)) : null
     if (distancia !== null && distancia > 90) return false
+    // Tampoc dos actes que una mateixa agenda anuncia a hores diferents («Cavalcada de Reis» i «Quinto
+    // de la Nit de Reis»).
+    if (distancia && a.font === b.font && !fitxaDe(a) && !fitxaDe(b)) return false
     if ([...x.titol].some((m) => y.titol.has(m))) return true
     // Títols que no s'assemblen («Pellicula gratuïta», «Solo en casa»).
     return distancia !== null && distancia <= 30 && mateixLloc(x.lloc, y.lloc)

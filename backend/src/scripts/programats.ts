@@ -26,14 +26,9 @@ interface TascaProgramada {
 
 // Els dilluns, separades 10 minuts perquè no coincideixin.
 //
-// La Val d'Aran, els dos Pallars i l'Alta Ribagorça no hi són: es recullen amb recull-agenda.ts, que no
-// es pot programar aquí perquè els cartells els ha de llegir Claude.
+// La Val d'Aran, els dos Pallars, l'Alta Ribagorça i l'Alt Urgell no hi són: es recullen amb
+// recull-agenda.ts, que no es pot programar aquí perquè els cartells els ha de llegir Claude.
 const TASQUES: TascaProgramada[] = [
-  {
-    nom: 'agenda-alt-urgell',
-    horari: '40 6 * * 1',
-    fitxer: 'importa-agenda-alt-urgell.js',
-  },
   {
     nom: 'agenda-baix-camp',
     horari: '50 6 * * 1',
