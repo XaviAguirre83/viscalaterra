@@ -39,9 +39,9 @@ La clau la llegeix l'script: no obris el fitxer ni l'ensenyis.
 
 - **`✗ <font>`**: ha fallat. Els actes que ja en teníem es queden com estaven, i es pot continuar. A
   l'Alta Ribagorça, `vallboi` pot fallar sempre: la web bloqueja el servidor de staging.
-  A la Cerdanya, l'script baixa abans `turisme` des del portàtil (un minut més), perquè cerdanya.org
-  també bloqueja el servidor: cal tenir en marxa el Docker del projecte. Si no pot, avisa i segueix
-  sense, i `turisme` surt com a fallada.
+  A la Cerdanya i al Ripollès, l'script baixa abans `turisme` (cerdanya.org) i `ripoll` (ripoll.cat)
+  des del portàtil, perquè també bloquegen el servidor: cal tenir en marxa el Docker del projecte. Si no pot, avisa i segueix
+  sense, i aquella font surt com a fallada.
 - **Cartells per llegir**: pas 2. **Per decidir**: pas 3.
 - **La seva font ja no els porta**: sortiran de l'Agenda. Si en són més de cinc, mira la web abans de
   publicar, perquè pot haver respost a mitges.
