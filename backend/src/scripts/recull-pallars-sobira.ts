@@ -10,8 +10,7 @@
 //  - Nou ajuntaments amb Plone: iCal. El de Lladorre demana iniciar sessió, i a Llavorsí reaprofiten
 //    fitxes velles i les dates no són de fiar.
 //  - Notícies dels ajuntaments, del Consell Comarcal i del Consell Cultural de les Valls d'Àneu (el
-//    Dansàneu): Esterri d'Àneu i Alt Àneu no tenen cap altra agenda. La web de Farrera bloqueja els
-//    programes.
+//    Dansàneu): Esterri d'Àneu, Alt Àneu i Farrera no tenen cap altra agenda.
 //  - Cicle Gaudí (Sort i la Guingueta), Generalitat, Pirineja i Surt de Casa. Femturisme bloqueja el
 //    servidor.
 
@@ -62,6 +61,7 @@ const LLADORRE = { codi: '251235', nom: 'Lladorre', base: 'https://lladorre.ddl.
 const AMB_WORDPRESS = [
   { codi: '250241', nom: 'Alt Àneu', base: 'https://www.altaneu.cat' },
   { codi: '250864', nom: "Esterri d'Àneu", base: 'https://www.esterrianeu.cat' },
+  { codi: '250899', nom: 'Farrera', base: 'https://ajuntamentfarrera.cat' },
   { codi: '252094', nom: 'Sort', base: 'https://sort.cat' },
 ]
 

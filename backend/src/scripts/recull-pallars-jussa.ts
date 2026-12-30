@@ -6,8 +6,8 @@
 //    segona només diu el primer dia dels tallers. Les dades bones són al cartell o, si la imatge
 //    només és una foto, al text.
 //  - la Pobla de Segur: The Events Calendar (el seu iCal només porta els 6 propers actes).
-//  - Els altres 12 ajuntaments, amb Plone: iCal. El de Gavet i el de Sant Esteve demanen iniciar
-//    sessió.
+//  - Deu ajuntaments més, amb Plone: iCal. El de Gavet i el de Sant Esteve demanen iniciar sessió i
+//    són abandonats: només se'n llegeixen les notícies.
 //  - Les notícies de tots els ajuntaments: hi ha actes que no s'anuncien enlloc més.
 //  - Generalitat, Pirineja i Surt de Casa. Femturisme no porta res de la comarca.
 
@@ -41,20 +41,18 @@ const AMB_PLONE: Record<string, MunicipiPlone> = {
   abella: { codi: '250019', nom: 'Abella de la Conca', base: 'https://abellaconca.ddl.net' },
   'castell-de-mur': { codi: '259046', nom: 'Castell de Mur', base: 'https://www.castellmur.cat' },
   'conca-de-dalt': { codi: '251615', nom: 'Conca de Dalt', base: 'https://www.concadalt.cat' },
-  gavet: { codi: '250984', nom: 'Gavet de la Conca', base: 'https://gavet.cat' },
   isona: { codi: '251155', nom: 'Isona i Conca Dellà', base: 'https://www.isonaiconcadella.cat' },
   llimiana: { codi: '251288', nom: 'Llimiana', base: 'https://www.llimiana.cat' },
   salas: { codi: '251902', nom: 'Salàs de Pallars', base: 'https://www.salas.cat' },
-  'sant-esteve': {
-    codi: '251961',
-    nom: 'Sant Esteve de la Sarga',
-    base: 'https://www.santesteve.cat',
-  },
   sarroca: { codi: '252017', nom: 'Sarroca de Bellera', base: 'https://sarrocabellera.ddl.net' },
   senterada: { codi: '252022', nom: 'Senterada', base: 'https://www.senterada.cat' },
   talarn: { codi: '252154', nom: 'Talarn', base: 'https://www.talarn.cat' },
   tremp: { codi: '252347', nom: 'Tremp', base: 'https://www.ajuntamentdetremp.cat' },
 }
+const NOMES_NOTICIES: MunicipiPlone[] = [
+  { codi: '250984', nom: 'Gavet de la Conca', base: 'https://gavet.cat' },
+  { codi: '251961', nom: 'Sant Esteve de la Sarga', base: 'https://www.santesteve.cat' },
+]
 const POBLA = {
   codi: '251713',
   nom: 'la Pobla de Segur',
@@ -127,7 +125,7 @@ async function baixaVallFosca(avui: string): Promise<Acte[]> {
 // --------------------------------------------------------------------------
 
 const NOTICIES: WebNoticies[] = [
-  ...Object.values(AMB_PLONE).map(({ codi, nom, base }) => ({
+  ...[...Object.values(AMB_PLONE), ...NOMES_NOTICIES].map(({ codi, nom, base }) => ({
     codi,
     fontNom: nomAjuntament(nom),
     baixa: () => noticiesPlone(base),
