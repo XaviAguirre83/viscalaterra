@@ -9,6 +9,7 @@
 //    dia o l'enllaç al PDF (vegeu programa-pdf/). robots.txt demana 10 s entre peticions.
 //  - pirineja.cat (Pirineu): la data de la capçalera és la de FI; l'inici d'un
 //    acte de diversos dies surt al resum.
+//  - ciclegaudi.cat: cada sala té una pàgina amb les properes sessions, una per mes.
 //  - panxing.net (Cerdanya, Berguedà, Bages, Solsonès, Maresme): l'agenda del mes
 //    d'una comarca en una sola pàgina de text.
 
@@ -529,4 +530,41 @@ export async function baixaPanxing(
     }
   }
   return resultats
+}
+
+// --------------------------------------------------------------------------
+// ciclegaudi.cat
+
+export async function baixaCicleGaudi(o: {
+  sala: string // com surt a l'adreça
+  font: string
+  municipiCodi: string
+  lloc: string
+}): Promise<Acte[]> {
+  const url = `https://ciclegaudi.cat/sales/${o.sala}/`
+  const programa = (await baixaText(url, NAVEGADOR)).split('Programació i horaris')[1]
+  if (!programa) throw new Error('la pàgina de la sala no porta el programa (ha canviat?)')
+  // Cada sessió comença amb el títol de la pel·lícula en un <h5>.
+  return programa.split(/(?=<h5\b)/).flatMap((tros) => {
+    const titol = netejaTitol(textPla(/^<h5\b[^>]*>([\s\S]*?)<\/h5>/.exec(tros)?.[1] ?? ''))
+    const quan = /(\d{2})\/(\d{2})\/(\d{4})\s+(\d{1,2}:\d{2})\s*h/.exec(textPla(tros))
+    if (!titol || !quan) return []
+    const [, dia, mes, any, hora] = quan
+    const data = `${any}-${mes}-${dia}`
+    return [
+      {
+        titol: `Cinema: ${titol} (Cicle Gaudí)`,
+        dataInici: data,
+        dataFi: data,
+        horaInici: horaDe(hora!.padStart(5, '0')),
+        horaFi: null,
+        municipiCodi: o.municipiCodi,
+        lloc: o.lloc,
+        font: o.font,
+        fontId: `gaudi-${data}-${slug(titol)}`,
+        fontNom: 'Cicle Gaudí',
+        fontUrl: url,
+      },
+    ]
+  })
 }

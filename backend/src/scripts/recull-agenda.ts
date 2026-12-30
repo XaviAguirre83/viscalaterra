@@ -15,9 +15,10 @@ import { publicaComarca } from './agenda-publica'
 import { recull, resol, resum, type Resolucio } from './agenda-recull'
 import { ALTA_RIBAGORCA } from './recull-alta-ribagorca'
 import { PALLARS_JUSSA } from './recull-pallars-jussa'
+import { PALLARS_SOBIRA } from './recull-pallars-sobira'
 import { VALL_ARAN } from './recull-vall-aran'
 
-const COMARQUES = [VALL_ARAN, PALLARS_JUSSA, ALTA_RIBAGORCA]
+const COMARQUES = [VALL_ARAN, PALLARS_JUSSA, ALTA_RIBAGORCA, PALLARS_SOBIRA]
 
 async function textDeLEntrada(): Promise<string> {
   let text = ''
