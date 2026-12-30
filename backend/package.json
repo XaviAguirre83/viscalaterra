@@ -15,7 +15,6 @@
     "importa-equipaments": "tsx src/scripts/importa-equipaments.ts",
     "importa-policia-bcn": "tsx src/scripts/importa-policia-bcn.ts",
     "importa-agenda-baix-camp": "tsx src/scripts/importa-agenda-baix-camp.ts",
-    "importa-agenda-ripolles": "tsx src/scripts/importa-agenda-ripolles.ts",
     "importa-agenda-maresme": "tsx src/scripts/importa-agenda-maresme.ts",
     "recull-agenda": "tsx src/scripts/recull-agenda.ts",
     "classifica-esdeveniments-existents": "tsx src/scripts/classifica-esdeveniments-existents.ts",

@@ -20,7 +20,7 @@ import {
   type MunicipiPlone,
 } from './agenda-comu'
 import type { Acte } from './agenda-aparella'
-import { dataDinsText, datesProperes, type DataText } from './dates-catala'
+import { datesProperes, type DataText } from './dates-catala'
 import { diaDesDeUtc, horaDe, horaDesDeUtc, netejaHores } from './hores'
 import { fetchAmbReintents } from './xarxa'
 
@@ -549,10 +549,7 @@ export async function baixaDiputacioGirona(
   m: MunicipiPlone,
   font: string,
   avui: string,
-  cami = '/agenda/',
-  // La data del llistat, si n'hi ha, és la de publicació: la de l'acte és al títol o
-  // a l'extracte.
-  dataAlText = false
+  cami = '/agenda/'
 ): Promise<Acte[]> {
   const html = await baixaText(`${m.base}${cami}`, NAVEGADOR).finally(() => espera(ESPERA_GIRONA))
   if (!html.includes('ajuntaments_ddgi')) throw new Error('la web ha canviat de plataforma')
@@ -562,7 +559,7 @@ export async function baixaDiputacioGirona(
     const [, url, brut = ''] =
       /<h[23][^>]*>\s*<a href="?([^\s">]+)"?[^>]*>([\s\S]*?)<\/a>/.exec(fitxa) ?? []
     const quan = /<(?:span class="post_date"|h6)>([\s\S]*?)<\/(?:span|h6)>/.exec(fitxa)?.[1]
-    if (!id || !url || (!quan && !dataAlText)) continue
+    if (!id || !url || !quan) continue
     const titol = textPla(brut)
     const extracte = textPla(/<p\b[^>]*>([\s\S]*?)<\/p>/.exec(fitxa)?.[1] ?? '')
     const hores = new Set(
@@ -575,21 +572,11 @@ export async function baixaDiputacioGirona(
       /(?:\blloc:|📍)\s*(?:als? |a les |a la |a l['’])?([^.!|[\p{Extended_Pictographic}]+)/iu
         .exec(extracte)?.[1]
         ?.trim()
-    const publicat = quan ? datesGirona(textPla(quan), avui)[0]?.dataInici : undefined
-    const alTitol = dataAlText ? dataDinsText(titol, publicat, avui) : null
-    const alText = alTitol ?? (dataAlText ? dataDinsText(extracte, publicat, avui) : null)
-    const dates = dataAlText
-      ? alText
-        ? [alText.data]
-        : []
-      : datesGirona(textPla(quan ?? ''), avui)
-    dates.forEach((d: DataGirona, i) => {
+    const dates = datesGirona(textPla(quan), avui)
+    dates.forEach((d, i) => {
       resultats.push({
         // «Quina a Das 29/12/26»: la data del final sobra.
-        titol: (alTitol ? alTitol.resta : titol).replace(
-          /[\s-]*\b\d{1,2}[./]\d{1,2}[./]\d{2,4}$/,
-          ''
-        ),
+        titol: titol.replace(/[\s-]*\b\d{1,2}[./]\d{1,2}[./]\d{2,4}$/, ''),
         dataInici: d.dataInici,
         dataFi: d.dataFi,
         ...netejaHores(d.dataInici === d.dataFi ? (d.hora ?? unica) : null, null, true),

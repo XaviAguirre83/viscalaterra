@@ -71,6 +71,27 @@ export async function noticiesPlone(web: string): Promise<Entrada[]> {
   })
 }
 
+// Un canal RSS (WordPress, Wix): les últimes entrades. A WordPress, amb el text sencer.
+export async function noticiesRss(canal: string): Promise<Entrada[]> {
+  const rss = await baixaText(canal, NAVEGADOR)
+  if (!rss.includes('<channel>')) throw new Error('el canal de notícies ha canviat')
+  return [...rss.matchAll(/<item>[\s\S]*?<\/item>/g)].map(([item]) => {
+    const camp = (nom: string) =>
+      (new RegExp(`<${nom}\\b[^>]*>([\\s\\S]*?)</${nom}>`).exec(item)?.[1] ?? '').replace(
+        /^<!\[CDATA\[|\]\]>$/g,
+        ''
+      )
+    const guid = camp('guid')
+    return {
+      id: /\?p=(\d+)$/.exec(guid)?.[1] ?? guid,
+      titol: textPla(camp('title')),
+      url: textPla(camp('link')).replace(/\?utm_.*$/, ''),
+      data: new Date(camp('pubDate')).toISOString().slice(0, 10),
+      text: textNet(camp('content:encoded') || camp('description')),
+    }
+  })
+}
+
 // WordPress: el que s'hi ha publicat des d'un dia.
 export async function entradesWordPress(
   web: string,
