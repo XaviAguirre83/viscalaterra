@@ -21,7 +21,7 @@ cos=(-X POST)
 case "$comarca $ordre" in
   'cerdanya recull') fonts=(turisme) ;;
   'ripolles recull') fonts=(ripoll) ;;
-  'baix-camp recull') fonts=(reus cambrils cambrils-noticies hospitalet surtdecasa) ;;
+  'baix-camp recull') fonts=(reus cambrils cambrils-noticies hospitalet fira-reus femturisme surtdecasa) ;;
   *) fonts=() ;;
 esac
 if [ ${#fonts[@]} -gt 0 ]; then
