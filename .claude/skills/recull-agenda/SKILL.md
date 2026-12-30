@@ -41,8 +41,8 @@ La clau la llegeix l'script: no obris el fitxer ni l'ensenyis.
 - **`✗ <font>`**: ha fallat. Els actes que ja en teníem es queden com estaven, i es pot continuar. A
   l'Alta Ribagorça, `vallboi` pot fallar sempre: la web bloqueja el servidor de staging.
   A la Cerdanya, al Ripollès i al Baix Camp, l'script baixa abans des del portàtil les webs que també
-  bloquegen el servidor (cerdanya.org, ripoll.cat, i reus.cat, cambrils.cat i
-  hospitalet-valldellors.cat): cal tenir en marxa el Docker del projecte. Si no pot, avisa i segueix
+  bloquegen el servidor (cerdanya.org, ripoll.cat, i reus.cat, cambrils.cat,
+  hospitalet-valldellors.cat, firareus.com i femturisme.cat): cal tenir en marxa el Docker del projecte. Si no pot, avisa i segueix
   sense, i aquelles fonts surten com a fallades.
   Al Baix Camp baixa també Surt de Casa, que triga uns vuit minuts.
   Les notícies de Riudoms i de Capafonts fallen pel certificat, i no s'hi pot fer res.
