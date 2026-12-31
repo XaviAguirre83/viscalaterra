@@ -1,6 +1,7 @@
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
 import { urlSegura } from '@/data/url'
+import { TEMES_AGENDA, infoSubtema } from '@/data/categories'
 
 // Un Esdeveniment tal com el retorna POST /api/esdeveniments/cerca (camelCase).
 export interface Esdeveniment {
@@ -24,6 +25,11 @@ export interface Esdeveniment {
   subtemes: string[]
 }
 
+// Temes d'un esdeveniment, sense repetits (pot tenir dos subtemes del mateix).
+function temesDe(e: Esdeveniment): Set<string> {
+  return new Set(e.subtemes.flatMap((codi) => infoSubtema(codi, 'agenda')?.temaCodi ?? []))
+}
+
 // Store de la cerca d'Agenda (On? + Què? + Quan? en mode 'dates'; els altres
 // 3 modes del Quan? encara no filtren). Mateixa forma que `stores/llocs.ts`
 // perquè els dos puguin compartir el mapa i la cerca ràpida a través de
@@ -37,9 +43,35 @@ export const useEsdevenimentsStore = defineStore('esdeveniments', () => {
   const destacat = ref<number | null>(null)
   const fraccioLlista = ref<number | null>(null)
 
+  // Subfiltre per tema sobre els resultats ja carregats (no torna a cercar).
+  // Sense cap tema triat es veu tot.
+  const temesTriats = ref(new Set<string>())
+
+  const temesPresents = computed(() => {
+    const n = new Map<string, number>()
+    for (const e of resultats.value)
+      for (const codi of temesDe(e)) n.set(codi, (n.get(codi) ?? 0) + 1)
+    return TEMES_AGENDA.filter((t) => n.has(t.codi)).map((t) => ({
+      codi: t.codi,
+      clau: t.clau,
+      n: n.get(t.codi)!,
+    }))
+  })
+
+  const visibles = computed(() => {
+    if (temesTriats.value.size === 0) return resultats.value
+    return resultats.value.filter((e) => [...temesDe(e)].some((c) => temesTriats.value.has(c)))
+  })
+
+  function alternaTema(codi: string) {
+    const s = new Set(temesTriats.value)
+    if (!s.delete(codi)) s.add(codi)
+    temesTriats.value = s
+  }
+
   const municipisAmbResultats = computed(() => {
     const s = new Set<string>()
-    for (const e of resultats.value) if (e.municipiCodi) s.add(e.municipiCodi)
+    for (const e of visibles.value) if (e.municipiCodi) s.add(e.municipiCodi)
     return s
   })
 
@@ -72,12 +104,14 @@ export const useEsdevenimentsStore = defineStore('esdeveniments', () => {
         ...e,
         fontUrl: urlSegura(e.fontUrl),
       }))
+      temesTriats.value = new Set()
       totaCatalunya.value = municipis.length === 0
       cercaFeta.value = true
       destacat.value = null
     } catch (e) {
       error.value = e instanceof Error ? e.message : 'Error desconegut'
       resultats.value = []
+      temesTriats.value = new Set()
       cercaFeta.value = true
     } finally {
       carregant.value = false
@@ -86,6 +120,7 @@ export const useEsdevenimentsStore = defineStore('esdeveniments', () => {
 
   function neteja() {
     resultats.value = []
+    temesTriats.value = new Set()
     cercaFeta.value = false
     totaCatalunya.value = false
     error.value = null
@@ -110,6 +145,10 @@ export const useEsdevenimentsStore = defineStore('esdeveniments', () => {
     fraccioLlista,
     municipisAmbResultats,
     total,
+    temesTriats,
+    temesPresents,
+    visibles,
+    alternaTema,
     cerca,
     neteja,
     destaca,

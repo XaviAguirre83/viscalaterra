@@ -59,10 +59,12 @@ describe('categories — catàlegs del Què?', () => {
 
   it('infoSubtema resol un subtema concret i un codi de tema sencer', () => {
     expect(infoSubtema('torneig-escacs', 'agenda')).toEqual({
+      temaCodi: 'esports',
       temaClau: 'que.agenda.esports.titol',
       subtemaClau: 'que.agenda.esports.torneigEscacs',
     })
     expect(infoSubtema('esports', 'agenda')).toEqual({
+      temaCodi: 'esports',
       temaClau: 'que.agenda.esports.titol',
       subtemaClau: null,
     })

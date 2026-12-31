@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useEsdevenimentsStore, type Esdeveniment } from '@/stores/esdeveniments'
 import { useRedimensionaResultats } from '@/composables/useRedimensionaResultats'
 import { infoSubtema } from '@/data/categories'
+import { COLOR_FALLBACK, COLOR_TEMA, ICONA_TEMA } from '@/data/estilTemes'
 
 // El separador arrossegable és comú amb ResultatsLlocs.vue (useRedimensionaResultats):
 // Llocs i Agenda es comporten igual en canviar de secció. El que canvia és el
@@ -45,7 +46,7 @@ function liniaData(e: Esdeveniment): string {
 // els esdeveniments es llisten junts.
 const grups = computed(() => {
   const m = new Map<string, Esdeveniment[]>()
-  for (const e of esdeveniments.resultats) {
+  for (const e of esdeveniments.visibles) {
     const arr = m.get(e.dataInici) ?? []
     arr.push(e)
     m.set(e.dataInici, arr)
@@ -66,13 +67,18 @@ function liniaMunicipi(e: Esdeveniment): string {
 // Etiquetes Tema › Subtema de cada esdeveniment (p. ex. per distingir d'un
 // cop d'ull «Esport popular Vielha» d'un «Torneig d'escacs»), sobretot útil
 // quan el Què? triat és un tema sencer amb diversos subtemes a dins.
-function etiquetesTema(e: Esdeveniment): string[] {
+function etiquetesTema(e: Esdeveniment) {
   return e.subtemes
     .map((codi) => infoSubtema(codi, 'agenda'))
     .filter((info) => info !== null)
-    .map((info) =>
-      info.subtemaClau ? `${t(info.temaClau)} › ${t(info.subtemaClau)}` : t(info.temaClau)
-    )
+    .map((info) => ({
+      tema: info.temaCodi,
+      text: info.subtemaClau ? `${t(info.temaClau)} › ${t(info.subtemaClau)}` : t(info.temaClau),
+    }))
+}
+
+function estilTema(codi: string): Record<string, string> {
+  return { '--tema-base': COLOR_TEMA[codi] ?? COLOR_FALLBACK }
 }
 </script>
 
@@ -84,54 +90,89 @@ function etiquetesTema(e: Esdeveniment): string[] {
     :style="estilAlcada"
     :aria-label="$t('cercaAgenda.titol')"
   >
-    <header
-      ref="capcalera"
-      class="resultats__cap"
-      @pointerdown="iniciaGest"
-      @click.capture="filtraClic"
-    >
+    <div ref="capcalera" class="resultats__capcalera">
+      <header class="resultats__cap" @pointerdown="iniciaGest" @click.capture="filtraClic">
+        <div
+          class="resultats__agafador"
+          role="separator"
+          tabindex="0"
+          aria-orientation="horizontal"
+          aria-controls="resultats-agenda-cos"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          :aria-valuenow="percentLlista"
+          :aria-label="$t('cercaAgenda.redimensiona')"
+          :title="$t('cercaAgenda.redimensiona')"
+          @keydown="teclaAgafador"
+        />
+        <button
+          type="button"
+          class="resultats__toggle"
+          :aria-expanded="!collapsat"
+          aria-controls="resultats-agenda-cos"
+          @click="collapsat = !collapsat"
+        >
+          <span class="resultats__fletxa" :class="{ 'resultats__fletxa--obert': !collapsat }"
+            >▾</span
+          >
+          <span class="resultats__recompte">
+            <template v-if="esdeveniments.carregant">{{ $t('cercaLlocs.cercant') }}</template>
+            <template v-else>
+              {{
+                $t(
+                  'cercaAgenda.resultats',
+                  { n: esdeveniments.visibles.length },
+                  esdeveniments.visibles.length
+                )
+              }}
+              <span
+                v-if="esdeveniments.totaCatalunya && !esdeveniments.error"
+                class="resultats__abast"
+                >{{ $t('cercaLlocs.totaCatalunya') }}</span
+              >
+            </template>
+          </span>
+        </button>
+        <button
+          type="button"
+          class="resultats__neteja"
+          :aria-label="$t('on.neteja')"
+          @click="esdeveniments.neteja()"
+        >
+          ✕
+        </button>
+      </header>
       <div
-        class="resultats__agafador"
-        role="separator"
-        tabindex="0"
-        aria-orientation="horizontal"
-        aria-controls="resultats-agenda-cos"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        :aria-valuenow="percentLlista"
-        :aria-label="$t('cercaAgenda.redimensiona')"
-        :title="$t('cercaAgenda.redimensiona')"
-        @keydown="teclaAgafador"
-      />
-      <button
-        type="button"
-        class="resultats__toggle"
-        :aria-expanded="!collapsat"
-        aria-controls="resultats-agenda-cos"
-        @click="collapsat = !collapsat"
+        v-if="!esdeveniments.carregant && esdeveniments.temesPresents.length > 0"
+        class="resultats__temes"
+        role="group"
+        :aria-label="$t('cercaAgenda.filtraPerTema')"
       >
-        <span class="resultats__fletxa" :class="{ 'resultats__fletxa--obert': !collapsat }">▾</span>
-        <span class="resultats__recompte">
-          <template v-if="esdeveniments.carregant">{{ $t('cercaLlocs.cercant') }}</template>
-          <template v-else>
-            {{ $t('cercaAgenda.resultats', { n: esdeveniments.total }, esdeveniments.total) }}
-            <span
-              v-if="esdeveniments.totaCatalunya && !esdeveniments.error"
-              class="resultats__abast"
-              >{{ $t('cercaLlocs.totaCatalunya') }}</span
-            >
-          </template>
-        </span>
-      </button>
-      <button
-        type="button"
-        class="resultats__neteja"
-        :aria-label="$t('on.neteja')"
-        @click="esdeveniments.neteja()"
-      >
-        ✕
-      </button>
-    </header>
+        <button
+          v-for="tema in esdeveniments.temesPresents"
+          :key="tema.codi"
+          type="button"
+          class="resultats__tema"
+          :style="estilTema(tema.codi)"
+          :aria-pressed="esdeveniments.temesTriats.has(tema.codi)"
+          @click="esdeveniments.alternaTema(tema.codi)"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path v-for="(d, i) in ICONA_TEMA[tema.codi] ?? []" :key="i" :d="d" />
+          </svg>
+          {{ $t(tema.clau) }}
+          <span class="resultats__tema-n">{{ tema.n }}</span>
+        </button>
+      </div>
+    </div>
 
     <div v-show="!collapsat" id="resultats-agenda-cos" class="resultats__cos">
       <p v-if="esdeveniments.carregant" class="resultats__estat">{{ $t('cercaLlocs.cercant') }}</p>
@@ -149,9 +190,13 @@ function etiquetesTema(e: Esdeveniment): string[] {
               <span class="resultats__nom">{{ e.titol }}</span>
             </div>
             <p v-if="e.subtemes.length > 0" class="resultats__etiquetes">
-              <span v-for="et in etiquetesTema(e)" :key="et" class="resultats__etiqueta">{{
-                et
-              }}</span>
+              <span
+                v-for="et in etiquetesTema(e)"
+                :key="et.text"
+                class="resultats__etiqueta"
+                :style="estilTema(et.tema)"
+                >{{ et.text }}</span
+              >
             </p>
             <p class="resultats__ubicacio">
               <span class="resultats__linia">{{ liniaData(e) }}</span>
@@ -189,6 +234,75 @@ function etiquetesTema(e: Esdeveniment): string[] {
 
 .resultats--collapsat {
   max-height: none;
+}
+
+.resultats__capcalera {
+  flex: 0 0 auto;
+}
+
+.resultats__temes {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--color-vora, #eceeea);
+  scrollbar-width: thin;
+}
+
+.resultats__tema {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--tema-base) 45%, #fff);
+  border-radius: var(--radi-pastilla, 999px);
+  background: #fff;
+  color: color-mix(in srgb, var(--tema-base) 72%, #111);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--mou-rapid, 0.13s),
+    color var(--mou-rapid, 0.13s);
+}
+
+.resultats__tema:hover {
+  background: color-mix(in srgb, var(--tema-base) 12%, #fff);
+}
+
+.resultats__tema[aria-pressed='true'] {
+  border-color: var(--tema-base);
+  background: var(--tema-base);
+  color: #fff;
+}
+
+.resultats__tema:focus-visible {
+  outline: 2px solid var(--tema-base);
+  outline-offset: 1px;
+}
+
+.resultats__tema svg {
+  width: 14px;
+  height: 14px;
+}
+
+.resultats__tema-n {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resultats__tema {
+    transition: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .resultats__tema {
+    min-height: 36px;
+  }
 }
 
 .resultats__cap {
@@ -364,8 +478,8 @@ function etiquetesTema(e: Esdeveniment): string[] {
 .resultats__etiqueta {
   padding: 1px 7px;
   border-radius: var(--radi-pastilla, 999px);
-  background: var(--color-marca-clar, #eef3ee);
-  color: var(--color-marca, #2d6a2d);
+  background: color-mix(in srgb, var(--tema-base) 12%, #fff);
+  color: color-mix(in srgb, var(--tema-base) 72%, #111);
   font-size: var(--text-xs);
   line-height: 1.5;
   white-space: nowrap;
