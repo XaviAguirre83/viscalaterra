@@ -210,7 +210,7 @@ function programesEnPdf(html: string): string[] {
 
 export async function baixaSurtdecasa(
   o: FiltreAgregador & {
-    edicio: 'camp' | 'pirineus' | 'barcelona' | 'centre'
+    edicio: 'camp' | 'pirineus' | 'barcelona' | 'centre' | 'ponent'
     // Només la fitxa, per llegir: el programa no es desglossa.
     perLlegir?: boolean
   }
@@ -622,5 +622,77 @@ export async function baixaCicleGaudi(o: {
         fontUrl: url,
       },
     ]
+  })
+}
+
+// --------------------------------------------------------------------------
+// EventPrime (WordPress), a la web de turisme d'algunes valls. El calendari es demana amb una crida
+// interna, amb el codi que porta la pàgina. Només respon bé per anys naturals sencers: amb qualsevol
+// altre rang, en falten. Les hores no són de fiar: tot va per llegir.
+
+interface ActeEventPrime {
+  event_id: number
+  title: string
+  start: string
+  end: string
+  image?: string
+  event_url: string
+}
+
+export async function baixaEventPrime(o: {
+  pagina: string
+  font: string
+  fontNom: string
+  // El del `font_id`.
+  prefix: string
+  avui: string
+}): Promise<Acte[]> {
+  const html = await baixaText(o.pagina, NAVEGADOR)
+  const nonce = /em_front_event_object\s*=\s*\{"_nonce":"([a-f0-9]+)"/.exec(html)?.[1]
+  if (!nonce) throw new Error('no hi ha la configuració del calendari')
+  const any = Number(o.avui.slice(0, 4))
+  const perTitol = new Map<string, ActeEventPrime[]>()
+  for (const a of [any, any + 1]) {
+    const resposta = JSON.parse(
+      await baixaText(`${new URL(o.pagina).origin}/wp-admin/admin-ajax.php`, {
+        method: 'POST',
+        headers: { ...NAVEGADOR.headers, 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          action: 'ep_get_calendar_event',
+          security: nonce,
+          start: `${a}-01-01`,
+          end: `${a}-12-31`,
+          // Hi ha pàgines que no en porten.
+          args: /"event_attributes":(\{[^}]*\})/.exec(html)?.[1] ?? '',
+          search_param: '',
+        }).toString(),
+      })
+    ) as { data?: ActeEventPrime[] }
+    if (!resposta.data) throw new Error('el calendari no torna cap llista')
+    for (const acte of resposta.data) {
+      // «[:ca]Festa de Sant Marc[:]»: les webs en més d'un idioma (qTranslate).
+      const titol = netejaTitol(/\[:ca\]([\s\S]*?)\[:/.exec(acte.title)?.[1] ?? acte.title)
+      perTitol.set(titol, [...(perTitol.get(titol) ?? []), acte])
+    }
+  }
+  // Una visita de cada setmana hi té una fitxa per data, amb el mateix cartell: se'n fa una de sola,
+  // amb totes les dates al títol. Si n'hi afegeixen cap, es torna a llegir.
+  return [...perTitol].map(([titol, actes]) => {
+    actes.sort((a, b) => a.start.localeCompare(b.start) || a.event_id - b.event_id)
+    const dies = [...new Set(actes.map((a) => a.start.slice(0, 10)))]
+    const darrer = actes.at(-1)!
+    return fitxaPerLlegir({
+      titol: dies.length > 1 ? `${titol} (${dies.join(', ')})` : titol,
+      dataInici: dies[0]!,
+      dataFi: actes
+        .map((a) => a.end.slice(0, 10))
+        .sort()
+        .at(-1)!,
+      font: o.font,
+      fontId: `${o.prefix}-${slug(titol)}`,
+      fontNom: o.fontNom,
+      fontUrl: darrer.event_url,
+      cartell: darrer.image || null,
+    })
   })
 }

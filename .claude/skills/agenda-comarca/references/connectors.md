@@ -51,7 +51,8 @@ El que ja és comú i només cal cridar:
 - `ep_get_calendar_event` amb el nonce, per **anys naturals sencers** (un altre rang retalla).
 - El llistat no porta lloc: cada fitxa té el camp `ltw_event_localitzacio` amb coordenades. Els actes
   recurrents només el porten a la primera fitxa; les altres l'hereten pel títol.
-- Model: `baixaTurisme`, a `recull-alta-ribagorca.ts`.
+- **Ho fa `baixaEventPrime`** (`agenda-agregadors.ts`), amb la pàgina del calendari: una fitxa per llegir
+  per títol, amb totes les dates. Hi ha webs que no porten `event_attributes`: va buit i respon igual.
 
 ## Modern Events Calendar (`/wp-json/wp/v2/mec-events`)
 

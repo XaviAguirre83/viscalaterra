@@ -46,6 +46,9 @@ const CONTINGUTS = [
   /<div id="column-1"[\s\S]*?journal-content-article[\s\S]*?(?=<div class="portlet-boundary)/, // Barcelona és molt més
   /<div class="article container-fluid" id="articleRoot"[\s\S]*?(?=<footer|<\/main>)/, // Agenda Cultural de Catalunya
   /<main class="main-content[\s\S]*?(?=<h2 id="prop"|<\/main>)/, // Turisme Maresme
+  /<div id="content">\s*<div id="viewlet-above-content-title"[\s\S]*?(?=<div id="viewlet-below-content">)/, // Plone antic (Solsona)
+  /<div class="ft-prose[^>]*id="ftDesc"[\s\S]*?(?=També et pot interessar|<\/div>)/, // femturisme
+  /<div style="background: #FFF;">\s*<hr \/>[\s\S]*?(?=<div class="[^"]*logos-footer)/, // Vall de Lord
 ]
 const ALHORA = 2 // pàgines d'una mateixa web: gairebé tots els ajuntaments comparteixen servidor
 

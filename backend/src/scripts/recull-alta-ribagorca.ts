@@ -13,7 +13,12 @@
 
 import type { Acte } from './acte'
 import { baixaPlone, netejaTitol, normalitza, slug, type MunicipiPlone } from './agenda-comu'
-import { baixaCicleGaudi, baixaPirineja, baixaSurtdecasa } from './agenda-agregadors'
+import {
+  baixaCicleGaudi,
+  baixaEventPrime,
+  baixaPirineja,
+  baixaSurtdecasa,
+} from './agenda-agregadors'
 import { baixaGeneralitat, baixaText, NAVEGADOR, nomAjuntament, textPla } from './agenda-connectors'
 import { baixaNoticies, noticiesPlone, perLlegir, type WebNoticies } from './agenda-fitxes'
 import type { Comarca } from './agenda-recull'
@@ -57,69 +62,16 @@ const AMB_PLONE: Record<string, MunicipiPlone & { fontNom: string }> = {
 }
 
 // --------------------------------------------------------------------------
-// Turisme. El calendari es demana amb una crida interna, amb el codi que porta la pàgina. Només
-// respon bé per anys naturals sencers: amb qualsevol altre rang, en falten.
+// Turisme
 
-const TURISME = 'https://www.turismealtaribagorca.cat'
-
-interface ActeEventPrime {
-  event_id: number
-  title: string
-  start: string
-  end: string
-  image?: string
-  event_url: string
-}
-
-async function baixaTurisme(avui: string): Promise<Acte[]> {
-  const html = await baixaText(`${TURISME}/agenda/`, NAVEGADOR)
-  const nonce = /em_front_event_object\s*=\s*\{"_nonce":"([a-f0-9]+)"/.exec(html)?.[1]
-  const opcions = /"event_attributes":(\{[^}]*\})/.exec(html)?.[1]
-  if (!nonce || !opcions) throw new Error('no hi ha la configuració del calendari')
-  const any = Number(avui.slice(0, 4))
-  const perTitol = new Map<string, ActeEventPrime[]>()
-  for (const a of [any, any + 1]) {
-    const resposta = JSON.parse(
-      await baixaText(`${TURISME}/wp-admin/admin-ajax.php`, {
-        method: 'POST',
-        headers: { ...NAVEGADOR.headers, 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          action: 'ep_get_calendar_event',
-          security: nonce,
-          start: `${a}-01-01`,
-          end: `${a}-12-31`,
-          args: opcions,
-          search_param: '',
-        }).toString(),
-      })
-    ) as { data?: ActeEventPrime[] }
-    if (!resposta.data) throw new Error('el calendari no torna cap llista')
-    for (const acte of resposta.data) {
-      const titol = netejaTitol(acte.title)
-      perTitol.set(titol, [...(perTitol.get(titol) ?? []), acte])
-    }
-  }
-  // Una visita de cada setmana hi té una fitxa per data, amb el mateix cartell: se'n fa una de sola,
-  // amb totes les dates al títol. Si n'hi afegeixen cap, es torna a llegir.
-  return [...perTitol].map(([titol, actes]) => {
-    actes.sort((a, b) => a.start.localeCompare(b.start) || a.event_id - b.event_id)
-    const dies = [...new Set(actes.map((a) => a.start.slice(0, 10)))]
-    const darrer = actes.at(-1)!
-    return perLlegir({
-      titol: dies.length > 1 ? `${titol} (${dies.join(', ')})` : titol,
-      dataInici: dies[0]!,
-      dataFi: actes
-        .map((a) => a.end.slice(0, 10))
-        .sort()
-        .at(-1)!,
-      font: FONT,
-      fontId: `turisme-${slug(titol)}`,
-      fontNom: 'Turisme Alta Ribagorça',
-      fontUrl: darrer.event_url,
-      cartell: darrer.image || null,
-    })
+const baixaTurisme = (avui: string) =>
+  baixaEventPrime({
+    pagina: 'https://www.turismealtaribagorca.cat/agenda/',
+    font: FONT,
+    fontNom: 'Turisme Alta Ribagorça',
+    prefix: 'turisme',
+    avui,
   })
-}
 
 // --------------------------------------------------------------------------
 // La Vall de Boí: un llistat amb tot el que és vigent.
