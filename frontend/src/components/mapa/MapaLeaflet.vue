@@ -1809,7 +1809,14 @@ watch(
 // `esAgenda` entra a la llista perquè canviar de secció amaga/mostra els pins
 // de seguida, sense esperar que canviïn els resultats.
 watch(
-  () => [resultatsSectio.value.cercaFeta, resultatsSectio.value.resultats, esAgenda.value] as const,
+  () =>
+    [
+      resultatsSectio.value.cercaFeta,
+      resultatsSectio.value.resultats,
+      // El subfiltre per tema de l'Agenda canvia els municipis sense canviar els resultats
+      resultatsSectio.value.municipisAmbResultats,
+      esAgenda.value,
+    ] as const,
   () => {
     actualitzaEstilsTotes()
     actualitzaPins()

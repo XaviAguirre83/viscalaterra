@@ -295,6 +295,7 @@ export const TEMES_PER_SECCIO: Record<SeccioCerca, Tema[]> = {
 }
 
 export interface InfoSubtema {
+  temaCodi: string
   temaClau: string
   // null quan el codi és el d'un TEMA sencer (vegeu la convenció més amunt):
   // l'esdeveniment no té subtema concret, només el tema.
@@ -305,9 +306,9 @@ export interface InfoSubtema {
 // claus i18n per mostrar-lo (p. ex. a la llista de resultats de l'Agenda).
 export function infoSubtema(codi: string, seccio: SeccioCerca): InfoSubtema | null {
   for (const tema of TEMES_PER_SECCIO[seccio]) {
-    if (tema.codi === codi) return { temaClau: tema.clau, subtemaClau: null }
+    if (tema.codi === codi) return { temaCodi: tema.codi, temaClau: tema.clau, subtemaClau: null }
     const subtema = tema.subtemes.find((s) => s.codi === codi)
-    if (subtema) return { temaClau: tema.clau, subtemaClau: subtema.clau }
+    if (subtema) return { temaCodi: tema.codi, temaClau: tema.clau, subtemaClau: subtema.clau }
   }
   return null
 }

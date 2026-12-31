@@ -116,7 +116,8 @@
     "redimensiona": "Arrossega per canviar l'alçada de la llista",
     "titol": "Resultats",
     "capResultat": "Cap esdeveniment per a aquesta cerca",
-    "senseMunicipi": "Municipi per determinar"
+    "senseMunicipi": "Municipi per determinar",
+    "filtraPerTema": "Filtra per tema"
   },
   "on": {
     "carregant": "Carregant el mapa de Catalunya…",

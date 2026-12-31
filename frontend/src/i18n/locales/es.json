@@ -116,7 +116,8 @@
     "redimensiona": "Arrastra para cambiar la altura de la lista",
     "titol": "Resultados",
     "capResultat": "Sin eventos para esta búsqueda",
-    "senseMunicipi": "Municipio por determinar"
+    "senseMunicipi": "Municipio por determinar",
+    "filtraPerTema": "Filtrar por tema"
   },
   "on": {
     "carregant": "Cargando el mapa de Cataluña…",

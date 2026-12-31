@@ -116,7 +116,8 @@
     "redimensiona": "Fais glisser pour changer la hauteur de la liste",
     "titol": "Résultats",
     "capResultat": "Aucun événement pour cette recherche",
-    "senseMunicipi": "Commune à déterminer"
+    "senseMunicipi": "Commune à déterminer",
+    "filtraPerTema": "Filtrer par thème"
   },
   "on": {
     "carregant": "Chargement de la carte de la Catalogne…",

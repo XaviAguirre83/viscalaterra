@@ -116,7 +116,8 @@
     "redimensiona": "Drag to change the height of the list",
     "titol": "Results",
     "capResultat": "No events for this search",
-    "senseMunicipi": "Municipality to be determined"
+    "senseMunicipi": "Municipality to be determined",
+    "filtraPerTema": "Filter by theme"
   },
   "on": {
     "carregant": "Loading the map of Catalonia…",
