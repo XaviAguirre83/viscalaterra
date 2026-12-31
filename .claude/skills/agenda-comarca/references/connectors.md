@@ -214,6 +214,11 @@ El que ja és comú i només cal cridar:
 - Una web de turisme pot tenir millor agenda que la de l'ajuntament que la porta: la de la Vall Fosca
   dona l'hora i el lloc en text, i la REST (`/wp-json/wp/v2/esdeveniment`), tots els actes. La de la
   Torre de Cabdella només n'ensenya cinc i sense hora (`recull-pallars-jussa.ts`).
+- Oh! Garrotxa: la llista de l'agenda arriba buida i l'omple una petició a `admin-ajax.php`; la resposta és JSON amb HTML
+  a dins. El municipi és a l'adreça de l'enllaç, no al text (`recull-garrotxa.ts`).
+- olot.cat: el paginador només ensenya les pàgines veïnes i l'última. Una pàgina pot sortir sense cap acte
+  per un error seu: el canal RSS els porta tots, amb el dia, i l'hora i el lloc són a la fitxa.
+- Koobin (venda d'entrades, `<sala>.koobin.cat`): la portada porta el títol, el lloc, el dia i l'hora de cada acte.
 - Les notícies dels ajuntaments anuncien actes que no surten a cap agenda. A Plone,
   `/search_rss?sort_on=effective&sort_order=reverse&portal_type:list=News%20Item`; a WordPress,
   `/wp-json/wp/v2/posts?after=<data>`.

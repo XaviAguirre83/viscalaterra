@@ -3,7 +3,7 @@ name: recull-agenda
 description: >-
   Recollida setmanal de l'Agenda de les comarques que passen per la taula intermèdia (ara, la Val
   d'Aran, el Pallars Jussà, l'Alta Ribagorça, el Pallars Sobirà, l'Alt Urgell, la Cerdanya, el Ripollès, el
-  Baix Camp, el Maresme, el Berguedà i el Solsonès): recollir les fonts, llegir els cartells nous, decidir què és cada acte, publicar a staging i preguntar per Telegram només el que no se sap. Fes-la servir quan l'usuari
+  Baix Camp, el Maresme, el Berguedà, el Solsonès i la Garrotxa): recollir les fonts, llegir els cartells nous, decidir què és cada acte, publicar a staging i preguntar per Telegram només el que no se sap. Fes-la servir quan l'usuari
   demani recollir, actualitzar o repassar aquestes agendes («recoge la agenda del Aran», «haz la
   recogida de esta semana», «¿hay actos nuevos en el Jussà?», «actualiza l'Alta Ribagorça»), encara que no s'esmenti cap skill. Per
   cobrir una comarca nova o arreglar-ne les fonts, agenda-comarca.
@@ -22,8 +22,8 @@ Les ordres es llancen des de l'arrel del repositori i van contra **staging**:
 ```
 
 La comarca és `vall-aran`, `pallars-jussa`, `alta-ribagorca`, `pallars-sobira`, `alt-urgell`, `cerdanya`,
-`ripolles`, `baix-camp`, `maresme`, `bergueda` o
-`solsones`. Si l'usuari no en diu cap, fes-les totes, d'una en una.
+`ripolles`, `baix-camp`, `maresme`, `bergueda`,
+`solsones` o `garrotxa`. Si l'usuari no en diu cap, fes-les totes, d'una en una.
 
 | Ordre            | Què fa                                                                            |
 | ---------------- | --------------------------------------------------------------------------------- |
@@ -41,13 +41,13 @@ La clau la llegeix l'script: no obris el fitxer ni l'ensenyis.
 
 - **`✗ <font>`**: ha fallat. Els actes que ja en teníem es queden com estaven, i es pot continuar. A
   l'Alta Ribagorça, `vallboi` pot fallar sempre: la web bloqueja el servidor de staging.
-  A la Cerdanya, al Ripollès, al Baix Camp, al Maresme, al Berguedà i al Solsonès, l'script baixa abans des del portàtil les webs que també
+  A la Cerdanya, al Ripollès, al Baix Camp, al Maresme, al Berguedà, al Solsonès i a la Garrotxa, l'script baixa abans des del portàtil les webs que també
   bloquegen el servidor (cerdanya.org, ripoll.cat, i reus.cat, cambrils.cat,
   hospitalet-valldellors.cat, firareus.com i femturisme.cat): cal tenir en marxa el Docker del projecte. Si no pot, avisa i segueix
   sense, i aquelles fonts surten com a fallades.
   Al Baix Camp i al Maresme baixa també Surt de Casa, que triga uns vuit minuts. Al Maresme hi ha,
   a més, totes les webs de la Diputació de Barcelona, que no respon al servidor. Al Berguedà, també: gairebé
-  tots els ajuntaments (uns dos minuts). Al Solsonès, l'Ajuntament de Solsona, femturisme i Surt de Casa. La web
+  tots els ajuntaments (uns dos minuts). Al Solsonès, l'Ajuntament de Solsona, femturisme i Surt de Casa. A la Garrotxa, femturisme i Surt de Casa. La web
   del Consell Comarcal del Solsonès respon 503 molt sovint: és cosa seva.
   Castell de l'Areny i Castellar del Riu fallen pel certificat caducat, fins que el renovin.
   Les notícies de Riudoms i de Capafonts fallen pel certificat, i no s'hi pot fer res.
@@ -131,6 +131,12 @@ Del 9 de desembre al 10 de gener | | tota la comarca | Musèus dera Val d'Aran |
   és de l'endemà. La Vall de Lord (`lord-…`) hi té les festes de tot l'any: si el text només diu «al voltant de» o
   «mitjans d'agost», la data és orientativa i va amb la llista buida. Turisme (`tec-…`) repeteix les de la Vall de
   Lord. Alguns actes només surten a Nació Solsona (`noticia-nacio-…`).
+- A la Garrotxa, gairebé tot és a Olot Cultura (`oc-…`), que arriba ja amb l'hora i mana sobre l'Ajuntament (`olot-…`).
+  Els pobles tenen els programes als cartells de les notícies (`noticia-…`): Castellfollit, Besalú, Tortellà, Sant Jaume
+  de Llierca i la Vall de Bianya. El de les Preses és un PDF a Oh! Garrotxa (`oh-…`), i el Nadal d'Olot, a Surt de Casa. Les
+  fitxes d'Oh! Garrotxa que diuen «En preparació» porten dates bones de festes i fires de tot l'any. Els cursos del Parc
+  Natural («Formació permanent…») són per a professionals: llista buida. Els «Vermut musical» de La Volianna són concerts
+  gratuïts, i no cates de vermut. La Cooperativa de la Canya és a la Vall de Bianya.
 - Si falten molts mesos, posa-hi l'any («20 de setembre de 2027»): sense, es pot prendre pel que ja ha
   passat, i l'acte es perd sense cap avís.
 - Dos actes del mateix dia i poble s'ajunten si els títols comparteixen una paraula («Espai jove» i

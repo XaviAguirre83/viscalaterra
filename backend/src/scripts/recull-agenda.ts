@@ -21,6 +21,7 @@ import { ALTA_RIBAGORCA } from './recull-alta-ribagorca'
 import { BAIX_CAMP } from './recull-baix-camp'
 import { BERGUEDA } from './recull-bergueda'
 import { CERDANYA } from './recull-cerdanya'
+import { GARROTXA } from './recull-garrotxa'
 import { MARESME } from './recull-maresme'
 import { PALLARS_JUSSA } from './recull-pallars-jussa'
 import { PALLARS_SOBIRA } from './recull-pallars-sobira'
@@ -40,6 +41,7 @@ const COMARQUES = [
   MARESME,
   BERGUEDA,
   SOLSONES,
+  GARROTXA,
 ]
 
 async function textDeLEntrada(): Promise<string> {

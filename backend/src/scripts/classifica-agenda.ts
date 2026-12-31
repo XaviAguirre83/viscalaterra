@@ -168,7 +168,7 @@ const PARAULES_CLAU: Record<string, string[]> = {
     'curtmetratge',
   ],
   'cinema-fresca': ['cinema a la fresca'],
-  concert: ['concert', 'jazz', 'orquestra simfonica', 'femap'],
+  concert: ['concert', 'vermut musical', 'jazz', 'orquestra simfonica', 'femap'],
   dansa: ['dansa'],
   performance: ['performance', 'installacio'],
   teatre: ['teatre', 'obra de teatre', 'pastorets', 'estel de natzaret'],
@@ -285,6 +285,9 @@ const SENSE_DAVANT: Record<string, string> = {
   esqui: '(?:espot|l?estacio|estacions|pistes) ',
 }
 
+// El que no hi pot anar just darrere: un «vermut musical» és un concert, no una cata.
+const SENSE_DARRERE: Record<string, string> = { vermut: ' musical' }
+
 // «[ld]?»: sense l'apòstrof, l'article queda enganxat («L'hora del conte» és «lhora
 // del conte»).
 function conteParaula(text: string, paraula: string): boolean {
@@ -292,7 +295,9 @@ function conteParaula(text: string, paraula: string): boolean {
   const davant = SENSE_DAVANT[paraula]
   const abans = davant ? `(?<!\\b${davant})` : ''
   const final = SENCERES.has(paraula) ? 's?\\b' : ''
-  return new RegExp(`\\b${abans}[ld]?${escapada}${final}`).test(text)
+  const darrere = SENSE_DARRERE[paraula]
+  const despres = darrere ? `(?!${darrere})` : ''
+  return new RegExp(`\\b${abans}[ld]?${escapada}${final}${despres}`).test(text)
 }
 
 interface ClientMinim {

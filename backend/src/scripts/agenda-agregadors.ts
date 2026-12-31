@@ -210,7 +210,7 @@ function programesEnPdf(html: string): string[] {
 
 export async function baixaSurtdecasa(
   o: FiltreAgregador & {
-    edicio: 'camp' | 'pirineus' | 'barcelona' | 'centre' | 'ponent'
+    edicio: 'camp' | 'pirineus' | 'barcelona' | 'centre' | 'ponent' | 'girona'
     // Només la fitxa, per llegir: el programa no es desglossa.
     perLlegir?: boolean
   }

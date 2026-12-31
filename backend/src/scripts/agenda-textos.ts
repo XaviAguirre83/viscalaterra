@@ -49,6 +49,9 @@ const CONTINGUTS = [
   /<div id="content">\s*<div id="viewlet-above-content-title"[\s\S]*?(?=<div id="viewlet-below-content">)/, // Plone antic (Solsona)
   /<div class="ft-prose[^>]*id="ftDesc"[\s\S]*?(?=També et pot interessar|<\/div>)/, // femturisme
   /<div style="background: #FFF;">\s*<hr \/>[\s\S]*?(?=<div class="[^"]*logos-footer)/, // Vall de Lord
+  /<div id="acte" class="containerFlex">[\s\S]*?(?=<div class="actes">)/, // Olot Cultura
+  /<h1 class="titol-registre">[\s\S]*?(?=<div class="registre-accions)/, // Ajuntament d'Olot
+  /<article class="pd-15m" data-crawling-fpca="activitatAgenda">[\s\S]*?<\/article>/, // Parcs Naturals
 ]
 const ALHORA = 2 // pàgines d'una mateixa web: gairebé tots els ajuntaments comparteixen servidor
 
