@@ -81,7 +81,7 @@ const PARAULES_CLAU: Record<string, string[]> = {
   'cultura-popular': ['carnestoltes', 'home dels nassos'],
   'acte-religios': ['missa', 'misa', 'processo', 'patrona', 'patro', 'pessebre', 'via crucis'],
   'ball-bastons': ['ball de bastons', 'bastoners'],
-  sardanes: ['sardana'],
+  sardanes: ['sardana', 'sardanes'],
   correfoc: ['correfoc'],
   festa: [
     'festa major',
