@@ -4,10 +4,11 @@ description: >-
   Cobrir l'Agenda d'una comarca de principi a fi en cinc passos: pobles de cada municipi, document
   «Fonts d’agenda», integradors (importadors) d'actes, cerca dels actes amb totes les fonts i omplir
   l'agenda. Fes-la servir sempre que es tracti d'afegir, documentar o revisar l'agenda d'una comarca
-  o d'un municipi («ahora la Cerdanya», «seguimos con el Berguedà», «busca fuentes de agenda de
+  o d'un municipi («ahora la Cerdanya», «seguimos con el Bages», «busca fuentes de agenda de
   Tremp», «haz el integrador», «no salen eventos del Alt Urgell»), encara que no s'esmenti cap skill.
   Per a la recollida setmanal de la Val d'Aran, el Pallars Jussà, l'Alta Ribagorça, el Pallars
-  Sobirà, l'Alt Urgell, la Cerdanya, el Ripollès, el Baix Camp i el Maresme, recull-agenda.
+  Sobirà, l'Alt Urgell, la Cerdanya, el Ripollès, el Baix Camp, el Maresme i el Berguedà,
+  recull-agenda.
 ---
 
 # Agenda d'una comarca

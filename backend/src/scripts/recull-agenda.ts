@@ -19,6 +19,7 @@ import { baixaFonts, recull, resol, resum, type Resolucio } from './agenda-recul
 import { ALT_URGELL } from './recull-alt-urgell'
 import { ALTA_RIBAGORCA } from './recull-alta-ribagorca'
 import { BAIX_CAMP } from './recull-baix-camp'
+import { BERGUEDA } from './recull-bergueda'
 import { CERDANYA } from './recull-cerdanya'
 import { MARESME } from './recull-maresme'
 import { PALLARS_JUSSA } from './recull-pallars-jussa'
@@ -36,6 +37,7 @@ const COMARQUES = [
   RIPOLLES,
   BAIX_CAMP,
   MARESME,
+  BERGUEDA,
 ]
 
 async function textDeLEntrada(): Promise<string> {

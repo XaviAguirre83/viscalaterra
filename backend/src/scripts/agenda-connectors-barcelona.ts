@@ -261,6 +261,8 @@ function quanEscrit(text: string): Quan | null {
   const [dataInici, dataFi = dataInici] = dates
   if (!dataInici || !dataFi) return null
   const hores = [...text.matchAll(/\b(\d\d:\d\d) ?h/g)].map((h) => horaDe(h[1]))
+  // «1 de gener de 2027 fins les 06:00h»: només diu a quina hora s'acaba.
+  if (hores.length === 1 && /\bfins (?:a )?les \d/.test(text)) hores.unshift(null)
   const mateixDia = dataInici === dataFi
   return {
     dataInici,
