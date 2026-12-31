@@ -1567,6 +1567,13 @@ const LLINDAR_PINS = 10
 let capaPins: L.MarkerClusterGroup | null = null
 // Registre id → marker, per ressaltar el pin del lloc destacat a la llista.
 let pinsPerId = new Map<number, L.Marker>()
+// Els pins entren al grup per lots: fins que no hi són tots, no se'n pot
+// desplegar cap.
+let pinsCarregats = false
+// S'ha destacat un lloc i encara falta desplegar-ne el pin. És un estat, i no
+// l'espera d'un 'moveend' concret, perquè el mapa també en llança a mig vol (si
+// canvia de mida, per exemple), quan els pins potser encara no hi són.
+let desplegamentPendent = false
 // Reajusta el mapa quan el contenidor canvia de mida (p. ex. la llista sota).
 let mapaRO: ResizeObserver | null = null
 
@@ -1595,51 +1602,70 @@ function creaPinLloc(l: Lloc): L.Marker {
   marker.bindPopup(linies.join('<br>'))
   // Sync mapa → llista: clicar el pin destaca la fila corresponent.
   marker.on('click', () => llocs.destaca(l.id))
+  // En agrupar-se i desagrupar-se, el pin es torna a dibuixar sense el ressalt.
+  marker.on('add', () => ressaltaPin(marker, l.id === llocs.llocDestacat))
   return marker
 }
 
-// Refà la capa de pins segons els resultats i el zoom actual. Idempotent.
+// Posa o treu els pins segons el zoom actual. Mentre es veuen, no es refan:
+// markercluster ja els agrupa i desagrupa sol en canviar de zoom.
 function actualitzaPins() {
   if (!mapa || props.modeJoc) return
-  capaPins ??= L.markerClusterGroup({
+  // Els pins són exclusius de Llocs (necessiten lat/lng; Agenda encara no en té).
+  const mostrar = !esAgenda.value && llocs.cercaFeta && mapa.getZoom() >= LLINDAR_PINS
+  if (!mostrar) treuPins()
+  else if (!capaPins) creaPins(mapa)
+}
+
+function creaPins(m: L.Map) {
+  pinsCarregats = false
+  const grup = L.markerClusterGroup({
     chunkedLoading: true, // insereix els markers per lots, sense bloquejar el fil
+    chunkProgress: (fets, total) => {
+      if (fets < total || grup !== capaPins) return
+      pinsCarregats = true
+      queueMicrotask(desplegaDestacat) // avisa just abans de dibuixar-los: cal esperar
+    },
     showCoverageOnHover: false, // sense el polígon de cobertura en passar per sobre
     maxClusterRadius: 55,
   })
-  capaPins.clearLayers()
-  pinsPerId = new Map()
-  // Els pins són exclusius de Llocs (necessiten lat/lng; Agenda encara no en té).
-  const mostrar = !esAgenda.value && llocs.cercaFeta && mapa.getZoom() >= LLINDAR_PINS
-  if (mostrar) {
-    for (const l of llocs.resultats) {
-      const marker = creaPinLloc(l)
-      marker.addTo(capaPins)
-      pinsPerId.set(l.id, marker)
-    }
-    if (!mapa.hasLayer(capaPins)) capaPins.addTo(mapa)
-  } else if (mapa.hasLayer(capaPins)) {
-    mapa.removeLayer(capaPins)
+  capaPins = grup
+  for (const l of llocs.resultats) {
+    const marker = creaPinLloc(l)
+    marker.addTo(grup)
+    pinsPerId.set(l.id, marker)
   }
-  aplicaDestacatPin()
+  grup.addTo(m)
 }
 
-// Ressalta el pin del lloc destacat (i n'obre el popup); treu el ressalt de la
-// resta. Idempotent: es crida cada cop que es refan els pins.
-function aplicaDestacatPin() {
+// Llença el grup sencer, sense buidar-lo amb clearLayers(): si zoomToShowLayer
+// l'està desplegant, deixa un avís pendent al 'moveend' del mapa que peta quan
+// troba els pins esborrats, i talla tots els que vénen darrere.
+function treuPins() {
+  capaPins?.remove()
+  capaPins = null
+  pinsPerId = new Map()
+  pinsCarregats = false
+}
+
+function ressaltaPin(marker: L.Marker, actiu: boolean) {
+  marker.getElement()?.classList.toggle('pin-lloc--destacat', actiu)
+  marker.setZIndexOffset(actiu ? 1000 : 0)
+}
+
+// Si hi ha un desplegament pendent i els pins ja hi són, ensenya el pin del lloc
+// destacat i n'obre el popup. Pot moure el mapa.
+function desplegaDestacat() {
+  if (!desplegamentPendent || !capaPins || !pinsCarregats) return
+  desplegamentPendent = false
   const id = llocs.llocDestacat
-  pinsPerId.forEach((marker, mid) => {
-    const actiu = mid === id
-    marker.getElement()?.classList.toggle('pin-lloc--destacat', actiu)
-    marker.setZIndexOffset(actiu ? 1000 : 0)
-  })
-  if (id == null) return
-  const marker = pinsPerId.get(id)
-  if (!marker || !capaPins) return
+  const marker = id == null ? undefined : pinsPerId.get(id)
+  if (!marker) return
   // Amb clustering el pin pot estar amagat dins un clúster: el despleguem (fa
-  // zoom o spiderfy si cal) i, quan és visible, li posem el ressalt i n'obrim el
-  // popup. Si ja es veu, el callback s'executa de seguida sense moure el mapa.
+  // zoom o spiderfy si cal) i, quan és visible, n'obrim el popup. Si ja es veu,
+  // el callback s'executa de seguida sense moure el mapa.
   capaPins.zoomToShowLayer(marker, () => {
-    marker.getElement()?.classList.add('pin-lloc--destacat')
+    if (llocs.llocDestacat !== id) return // mentrestant se n'ha destacat un altre
     marker.openPopup()
   })
 }
@@ -1744,6 +1770,7 @@ onMounted(() => {
   mapa.on('moveend', () => {
     const { lat, lng } = mapa!.getCenter()
     mapaStore.actualitzaCentre(lat, lng)
+    desplegaDestacat()
   })
 
   carregaMascaraCatalunya()
@@ -1819,6 +1846,7 @@ watch(
     ] as const,
   () => {
     actualitzaEstilsTotes()
+    treuPins()
     actualitzaPins()
   }
 )
@@ -1834,11 +1862,13 @@ watch(
     const desti = L.latLng(lloc.lat, lloc.lng)
     const foraDeVista =
       mapa.getZoom() < LLINDAR_PINS || !mapa.getBounds().pad(-0.15).contains(desti)
+    pinsPerId.forEach((marker, mid) => ressaltaPin(marker, mid === id))
     if (foraDeVista) {
       mapa.flyTo(desti, Math.max(mapa.getZoom(), LLINDAR_PINS + 1), { duration: 0.6 })
-      mapa.once('moveend', actualitzaPins)
+      desplegamentPendent = true // en arribar-hi: vegeu el 'moveend' del mapa
     } else {
-      aplicaDestacatPin()
+      desplegamentPendent = true
+      desplegaDestacat()
     }
   }
 )
