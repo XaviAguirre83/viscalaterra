@@ -201,7 +201,7 @@ async function datesEventOn(pagina: string): Promise<DataEventOn[]> {
 }
 
 // Identificador de la imatge → la seva adreça.
-async function adrecesDImatges(web: string, ids: string[]): Promise<Map<string, string>> {
+export async function adrecesDImatges(web: string, ids: string[]): Promise<Map<string, string>> {
   const adreces = new Map<string, string>()
   for (let i = 0; i < ids.length; i += 100) {
     const include = ids.slice(i, i + 100).join(',')

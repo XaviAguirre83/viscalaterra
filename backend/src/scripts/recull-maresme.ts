@@ -44,6 +44,7 @@ import {
   type Entrada,
   type WebNoticies,
 } from './agenda-fitxes'
+import { filtreDeFitxes } from './agenda-directes'
 import type { Comarca } from './agenda-recull'
 import { MESOS } from './dates-catala'
 import { diaDesDeUtc, horaDe, horaDesDeUtc, netejaHores } from './hores'
@@ -104,59 +105,11 @@ const AMB_PLONE: Record<string, MunicipiPlone> = {
 // El que no és cap acte: serveis, tràmits, inscripcions i cursos de tot l'any.
 const SERVEIS =
   /\b(banca|bancaria) mobil\b|deixalleria|unitat mobil|recollida (de tiquets|porta a porta)|\btancat\b|^canvi d.?horari|^ple (municipal|ordinari|extraordinari|de l)|sorteig public|^reunio interna|^cursos? temporada|^(obertes les )?(pre)?inscripcio|^nits d.?estudi|activitat permanent|^renovacio dni|^cita previa|^consell (d.?)?infants|^grup impulsor|^bus consum|^recollida d|^inici de la programacio|^cap nen sense joguina|^campanya nadal|^biblioteca can salvador de la placa/
-const ANULLAT = /\b(anul·?lad|cancel·?lad|suspes|ajornad)/
 
-// Una oferta de tot l'any (un museu obert, un club nàutic, un curs) no és un acte; una
-// exposició llarga, sí. A les biblioteques, un rang llarg és un club o un curs.
-const DIES_PERMANENT = 120
-const DIES_BIBLIOTECA = 60
-const EXPOSICIO = /\bexposicio|\bpessebre/
-
-function esPermanent(a: Acte): boolean {
-  const dies = (Date.parse(a.dataFi) - Date.parse(a.dataInici)) / 86_400_000
-  const limit = a.font === `${FONT}-biblioteques` ? DIES_BIBLIOTECA : DIES_PERMANENT
-  return dies > limit && !(EXPOSICIO.test(normalitza(a.titol)) && dies < 400)
-}
-
-// Els que ja han passat tampoc: no cal baixar-ne la fitxa.
-const noEsActe = (a: Acte): boolean => {
-  const titol = normalitza(a.titol)
-  return (
-    a.dataFi < new Date().toISOString().slice(0, 10) ||
-    !esActe(a) ||
-    SERVEIS.test(titol) ||
-    /servei d.?ocupacio/.test(normalitza(a.lloc ?? '')) ||
-    ANULLAT.test(titol) ||
-    esPermanent(a)
-  )
-}
-
-// «Festa de Sant Antoni Abat a Vilassar de Dalt» → «Festa de Sant Antoni Abat».
-function netejaTitular(titol: string, municipiCodi: string | null): string {
-  const net = netejaTitol(titol.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]+/gu, ' '))
-    // «MONÒLEG | Charlie Pee».
-    .replace(
-      /^(\p{Lu})(\p{Lu}+) \| /u,
-      (_, inicial: string, resta: string) => `${inicial}${resta.toLowerCase()}: `
-    )
-  const [, abans, poble] = /^(.+?),? (?:a|al) ((?:(?! a ).)+)$/i.exec(net) ?? []
-  const curt = abans && municipiCodi && municipiMaresme(poble ?? '') === municipiCodi ? abans : net
-  return curt === curt.toUpperCase() ? curt.charAt(0) + curt.slice(1).toLowerCase() : curt
-}
-
-// Un acte d'un sol dia amb hora i lloc va directe, i una exposició amb lloc també; la resta, per llegir.
-const esDirecte = (a: Acte) =>
-  !!a.lloc &&
-  (a.dataInici === a.dataFi ? !!a.horaInici : EXPOSICIO.test(normalitza(a.titol))) &&
-  !/ \+ |^(fira|mercat) de nadal|\bnadal a\b|\bactivitats de\b/i.test(a.titol)
-const directesOFitxes = (actes: Acte[]): Acte[] =>
-  actes
-    .filter((a) => !noEsActe(a))
-    .map((a) =>
-      esDirecte(a)
-        ? { ...a, titol: netejaTitular(a.titol, a.municipiCodi), cartell: null, text: null }
-        : perLlegir(a)
-    )
+const { noEsActe, netejaTitular, directesOFitxes } = filtreDeFitxes({
+  serveis: SERVEIS,
+  municipiDe: municipiMaresme,
+})
 
 // --------------------------------------------------------------------------
 // Turisme Maresme: les dades surten a la llista, en un JSON-LD que no és JSON vàlid.

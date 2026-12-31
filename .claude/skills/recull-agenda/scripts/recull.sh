@@ -27,6 +27,12 @@ case "$comarca $ordre" in
       sant-cebria vilassar-dalt tordera pineda premia-dalt noticies-diba noticies-premia-dalt
       biblioteques diputacio surtdecasa)
     ;;
+  'bergueda recull')
+    fonts=(avia baga berga borreda capolat casserres castell-areny castellar-nhug castellar-riu cercs
+      espunyola figols gisclareny guardiola montclar montmajor nou olvan pobla-lillet quar sagas saldes
+      sant-jaume sant-julia merles vallcebre vilada noticies-diba biblioteques diputacio femturisme
+      surtdecasa)
+    ;;
   *) fonts=() ;;
 esac
 if [ ${#fonts[@]} -gt 0 ]; then

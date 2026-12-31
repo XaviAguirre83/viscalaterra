@@ -3,7 +3,7 @@ name: recull-agenda
 description: >-
   Recollida setmanal de l'Agenda de les comarques que passen per la taula intermèdia (ara, la Val
   d'Aran, el Pallars Jussà, l'Alta Ribagorça, el Pallars Sobirà, l'Alt Urgell, la Cerdanya, el Ripollès, el
-  Baix Camp i el Maresme): recollir les fonts, llegir els cartells nous, decidir què és cada acte, publicar a staging i preguntar per Telegram només el que no se sap. Fes-la servir quan l'usuari
+  Baix Camp, el Maresme i el Berguedà): recollir les fonts, llegir els cartells nous, decidir què és cada acte, publicar a staging i preguntar per Telegram només el que no se sap. Fes-la servir quan l'usuari
   demani recollir, actualitzar o repassar aquestes agendes («recoge la agenda del Aran», «haz la
   recogida de esta semana», «¿hay actos nuevos en el Jussà?», «actualiza l'Alta Ribagorça»), encara que no s'esmenti cap skill. Per
   cobrir una comarca nova o arreglar-ne les fonts, agenda-comarca.
@@ -22,7 +22,7 @@ Les ordres es llancen des de l'arrel del repositori i van contra **staging**:
 ```
 
 La comarca és `vall-aran`, `pallars-jussa`, `alta-ribagorca`, `pallars-sobira`, `alt-urgell`, `cerdanya`,
-`ripolles`, `baix-camp` o `maresme`. Si l'usuari no en diu cap, fes-les totes, d'una en una.
+`ripolles`, `baix-camp`, `maresme` o `bergueda`. Si l'usuari no en diu cap, fes-les totes, d'una en una.
 
 | Ordre            | Què fa                                                                            |
 | ---------------- | --------------------------------------------------------------------------------- |
@@ -40,12 +40,14 @@ La clau la llegeix l'script: no obris el fitxer ni l'ensenyis.
 
 - **`✗ <font>`**: ha fallat. Els actes que ja en teníem es queden com estaven, i es pot continuar. A
   l'Alta Ribagorça, `vallboi` pot fallar sempre: la web bloqueja el servidor de staging.
-  A la Cerdanya, al Ripollès, al Baix Camp i al Maresme, l'script baixa abans des del portàtil les webs que també
+  A la Cerdanya, al Ripollès, al Baix Camp, al Maresme i al Berguedà, l'script baixa abans des del portàtil les webs que també
   bloquegen el servidor (cerdanya.org, ripoll.cat, i reus.cat, cambrils.cat,
   hospitalet-valldellors.cat, firareus.com i femturisme.cat): cal tenir en marxa el Docker del projecte. Si no pot, avisa i segueix
   sense, i aquelles fonts surten com a fallades.
   Al Baix Camp i al Maresme baixa també Surt de Casa, que triga uns vuit minuts. Al Maresme hi ha,
-  a més, totes les webs de la Diputació de Barcelona, que no respon al servidor.
+  a més, totes les webs de la Diputació de Barcelona, que no respon al servidor. Al Berguedà, també: gairebé
+  tots els ajuntaments (uns dos minuts).
+  Castell de l'Areny i Castellar del Riu fallen pel certificat caducat, fins que el renovin.
   Les notícies de Riudoms i de Capafonts fallen pel certificat, i no s'hi pot fer res.
 - **Cartells per llegir**: pas 2. **Per decidir**: pas 3.
 - **La seva font ja no els porta**: sortiran de l'Agenda. Si en són més de cinc, mira la web abans de
@@ -117,6 +119,11 @@ Del 9 de desembre al 10 de gener | | tota la comarca | Musèus dera Val d'Aran |
   diu l'ajuntament. Turisme posa de vegades l'any passat a les dates, i Argentona havia posat un any de
   més al Cap d'Any: compara-ho amb el text. «Els dissabtes del Tucu!» de Vilassar de Mar són un servei
   de cura, tret dels que porten taller.
+- Al Berguedà, gairebé tot és a Aquí Berguedà (`aqui-…`), però els programes sencers són als cartells de les
+  notícies dels ajuntaments (`noticia-…`): Bagà, Casserres, Guardiola, Puig-reig, Olvan i Vallcebre hi tenen
+  actes que no surten enlloc més. «31 de desembre, 00.30 h» és la matinada de l'1. Les fitxes de femturisme
+  (`fem-…`) són programes que ja tenim: llista buida. Els tallers de la Masia Escrigas són de negocis, i les
+  sortides del Consell Comarcal es fan fora de la comarca.
 - Si falten molts mesos, posa-hi l'any («20 de setembre de 2027»): sense, es pot prendre pel que ja ha
   passat, i l'acte es perd sense cap avís.
 - Dos actes del mateix dia i poble s'ajunten si els títols comparteixen una paraula («Espai jove» i
