@@ -34,6 +34,7 @@ case "$comarca $ordre" in
       surtdecasa)
     ;;
   'solsones recull') fonts=(solsona noticies-solsona femturisme surtdecasa) ;;
+  'garrotxa recull') fonts=(femturisme surtdecasa) ;;
   *) fonts=() ;;
 esac
 if [ ${#fonts[@]} -gt 0 ]; then
