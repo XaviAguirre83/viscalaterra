@@ -1,7 +1,7 @@
 // Fitxes per llegir: el que porten les fonts d'una comarca quan el dia, l'hora i el lloc bons són al
 // cartell o al text. Els actes són els que hi diu, no la fitxa (vegeu agenda-recull.ts).
 
-import type { Acte } from './agenda-aparella'
+import type { Acte } from './acte'
 import { intenta, netejaTitol } from './agenda-comu'
 import { baixaText, NAVEGADOR, textNet, textPla } from './agenda-connectors'
 

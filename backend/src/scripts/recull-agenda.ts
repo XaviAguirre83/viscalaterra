@@ -12,7 +12,7 @@
 // Des de fora del servidor, el mateix es fa amb routes/recull.ts.
 
 import { pool } from '../db'
-import type { Acte } from './agenda-aparella'
+import type { Acte } from './acte'
 import { pregunta } from './agenda-dubtes'
 import { publicaComarca } from './agenda-publica'
 import { baixaFonts, recull, resol, resum, type Resolucio } from './agenda-recull'
@@ -20,6 +20,7 @@ import { ALT_URGELL } from './recull-alt-urgell'
 import { ALTA_RIBAGORCA } from './recull-alta-ribagorca'
 import { BAIX_CAMP } from './recull-baix-camp'
 import { CERDANYA } from './recull-cerdanya'
+import { MARESME } from './recull-maresme'
 import { PALLARS_JUSSA } from './recull-pallars-jussa'
 import { PALLARS_SOBIRA } from './recull-pallars-sobira'
 import { RIPOLLES } from './recull-ripolles'
@@ -34,6 +35,7 @@ const COMARQUES = [
   CERDANYA,
   RIPOLLES,
   BAIX_CAMP,
+  MARESME,
 ]
 
 async function textDeLEntrada(): Promise<string> {

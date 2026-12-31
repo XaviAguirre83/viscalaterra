@@ -14,7 +14,7 @@
 //  - Molló (Wix): notícies, i una pàgina fixa per a cada festa, amb el cartell de l'any.
 //  - Generalitat i Surt de Casa.
 
-import type { Acte } from './agenda-aparella'
+import type { Acte } from './acte'
 import {
   baixaPlone,
   decodeEntitats,

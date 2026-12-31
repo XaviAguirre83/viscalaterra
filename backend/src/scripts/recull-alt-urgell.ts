@@ -12,7 +12,7 @@
 //  - Generalitat, Pirineja i Surt de Casa: per llegir, menys la primera. El programa de Nadal de la Seu
 //    és un PDF que enllacen totes dues.
 
-import type { Acte } from './agenda-aparella'
+import type { Acte } from './acte'
 import { baixaPlone, esActe, netejaTitol, normalitza, type MunicipiPlone } from './agenda-comu'
 import { baixaPirineja, baixaSurtdecasa } from './agenda-agregadors'
 import {

@@ -17,7 +17,7 @@ setmanal de Torisme Val d'Aran té lector propi.
 - No hi ha cap IA ni cap servei extern: són regles sobre el text i la maquetació.
 - El dia de la setmana es comprova amb la data. Si no quadren, l'acte no surt.
 - Un programa es tanca setmanes abans. Per això només afegeix actes: si l'acte ja surt en una altra
-  font, s'hi afegeix l'enllaç i prou (`agenda-aparella.ts`).
+  font, s'hi afegeix l'enllaç i prou (`agenda-recull.ts`).
 - Al registre de l'importador, un `?` és un acte que s'ha deixat perquè hi havia dubtes, i un `✗`
   és un programa sencer que no s'ha entès o que només és una imatge.
 - **Cada poble maqueta el seu a la seva manera.** Dels 22 programes que el lector no havia vist mai,

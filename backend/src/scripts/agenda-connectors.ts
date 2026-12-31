@@ -19,7 +19,7 @@ import {
   type EsdevenimentCru,
   type MunicipiPlone,
 } from './agenda-comu'
-import type { Acte } from './agenda-aparella'
+import type { Acte } from './acte'
 import { datesProperes, type DataText } from './dates-catala'
 import { diaDesDeUtc, horaDe, horaDesDeUtc, netejaHores } from './hores'
 import { fetchAmbReintents } from './xarxa'
@@ -79,8 +79,6 @@ export interface FontTribe {
   prefix?: string
   // null: sense municipi segur; undefined: és fora de la comarca i no es desa.
   municipi: (lloc: LlocTribe, organitzador: string) => string | null | undefined
-  // Subtemes de cada categoria de la web (només compten si el títol no en dona).
-  subtemes?: Record<string, string[]>
 }
 
 interface ActeTribe {
@@ -139,7 +137,6 @@ export async function baixaTribe(f: FontTribe, avui: string): Promise<Esdevenime
         fontId: `${f.prefix ?? 'tec'}-${idTribe(a)}`,
         fontNom: f.fontNom,
         fontUrl: a.url,
-        subtemesFont: [...new Set((a.categories ?? []).flatMap((c) => f.subtemes?.[c.slug] ?? []))],
         cartell: cartellTribe(a),
         text: textNet(a.description ?? ''),
       })

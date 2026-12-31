@@ -19,7 +19,7 @@
 // Les notícies de Riudoms i Capafonts fallen perquè tenen el certificat incomplet o caducat: tornaran
 // quan ho arreglin. Colldejou i Montbrió, amb el mateix problema, no hi són.
 
-import type { Acte } from './agenda-aparella'
+import type { Acte } from './acte'
 import { baixaCostaDaurada, baixaFemturisme, baixaSurtdecasa } from './agenda-agregadors'
 import {
   baixaPlone,
