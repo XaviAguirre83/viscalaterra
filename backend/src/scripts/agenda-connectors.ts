@@ -79,6 +79,10 @@ export interface FontTribe {
   prefix?: string
   // null: sense municipi segur; undefined: és fora de la comarca i no es desa.
   municipi: (lloc: LlocTribe, organitzador: string) => string | null | undefined
+  // Només els que comencen abans d'aquest dia: hi ha calendaris amb classes a més d'un any vista.
+  abansDe?: string
+  // Quins es queden, segons el títol i les categories. Sense, tots.
+  vol?: (titol: string, categories: string[]) => boolean
 }
 
 interface ActeTribe {
@@ -109,7 +113,8 @@ export async function baixaTribe(f: FontTribe, avui: string): Promise<Esdevenime
   // `ends_after` compta des de l'endemà: amb la data d'avui es perdrien els d'avui.
   const ahir = new Date(Date.parse(avui) - 86_400_000).toISOString().slice(0, 10)
   let url: string | undefined =
-    `${f.base}/wp-json/tribe/events/v1/events?per_page=50&ends_after=${ahir}`
+    `${f.base}/wp-json/tribe/events/v1/events?per_page=50&ends_after=${ahir}` +
+    (f.abansDe ? `&starts_before=${f.abansDe}` : '')
   while (url) {
     const dades = JSON.parse(await baixaText(url)) as {
       events: ActeTribe[]
@@ -120,6 +125,8 @@ export async function baixaTribe(f: FontTribe, avui: string): Promise<Esdevenime
       const organitzador = (a.organizer ?? []).map((o) => o.organizer ?? '').join(', ')
       const municipiCodi = f.municipi(lloc, netejaTitol(organitzador))
       if (municipiCodi === undefined) continue
+      const categories = (a.categories ?? []).map((c) => c.slug)
+      if (f.vol && !f.vol(netejaTitol(a.title), categories)) continue
       const dataInici = a.start_date.slice(0, 10)
       const dataFi = a.end_date.slice(0, 10)
       resultats.push({

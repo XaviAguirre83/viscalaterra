@@ -23,6 +23,7 @@ import { BERGUEDA } from './recull-bergueda'
 import { CERDANYA } from './recull-cerdanya'
 import { GARROTXA } from './recull-garrotxa'
 import { MARESME } from './recull-maresme'
+import { MOIANES } from './recull-moianes'
 import { PALLARS_JUSSA } from './recull-pallars-jussa'
 import { PALLARS_SOBIRA } from './recull-pallars-sobira'
 import { RIPOLLES } from './recull-ripolles'
@@ -42,6 +43,7 @@ const COMARQUES = [
   BERGUEDA,
   SOLSONES,
   GARROTXA,
+  MOIANES,
 ]
 
 async function textDeLEntrada(): Promise<string> {

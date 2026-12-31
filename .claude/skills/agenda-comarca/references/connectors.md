@@ -74,6 +74,8 @@ El que ja és comú i només cal cridar:
 
 - `ends_after`, o `start_date` i `end_date`, amb paginació. El seu iCal només porta els 6 propers.
 - Ja ho fa `baixaTribe`. Els `id` es repeteixen d'una web a l'altra: un `prefix` per web.
+- Si el calendari porta classes setmanals a més d'un any vista, `abansDe` hi posa un límit i `vol` tria
+  per títol i categoria (`recull-moianes.ts`). L'API pot no ser a l'arrel (`/agendacultural/wp-json/…`).
 - `ends_after=<dia>` compta des de l'endemà: per tenir els d'avui cal la data d'ahir.
 - Les repeticions tenen `id` provisionals (≥ 10.000.000) que canvien: s'identifiquen per l'enllaç.
 - El poble és a la `city` del recinte, i les categories fan de subtema quan el títol no diu què és.
