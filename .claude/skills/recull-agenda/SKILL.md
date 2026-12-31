@@ -3,7 +3,7 @@ name: recull-agenda
 description: >-
   Recollida setmanal de l'Agenda de les comarques que passen per la taula intermèdia (ara, la Val
   d'Aran, el Pallars Jussà, l'Alta Ribagorça, el Pallars Sobirà, l'Alt Urgell, la Cerdanya, el Ripollès, el
-  Baix Camp, el Maresme, el Berguedà, el Solsonès, la Garrotxa i el Moianès): recollir les fonts, llegir els cartells nous, decidir què és cada acte, publicar a staging i preguntar per Telegram només el que no se sap. Fes-la servir quan l'usuari
+  Baix Camp, el Maresme, el Berguedà, el Solsonès, la Garrotxa, el Moianès i el Lluçanès): recollir les fonts, llegir els cartells nous, decidir què és cada acte, publicar a staging i preguntar per Telegram només el que no se sap. Fes-la servir quan l'usuari
   demani recollir, actualitzar o repassar aquestes agendes («recoge la agenda del Aran», «haz la
   recogida de esta semana», «¿hay actos nuevos en el Jussà?», «actualiza l'Alta Ribagorça»), encara que no s'esmenti cap skill. Per
   cobrir una comarca nova o arreglar-ne les fonts, agenda-comarca.
@@ -23,7 +23,7 @@ Les ordres es llancen des de l'arrel del repositori i van contra **staging**:
 
 La comarca és `vall-aran`, `pallars-jussa`, `alta-ribagorca`, `pallars-sobira`, `alt-urgell`, `cerdanya`,
 `ripolles`, `baix-camp`, `maresme`, `bergueda`,
-`solsones`, `garrotxa` o `moianes`. Si l'usuari no en diu cap, fes-les totes, d'una en una.
+`solsones`, `garrotxa`, `moianes` o `llucanes`. Si l'usuari no en diu cap, fes-les totes, d'una en una.
 
 | Ordre            | Què fa                                                                            |
 | ---------------- | --------------------------------------------------------------------------------- |
@@ -41,14 +41,15 @@ La clau la llegeix l'script: no obris el fitxer ni l'ensenyis.
 
 - **`✗ <font>`**: ha fallat. Els actes que ja en teníem es queden com estaven, i es pot continuar. A
   l'Alta Ribagorça, `vallboi` pot fallar sempre: la web bloqueja el servidor de staging.
-  A la Cerdanya, al Ripollès, al Baix Camp, al Maresme, al Berguedà, al Solsonès, a la Garrotxa i al Moianès, l'script baixa abans des del portàtil les webs que també
+  A la Cerdanya, al Ripollès, al Baix Camp, al Maresme, al Berguedà, al Solsonès, a la Garrotxa, al Moianès i al Lluçanès, l'script baixa abans des del portàtil les webs que també
   bloquegen el servidor (cerdanya.org, ripoll.cat, i reus.cat, cambrils.cat,
   hospitalet-valldellors.cat, firareus.com i femturisme.cat): cal tenir en marxa el Docker del projecte. Si no pot, avisa i segueix
   sense, i aquelles fonts surten com a fallades.
   Al Baix Camp i al Maresme baixa també Surt de Casa, que triga uns vuit minuts. Al Maresme hi ha,
   a més, totes les webs de la Diputació de Barcelona, que no respon al servidor. Al Berguedà, també: gairebé
   tots els ajuntaments (uns dos minuts). Al Solsonès, l'Ajuntament de Solsona, femturisme i Surt de Casa. A la Garrotxa, femturisme i Surt de Casa. Al Moianès, tots els
-  ajuntaments menys Moià, el Consell Comarcal, la Diputació, femturisme i Surt de Casa. La web
+  ajuntaments menys Moià, el Consell Comarcal, la Diputació, femturisme i Surt de Casa. Al Lluçanès, el Google Calendar
+  de Prats, els altres ajuntaments menys Olost, la Diputació, femturisme i Surt de Casa. La web
   del Consell Comarcal del Solsonès respon 503 molt sovint: és cosa seva.
   Castell de l'Areny i Castellar del Riu fallen pel certificat caducat, fins que el renovin.
   Les notícies de Riudoms i de Capafonts fallen pel certificat, i no s'hi pot fer res.
@@ -137,6 +138,11 @@ Del 9 de desembre al 10 de gener | | tota la comarca | Musèus dera Val d'Aran |
   de l'«Agenda de…». Els actes de Moià i del Museu són en dos programes diferents: les seves dues exposicions
   de pessebres no són la mateixa. Les classes i els tallers setmanals no hi van; el bingo de Collsuspina, les
   sardanes de l'Estany i les caminades de Castellcir, sí.
+- Al Lluçanès, el gruix és al Consorci (`mec-…`), que posa 23.55 h quan el cartell diu 0.30 h: mana el cartell. El
+  Nadal és als programes de Prats (PDF), Alpens, Olost i Perafita (`noticia-…`), i totes les cavalcades, en una sola
+  fitxa del Consorci. Els espectacles del Cafè Teatre Orient (`orient-…`) porten l'hora i el preu al text. El cartell de
+  l'Escola de Salut té una data per poble. Les activitats setmanals de l'Espai Social de Prats i del SAIAR d'Olost no
+  hi van. Sant Agustí, Sant Boi, Sant Bartomeu del Grau i Sant Feliu Sasserra són d'altres comarques.
 - A la Garrotxa, gairebé tot és a Olot Cultura (`oc-…`), que arriba ja amb l'hora i mana sobre l'Ajuntament (`olot-…`).
   Els pobles tenen els programes als cartells de les notícies (`noticia-…`): Castellfollit, Besalú, Tortellà, Sant Jaume
   de Llierca i la Vall de Bianya. El de les Preses és un PDF a Oh! Garrotxa (`oh-…`), i el Nadal d'Olot, a Surt de Casa. Les

@@ -64,6 +64,8 @@ El que ja és comú i només cal cridar:
   exposicions i els pessebres. Sense la cadena `atts` de la pàgina, el calendari torna buit. Per defecte només
   dona 12 actes per dia: cal demanar-li un límit més alt.
 - El text net, a `/wp-json/wp/v2/mec-events/<id>`. Model: `recull-pallars-sobira.ts`.
+- Si les targetes del calendari ja porten l'hora i el recinte, `baixaSessionsMec` dona una sessió per dia
+  (`recull-llucanes.ts`). Demana els mesos d'un en un: tres alhora van donar un 400.
 - Abans de demanar fitxes, mira la pàgina d'agenda: hi ha webs que ja hi posen un JSON-LD per acte
   (la Selva del Camp). Compara'n l'hora amb la que es veu a la pàgina: a la Selva hi va una hora de més.
 - Vista de mosaic (`mecTileView`): POST a `admin-ajax.php` amb `action=mec_tile_load_month`,
@@ -141,6 +143,11 @@ El que ja és comú i només cal cridar:
 - El mateix enllaç acabat en `calendar.ics` és un iCal públic: `baixaPlone` amb `ical`. No porta
   adreça per acte (posa-hi `#<data>-<títol>`) i les repeticions (`RRULE`) no es despleguen.
 - Model: Campdevànol, a `recull-ripolles.ts`.
+
+## Google Calendar públic
+
+- `calendar.google.com/calendar/ical/<adreça>/public/basic.ics`: `baixaPlone` amb `ical` i `horesUtc`, perquè
+  dona les hores en UTC. Bloqueja el servidor (429). Model: Prats, a `recull-llucanes.ts`.
 
 ## JEvents (Joomla; `month.calendar`, `icalrepeat.detail`)
 

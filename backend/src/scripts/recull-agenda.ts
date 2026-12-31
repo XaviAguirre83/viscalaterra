@@ -22,6 +22,7 @@ import { BAIX_CAMP } from './recull-baix-camp'
 import { BERGUEDA } from './recull-bergueda'
 import { CERDANYA } from './recull-cerdanya'
 import { GARROTXA } from './recull-garrotxa'
+import { LLUCANES } from './recull-llucanes'
 import { MARESME } from './recull-maresme'
 import { MOIANES } from './recull-moianes'
 import { PALLARS_JUSSA } from './recull-pallars-jussa'
@@ -44,6 +45,7 @@ const COMARQUES = [
   SOLSONES,
   GARROTXA,
   MOIANES,
+  LLUCANES,
 ]
 
 async function textDeLEntrada(): Promise<string> {

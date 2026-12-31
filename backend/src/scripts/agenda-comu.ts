@@ -3,7 +3,7 @@
 // d'altres plataformes són a agenda-connectors.ts i els agregadors, a
 // agenda-agregadors.ts. Ho lliga tot agenda-recull.ts.
 
-import { horaDe, netejaHores, type Hores } from './hores'
+import { diaDesDeUtc, horaDe, horaDesDeUtc, netejaHores, type Hores } from './hores'
 import { fetchAmbReintents } from './xarxa'
 
 export interface EsdevenimentCru extends Hores {
@@ -36,6 +36,8 @@ export interface MunicipiPlone {
   ical?: string
   // Hi ha servidors que, al revés, tallen qui diu que és un navegador i no ho és.
   senseNavegador?: boolean
+  // El calendari dona les hores en UTC («…Z») i s'han de passar a la d'aquí (Google Calendar).
+  horesUtc?: boolean
 }
 
 // Desescapa les entitats HTML dels títols ('&#8211;', '&#039;'…). No hi ha cap
@@ -151,6 +153,14 @@ function dataICSaISO(valor: string): string | null {
   return m ? `${m[1]}-${m[2]}-${m[3]}` : null
 }
 
+// «20261231T225900Z» → «20261231T235900». Les que ja són locals es queden igual.
+const FORMAT_UTC = /^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)\d\dZ$/
+function utcALocal(valor: string): string {
+  const iso = valor.replace(FORMAT_UTC, '$1-$2-$3 $4:$5:00')
+  if (iso === valor) return valor
+  return `${diaDesDeUtc(iso)}T${horaDesDeUtc(iso)}00`.replace(/[-:]/g, '')
+}
+
 // L'últim dia d'una repetició (`RRULE`): el que diu o, si només diu quantes vegades, el més tard que
 // pot ser.
 const DIES_PERIODE: Record<string, number> = { DAILY: 1, WEEKLY: 7, MONTHLY: 31, YEARLY: 366 }
@@ -181,6 +191,10 @@ export async function baixaPlone(m: MunicipiPlone, font: string): Promise<Esdeve
   const resultats: EsdevenimentCru[] = []
   for (const vevent of parseICS(text)) {
     if (!vevent.UID || !vevent.SUMMARY || !vevent.DTSTART) continue
+    if (m.horesUtc) {
+      vevent.DTSTART = utcALocal(vevent.DTSTART)
+      if (vevent.DTEND) vevent.DTEND = utcALocal(vevent.DTEND)
+    }
     const dataInici = dataICSaISO(vevent.DTSTART)
     let dataFi = dataICSaISO(vevent.DTEND ?? vevent.DTSTART) ?? dataInici
     // En un acte de dia sencer, el DTEND d'iCal és l'endemà de l'últim dia.
