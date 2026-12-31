@@ -13,7 +13,7 @@
 //  - panxing.net (Cerdanya, Berguedà, Bages, Solsonès, Maresme): l'agenda del mes
 //    d'una comarca en una sola pàgina de text.
 
-import type { Acte } from './agenda-aparella'
+import type { Acte } from './acte'
 import {
   clauPoble,
   decodeEntitats,
@@ -27,7 +27,6 @@ import {
 } from './agenda-comu'
 import { baixaFitxa, baixaText, eventsLd, NAVEGADOR, textNet, textPla } from './agenda-connectors'
 import { perLlegir as fitxaPerLlegir } from './agenda-fitxes'
-import { classificaAgenda } from './classifica-agenda'
 import { datesEnCatala, datesProperes, endema, horariEnCatala, MESOS } from './dates-catala'
 import { horaDe, netejaHores } from './hores'
 import { actesDelPdf } from './programa-pdf'
@@ -290,8 +289,7 @@ export async function baixaSurtdecasa(
         })
       )
     }
-    const sencer = llegits.length === programes.length ? `pdf-${fitxaId}-` : undefined
-    resultats.push(...llegits.flat().map((a) => ({ ...a, programa: sencer })))
+    resultats.push(...llegits.flat())
 
     const programa = programaSurtdecasa(cru('programa'), o.avui)
     const sessions = dates.flatMap(({ dataInici, dataFi, hora }) => {
@@ -583,8 +581,6 @@ export async function baixaPanxing(
           fontNom: 'Pànxing',
           fontUrl: `${url}#${id}`,
           iniciDesconegut: !!fins,
-          // El tipus d'activitat fa de categoria: «QUINA» no vol dir res més.
-          subtemesFont: /^QUIN(?:A|ES|TOS?)\b/.test(tipus) ? ['jocs'] : classificaAgenda(tipus),
         })
       }
     }

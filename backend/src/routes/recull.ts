@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import path from 'node:path'
-import { Router } from 'express'
+import { json, Router } from 'express'
 
 // Porta per fer la recollida de l'Agenda des de fora del servidor (scripts/recull-agenda.ts). La fa
 // servir Claude, des de l'ordinador de l'usuari o des del núvol, que només pot sortir per HTTPS.
@@ -31,6 +31,9 @@ router.use((req, res, next) => {
   if (timingSafeEqual(empremta(req.get('x-agenda-clau') ?? ''), empremta(CLAU))) return next()
   res.status(401).type('text').send('La clau no és bona.\n')
 })
+
+// Les fonts que ha baixat el portàtil passen dels 100 kB de la resta de l'API.
+router.use(json({ limit: '2mb', inflate: false }))
 
 let enMarxa = false
 

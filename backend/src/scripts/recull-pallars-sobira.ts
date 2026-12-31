@@ -14,7 +14,7 @@
 //  - Cicle Gaudí (Sort i la Guingueta), Generalitat, Pirineja i Surt de Casa. Femturisme bloqueja el
 //    servidor.
 
-import type { Acte } from './agenda-aparella'
+import type { Acte } from './acte'
 import { baixaPlone, netejaTitol, normalitza, type MunicipiPlone } from './agenda-comu'
 import { baixaCicleGaudi, baixaPirineja, baixaSurtdecasa } from './agenda-agregadors'
 import {

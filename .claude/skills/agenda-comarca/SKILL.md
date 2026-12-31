@@ -7,7 +7,7 @@ description: >-
   o d'un municipi («ahora la Cerdanya», «seguimos con el Berguedà», «busca fuentes de agenda de
   Tremp», «haz el integrador», «no salen eventos del Alt Urgell»), encara que no s'esmenti cap skill.
   Per a la recollida setmanal de la Val d'Aran, el Pallars Jussà, l'Alta Ribagorça, el Pallars
-  Sobirà, l'Alt Urgell, la Cerdanya, el Ripollès i el Baix Camp, recull-agenda.
+  Sobirà, l'Alt Urgell, la Cerdanya, el Ripollès, el Baix Camp i el Maresme, recull-agenda.
 ---
 
 # Agenda d'una comarca
@@ -28,8 +28,7 @@ Cada comarca es cobreix amb els mateixos cinc passos, en ordre:
 - Llegeix el document «Fonts d’agenda» i la memòria d'agendes: els criteris, les fonts de Catalunya i
   de província i les trampes conegudes ja hi són. L'enllaç del document no és al repositori (que és
   públic): és a la memòria `feedback-doc-fonts-agenda`; si no la tens, demana'l.
-- L'usuari sol treballar amb una sessió per comarca alhora. `programats.ts`, `backend/package.json`
-  i el document són compartits: rellegeix-los just abans d'editar, toca només la teva part i no
+- L'usuari sol treballar amb una sessió per comarca alhora. `recull-agenda.ts` i el document són compartits: rellegeix-los just abans d'editar, toca només la teva part i no
   comitegis la dels altres.
 
 ## 1. Pobles de cada municipi
@@ -88,63 +87,61 @@ i què descartes, i espera el vistiplau.
 
 ## 3. Integradors
 
-Un `backend/src/scripts/importa-agenda-<comarca>.ts` per comarca. Parteix de l'importador del
-Maresme: llista les fonts, i `agenda-importa.ts` fa la resta. Si necessites una funció que és dins un
-altre importador, mou-la a un fitxer comú en lloc de copiar-la. Si toques un fitxer comú, comprova que
-les altres comarques donen els mateixos actes: un assaig amb el codi de main i un amb el nou, dins
-d'una transacció que es desfà.
+Un `backend/src/scripts/recull-<comarca>.ts` per comarca, afegit a `COMARQUES` de `recull-agenda.ts`:
+la llista de fonts, els pobles (`pobles-<comarca>.ts`), els negocis coneguts i les paraules que no
+identifiquen cap acte. `agenda-recull.ts` fa la resta: ho desa tot a la taula intermèdia, ajunta els
+repetits i classifica el que les regles saben. Model: el Maresme, i per plataformes,
+`references/connectors.md`. Si necessites una funció que és dins una altra comarca, mou-la a un fitxer
+comú en lloc de copiar-la. Si toques un fitxer comú, comprova que les altres comarques donen els
+mateixos actes i les mateixes unions.
 
 - **Què hi entra i com s'etiqueta**: són els criteris de l'usuari, a `references/criteris.md`.
   Llegeix-los abans de filtrar o classificar res.
-- **No inventis**: sense municipi segur, `null`; sense hora fiable, `null`; sense subtema clar, cap.
-  Una dada falsa fa més mal que un buit.
-- **Tot passa per `classificaAgenda`**. El que no sap classificar arriba a l'usuari per Telegram:
-  decidir-ho és cosa seva.
+- **No inventis**: sense municipi segur, `null`; sense hora fiable, `null`. Una dada falsa fa més mal
+  que un buit.
+- El que no diu el dia, l'hora o el lloc en un camp propi és una **fitxa per llegir** (`perLlegir`): la
+  llegeix Claude, amb el cartell. També les notícies dels ajuntaments (`baixaNoticies`).
+- Una fitxa torna a sortir si li canvia el text: `agenda-textos.ts` ha de saber quin tros de la pàgina
+  és el contingut. Fes dues recollides seguides: la segona no n'ha de tornar a demanar cap. A Turisme
+  Maresme, els pobles del costat sortien cada vegada en un altre ordre.
 - Un **subtema nou** el decideix l'usuari. Va a `categories.ts` i als quatre idiomes del frontend, i a
   `cataleg-agenda.ts`; ho comprova `npx tsx src/scripts/comprova-cataleg-subtemes.ts`, des de
   `backend/` i fora del contenidor (a dins no hi ha `frontend/`).
-- **Canviar una etiqueta de lloc** demana també una migració (com la 009): les importacions n'afegeixen
-  als actes que ja hi són, però no en treuen cap.
-- **Repetits** amb `desaContrastat`: mana la informació més completa, sigui
-  del nivell que sigui, i no es barregen camps.
-- **Idempotent**: `font_id` estable amb el prefix del mecanisme; `font` és `agenda-<comarca>`
-  (municipals), `…-comarcal`, `…-generalitat` o la de cada agregador. Els actes passats no s'esborren.
-- Un acte repetit és **una fila per data**; les dates noves hereten la classificació i no tornen a
-  avisar.
-- Una font que falla no atura les altres, i les baixades van fora de la transacció.
-- Una data mal publicada es corregeix a `CORRECCIONS`, dins l'importador: si només es toca la BD, la
-  importació setmanal la trepitja.
-- **Un filtre nou no treu el que ja s'havia desat**: passa els actes que descarta per
-  `retiraDescartats` (`agenda-comu.ts`); si no, segueixen a l'Agenda.
-- **Un acte solt d'un negoci** el treu l'usuari amb el botó «Negoci privat» de l'avís de Telegram. El
-  filtre a l'importador cal per als que ja surten classificats, perquè no n'arriba cap avís.
+- **Idempotent**: `font_id` estable amb el prefix del mecanisme; `font` és `agenda-<comarca>-<font>`.
+- Un acte repetit és **una fila per data**.
+- Una font que falla no atura les altres.
+- **Prova cada font també des del servidor**: les webs que el bloquegen les baixa el portàtil
+  (`recull.sh`, a la skill `recull-agenda`). No ens saltem cap bloqueig.
 
-També: capçalera del fitxer amb els mecanismes i les trampes, script a `backend/package.json` i tasca
-a `programats.ts` (dilluns, el següent forat de 10 minuts).
+També: capçalera del fitxer amb els mecanismes i les trampes.
 
 ## 4. Buscar els actes amb totes les fonts
 
-La importació escriu a la BD local i, si hi ha Telegram configurat, hi envia un resum.
+En local, amb les ordres de `recull-agenda` contra la BD del portàtil:
 
 ```bash
-docker compose exec backend npx tsc --noEmit
+docker compose exec -T backend npx tsc --noEmit
 npx prettier --check backend/src/scripts
-docker compose exec backend npm run importa-agenda-<comarca>     # dues vegades
+docker compose exec -T backend npm run -s recull-agenda -- <comarca>                        # recull
+docker compose exec -T backend npm run -s recull-agenda -- <comarca> --resol < fitxer.json  # lectures i decisions
+docker compose exec -T backend npm run -s recull-agenda -- <comarca> --publica
 docker compose exec -T db sh -c 'psql -U "$DB_APP_USER" -d "$POSTGRES_DB" -v comarca=NN -v slug=<comarca>' \
   < .claude/skills/agenda-comarca/scripts/comprova.sql
 ```
 
-- **Totes les fonts**: cada font del document o és a l'importador o està descartada amb motiu, i el
-  log diu quants actes dona cadascuna.
+Llegeix els cartells i decideix què és cada acte com diu la skill `recull-agenda` (passos 2 i 3).
+
+- **Totes les fonts**: cada font del document o és a la recollida o està descartada amb motiu, i el
+  resum diu quants actes dona cadascuna.
 - **Fins on arriba cada font**: si els actes s'aturen a final de mes o d'any, probablement és la
   finestra per defecte del calendari i en falten. Demana el rang explícitament.
-- La segona execució no ha de crear cap fila.
-- Al log, revisa `⇄` (és de debò el mateix acte?) i `⚠` (dades que no coincideixen); a la consulta,
-  els possibles repetits.
-- Mira si hi ha actes municipals que la comarcal no té, i al revés.
+- Al resum, revisa «Repetits que no diuen el mateix». A la taula, mira també les unions de títols
+  diferents (és de debò el mateix acte?) i els possibles repetits que han quedat separats.
+- Una data que ja és lluny pot ser un error de la font: el Cap d'Any d'Argentona sortia amb un any de
+  més.
 - Obre 5–10 actes a la web d'origen i compara data, hora, lloc i municipi.
-- Cerca com un usuari: On? = la comarca, sense Què? i amb un. Cap resultat és un error encara que
-  l'importador digui ✓.
+- Ensenya la llista a l'usuari i publica en local amb el seu sí.
+- Cerca com un usuari: On? = la comarca, sense Què? i amb un. Cap resultat és un error.
 
 ```bash
 curl -s -X POST http://localhost:3000/api/esdeveniments/cerca -H 'Content-Type: application/json' \
@@ -153,22 +150,13 @@ curl -s -X POST http://localhost:3000/api/esdeveniments/cerca -H 'Content-Type: 
 
 ## 5. Omplir l'agenda
 
-Primer informa: actes per font, municipis sense cap, actes sense classificar, conflictes entre fonts i
-dubtes. Commit, PR i desplegament, només amb el permís de l'usuari.
+Primer informa: actes per font, municipis sense cap, conflictes entre fonts i dubtes. Commit, PR i
+desplegament, només amb el permís de l'usuari.
 
-1. Branca `feat/agenda-<comarca>`, PR, CI en verd, fusió.
+1. Branca `feat/agenda-<comarca>`, amb la comarca afegida a la skill `recull-agenda`. PR, CI en verd,
+   fusió.
 2. Actions → «Desplega a staging».
-3. Una comarca **sense cap acte** s'importa sola un minut després d'arrencar el servidor
-   (`programats.ts`; el `nom` de la tasca ha de ser el començament de `font`). Si ja en té, el botó no
-   executa l'importador: s'espera a dilluns o l'usuari el llança des del portàtil (demana la contrasenya
-   de sudo):
-   ```bash
-   ssh -t vlt-staging 'cd ~/viscalaterra && sudo docker compose -f docker-compose.prod.yml exec -T backend node dist/scripts/importa-agenda-<comarca>.js'
-   ```
-   Avisa'l abans: la primera importació pot enviar fins a 20 missatges de Telegram amb botons.
-4. Comprova la cerca a staging. A partir d'aquí l'actualitza la tasca setmanal.
-
-## En acabar
-
-Apunta a la memòria només el que no és obvi (decisions de l'usuari, incidències). Una plataforma o
-una trampa nova s'afegeix a `references/connectors.md`, perquè la comarca següent ja la trobi.
+3. La primera recollida a staging, amb `recull.sh` (skill `recull-agenda`): `recull`, `resol` amb els
+   mateixos fitxers de decisions i, amb el sí de l'usuari, `publica`.
+4. Comprova la cerca a staging i compara-ho amb local. A partir d'aquí s'actualitza cada setmana amb la
+   skill `recull-agenda`.

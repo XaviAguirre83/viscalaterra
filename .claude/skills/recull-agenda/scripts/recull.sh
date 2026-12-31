@@ -22,6 +22,11 @@ case "$comarca $ordre" in
   'cerdanya recull') fonts=(turisme) ;;
   'ripolles recull') fonts=(ripoll) ;;
   'baix-camp recull') fonts=(reus cambrils cambrils-noticies hospitalet fira-reus femturisme surtdecasa) ;;
+  'maresme recull')
+    fonts=(arenys-munt cabrils calella calella-pdf dosrius malgrat masnou montgat orrius sant-iscle
+      sant-cebria vilassar-dalt tordera pineda premia-dalt noticies-diba noticies-premia-dalt
+      biblioteques diputacio surtdecasa)
+    ;;
   *) fonts=() ;;
 esac
 if [ ${#fonts[@]} -gt 0 ]; then

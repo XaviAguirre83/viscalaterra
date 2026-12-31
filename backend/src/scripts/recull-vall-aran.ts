@@ -11,7 +11,7 @@
 //  - Els agregadors de sempre: Generalitat, Pirineja i Surt de Casa. Femturisme bloqueja el servidor i
 //    no hi aporta res de propi.
 
-import type { Acte } from './agenda-aparella'
+import type { Acte } from './acte'
 import { baixaPlone, decodeEntitats, netejaTitol, slug, type EsdevenimentCru } from './agenda-comu'
 import { baixaPirineja, baixaSurtdecasa } from './agenda-agregadors'
 import {

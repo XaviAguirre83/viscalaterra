@@ -4,12 +4,11 @@ Els camins de fitxer són a `backend/src/scripts/`.
 
 El que ja és comú i només cal cridar:
 
-- `agenda-importa.ts`: l'importador sencer quan hi ha moltes fonts (baixa, neteja, aparella, desa i
-  avisa). La comarca només hi posa la llista de fonts, els pobles i els criteris. Model: el Maresme.
+- `agenda-recull.ts`: la recollida sencera (baixa, desa a la taula intermèdia, ajunta els repetits i
+  classifica). La comarca només hi posa la llista de fonts, els pobles i els criteris.
 - `agenda-comu.ts`: iCal de Plone, noms de poble (`pobleExacte`; amb la
   llista de pobles de la comarca, `lectorDePobles`), què no és un acte (`esActe`),
-  `intenta`, el que es repeteix cada setmana (`limitaRepetits`: només els propers 90 dies) i els
-  repetits amb poques fonts (`desaContrastat`).
+  `intenta`, el que es repeteix cada setmana (`limitaRepetits`: només els propers 90 dies).
 - `agenda-connectors.ts`: `baixaTribe`, `baixaEventOn`, `baixaMec`, `eventsLd`, `baixaGeneralitat`, `baixaDiputacio` i
   `baixaDiputacioNova` (Tarragona) i `baixaDiputacioGirona`.
 - `agenda-connectors-barcelona.ts`: `baixaAgendaPhp`, `baixaWebDiba` i `baixaDadesDiba` (província de
@@ -19,8 +18,7 @@ El que ja és comú i només cal cridar:
 - `agenda-agregadors.ts`: costadaurada.info, femturisme, surtdecasa, pirineja, Cicle Gaudí i Pànxing.
 - `dates-catala.ts`: dates i hores escrites en text («Dies 29 de desembre i 4 de gener», «De 18.30 a
   20 h»), amb any o sense. `horariDinsText` troba l'horari enmig d'una descripció.
-- `agenda-aparella.ts`: repetits quan hi ha moltes fonts. Cada comarca hi posa els seus topònims a
-  les paraules genèriques: sense això ajunta actes que no tenen res a veure.
+- `agenda-textos.ts`: el text de cada fitxa, per saber si ha canviat des que es va llegir.
 
 ## Plone (molts ajuntaments; a Lleida sovint `<nom>.ddl.net`)
 
@@ -123,6 +121,7 @@ El que ja és comú i només cal cridar:
 
 - Gestor de nou ajuntaments del Maresme: `baixaAgendaPhp`. `?pag=N` només avança si es torna la galeta
   de sessió; sense, dona sempre la primera pàgina. No hi ha cap API.
+- Es llegeix a un any vista: hi ha cicles anunciats fins al desembre.
 - Un acte de diversos dies surt repetit cada dia; l'etiqueta «\*fins al» porta totes les dates i hores,
   sense any.
 
@@ -145,7 +144,7 @@ El que ja és comú i només cal cridar:
 - Una pàgina per mes (`…/month.calendar/2027/01/15/-`); el títol i l'hora són a l'etiqueta de cada
   acte, amb les entitats escapades dues vegades.
 - Model: Sant Joan de les Abadesses, a `recull-ripolles.ts`. Amb la vista de llista
-  (`list.events/-?start=10`), Teià, a `importa-agenda-maresme.ts`: l'hora és a la fitxa.
+  (`list.events/-?start=10`), Teià, a `recull-maresme.ts`: l'hora és a la fitxa.
 
 ## LSVR (`/wp-json/wp/v2/lsvr_event`)
 
@@ -173,7 +172,7 @@ El que ja és comú i només cal cridar:
   (`baixaPuigcerda`, a `recull-cerdanya.ts`).
 - El dia de la setmana serveix per comprovar la data: si no quadra, la font s'equivoca i l'acte no
   s'agafa.
-- «31 de desembre, 00.30 h» és la matinada del dia 1 (`agenda-importa.ts` ja ho arregla).
+- «31 de desembre, 00.30 h» és la matinada del dia 1.
 
 ## Cartells (un programa en PDF o en imatge)
 

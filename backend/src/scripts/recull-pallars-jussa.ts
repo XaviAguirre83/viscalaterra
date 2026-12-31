@@ -11,7 +11,7 @@
 //  - Les notícies de tots els ajuntaments: hi ha actes que no s'anuncien enlloc més.
 //  - Generalitat, Pirineja i Surt de Casa. Femturisme no porta res de la comarca.
 
-import type { Acte } from './agenda-aparella'
+import type { Acte } from './acte'
 import { baixaPlone, normalitza, type MunicipiPlone } from './agenda-comu'
 import { baixaPirineja, baixaSurtdecasa } from './agenda-agregadors'
 import {

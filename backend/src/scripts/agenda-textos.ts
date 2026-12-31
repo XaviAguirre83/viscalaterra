@@ -2,7 +2,7 @@
 // (agenda-recull.ts). Només compta el de l'acte mateix: els menús, els destacats i els actes
 // relacionats canvien cada dia. Les fonts que ja el baixen el posen a `text`; la resta, aquí.
 
-import type { Acte } from './agenda-aparella'
+import type { Acte } from './acte'
 import { intenta } from './agenda-comu'
 import { baixaFitxa, baixaText, textNet } from './agenda-connectors'
 
@@ -38,6 +38,14 @@ const CONTINGUTS = [
   /<div\s+class="tribe-events-single-event-description[\s\S]*?(?=<div\s+class="tribe-events tribe-common)/, // The Events Calendar
   /<div class="entry-content">[\s\S]*?(?=<div class="nav-posts )/, // Diputació de Girona
   /<div class="mec-single-event-description[\s\S]*?(?=<div class="mec-(?:event-social|events-meta))/, // Modern Events Calendar
+  /<div[^>]*id="readspeakerPage"[\s\S]*?<\/main>/, // Diputació de Barcelona, versió nova
+  /<div id="cos_info"[\s\S]*?(?=<div id="contingut_fotos"|<\/section>)/, // Diputació de Barcelona, versió vella
+  /<div class="detallagenda"[\s\S]*?(?=<div id="ALBUM"|<div id="PEU)/, // agenda.php
+  /field--name-field-date-smart[\s\S]*?<\/main>/, // Vilassar de Mar
+  /<div class="detalleEvento"[\s\S]*?(?=<div class="ratings-article")/, // Biblioteca Virtual (Diputació de Barcelona)
+  /<div id="column-1"[\s\S]*?journal-content-article[\s\S]*?(?=<div class="portlet-boundary)/, // Barcelona és molt més
+  /<div class="article container-fluid" id="articleRoot"[\s\S]*?(?=<footer|<\/main>)/, // Agenda Cultural de Catalunya
+  /<main class="main-content[\s\S]*?(?=<h2 id="prop"|<\/main>)/, // Turisme Maresme
 ]
 const ALHORA = 2 // pàgines d'una mateixa web: gairebé tots els ajuntaments comparteixen servidor
 

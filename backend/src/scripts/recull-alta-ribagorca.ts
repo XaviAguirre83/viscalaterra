@@ -11,7 +11,7 @@
 //    juny».
 //  - Pirineja, Surt de Casa i Generalitat. Femturisme no porta res de la comarca.
 
-import type { Acte } from './agenda-aparella'
+import type { Acte } from './acte'
 import { baixaPlone, netejaTitol, normalitza, slug, type MunicipiPlone } from './agenda-comu'
 import { baixaCicleGaudi, baixaPirineja, baixaSurtdecasa } from './agenda-agregadors'
 import { baixaGeneralitat, baixaText, NAVEGADOR, nomAjuntament, textPla } from './agenda-connectors'

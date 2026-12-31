@@ -9,7 +9,7 @@
 import { createHash } from 'node:crypto'
 import type { PoolClient } from 'pg'
 import { pool } from '../db'
-import type { Acte } from './agenda-aparella'
+import type { Acte } from './acte'
 import { esActe, intenta, normalitza, slug } from './agenda-comu'
 import { enTransaccio } from './agenda-publica'
 import { posaTextos } from './agenda-textos'
@@ -328,6 +328,8 @@ function apartaImprecisos(files: Fila[]): void {
   }
 }
 
+const comencaExposicio = (f: Fila) => /^\W*exposici/i.test(f.titol)
+
 // L'última lectura d'una font no el portava, i sí que en portava de més tard. El PDF d'activitats
 // només diu les de la setmana: els de més endavant que ja hi van sortir continuen valent.
 //
@@ -385,9 +387,17 @@ function ajuntaRepetits(files: Fila[], c: Comarca, antics: Set<Fila>): void {
     return petit.size === gran.size || [...petit].some((m) => !RECINTES_GENERICS.has(m))
   }
 
+  function esDUnaExposicio(expo: Fila, f: Fila): boolean {
+    if (expo.dataFi === expo.dataInici || f.dataFi !== f.dataInici) return false
+    return /inaugura/i.test(f.titol) || (comencaExposicio(expo) && !comencaExposicio(f))
+  }
+
   function mateixActe(a: Fila, b: Fila): boolean {
     if (!a.municipi || a.municipi !== b.municipi) return false
     if (a.dataInici > b.dataFi || b.dataInici > a.dataFi) return false
+    // El que es fa un sol dia mentre dura una exposició no és l'exposició, encara que en parli: la
+    // inauguració i la visita guiada tenen el seu dia i la seva hora.
+    if (esDUnaExposicio(a, b) || esDUnaExposicio(b, a)) return false
     // Els actes d'un mateix cartell són tots diferents.
     if (a.font === b.font && fitxaDe(a) && fitxaDe(a) === fitxaDe(b)) return false
     const [x, y] = [dades.get(a)!, dades.get(b)!]
@@ -398,10 +408,15 @@ function ajuntaRepetits(files: Fila[], c: Comarca, antics: Set<Fila>): void {
     // Tampoc dos actes que una mateixa agenda anuncia a hores diferents («Cavalcada de Reis» i «Quinto
     // de la Nit de Reis»).
     if (distancia && a.font === b.font && !fitxaDe(a) && !fitxaDe(b)) return false
-    if ([...x.titol].some((m) => y.titol.has(m))) return true
+    if (titolComu(a, b)) return true
+    // Dos títols que no s'assemblen a la mateixa agenda són dos actes, encara que coincideixin.
+    if (a.font === b.font && !fitxaDe(a) && !fitxaDe(b)) return false
     // Títols que no s'assemblen («Pellicula gratuïta», «Solo en casa»).
     return distancia !== null && distancia <= 30 && mateixLloc(x.lloc, y.lloc)
   }
+
+  const titolComu = (a: Fila, b: Fila) =>
+    [...dades.get(a)!.titol].some((m) => dades.get(b)!.titol.has(m))
 
   const completesa = (f: Fila) =>
     [f.horaInici, f.horaFi, dades.get(f)!.lloc.size].filter(Boolean).length
@@ -423,7 +438,9 @@ function ajuntaRepetits(files: Fila[], c: Comarca, antics: Set<Fila>): void {
     )
   const principals: Fila[] = []
   for (const f of actes) {
-    const p = principals.find((p) => mateixActe(p, f))
+    const iguals = principals.filter((p) => mateixActe(p, f))
+    // El que també s'hi assembla pel títol, abans que el que només coincideix d'hora i de lloc.
+    const p = iguals.find((p) => titolComu(p, f)) ?? iguals[0]
     if (!p) {
       principals.push(f)
       continue

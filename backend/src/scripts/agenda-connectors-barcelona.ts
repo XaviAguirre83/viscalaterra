@@ -7,7 +7,7 @@
 // El servidor de staging no arriba a res del que allotja la Diputació: vegeu el
 // document de pendents.
 
-import type { Acte } from './agenda-aparella'
+import type { Acte } from './acte'
 import {
   decodeEntitats,
   espera,
@@ -17,7 +17,6 @@ import {
   type MunicipiPlone,
 } from './agenda-comu'
 import { baixaFitxa, baixaText, NAVEGADOR, nomAjuntament, textPla } from './agenda-connectors'
-import { PER_A_NENS } from './classifica-agenda'
 import { horariEnCatala, MESOS } from './dates-catala'
 import { horaDe, netejaHores, type Hores } from './hores'
 import { fetchAmbReintents } from './xarxa'
@@ -42,33 +41,6 @@ function numMes(text: string): number {
 // agenda.php: un llistat per dies, amb una pàgina per `pag` (que només avança si
 // es torna la galeta de sessió). Un acte de diversos dies hi surt cada dia, i
 // l'etiqueta de «fins al» en porta totes les dates.
-
-// El tipus d'acte que en diu la font, per quan el títol no diu què és.
-const TIPUS: Record<string, string> = {
-  cinema: 'cinema',
-  exposicio: 'exposicio',
-  musica: 'concert',
-  concert: 'concert',
-  teatre: 'teatre',
-  dansa: 'dansa',
-  conferencia: 'xerrada',
-  xerrada: 'xerrada',
-  'visita guiada': 'visita-guiada',
-  'ruta guiada': 'visita-guiada',
-  'jocs de taula': 'jocs',
-  'lhora del conte': 'contacontes',
-  'la petita hora del conte': 'contacontes',
-  'festa popular': 'festa',
-  'cultura popular': 'cultura-popular',
-  'festes i tradicions': 'cultura-popular',
-}
-
-// Amb més de tres tipus, la font els ha marcat gairebé tots i no en diu cap.
-export function subtemesDeTipus(tipus: string): string[] {
-  const parts = normalitza(tipus).split(/\s*,\s*| - /)
-  if (parts.length > 3) return []
-  return parts.flatMap((nom) => TIPUS[nom] ?? (PER_A_NENS.test(nom) ? 'nens' : []))
-}
 
 const NOMS_MES = MESOS.replace('marc', 'març').replace(/ /g, '|')
 
@@ -125,9 +97,8 @@ function campPhp(html: string, nom: RegExp): string {
   return textPla(valor)
 }
 const CAMP_LLOC = /Lloc|Ubicaci[óo]/
-const CAMP_TIPUS = /Tipus d(?:'|&#39;)acte/
 
-// Hi ha webs que només posen el lloc i el tipus a la fitxa (Canet, Llavaneres).
+// Hi ha webs que només posen el lloc a la fitxa (Canet, Llavaneres).
 async function completaPhp(actes: Acte[]): Promise<Acte[]> {
   const [primer] = actes
   if (!primer || primer.lloc) return actes
@@ -139,12 +110,7 @@ async function completaPhp(actes: Acte[]): Promise<Acte[]> {
   const html = new TextDecoder('windows-1252').decode(await res.arrayBuffer())
   // «Casal Jove , Passeig Mare de Déu de Montserrat, 45».
   const lloc = campPhp(html, CAMP_LLOC).replace(/ , .*$/, '') || null
-  const tipus = subtemesDeTipus(campPhp(html, CAMP_TIPUS))
-  return actes.map((a) => ({
-    ...a,
-    lloc,
-    subtemesFont: a.subtemesFont?.length ? a.subtemesFont : tipus,
-  }))
+  return actes.map((a) => ({ ...a, lloc }))
 }
 
 export async function baixaAgendaPhp(
@@ -153,7 +119,7 @@ export async function baixaAgendaPhp(
   avui: string
 ): Promise<Acte[]> {
   const vistos = new Map<string, Acte[]>()
-  const limit = mesesDespres(avui, 5)
+  const limit = mesesDespres(avui, 12)
   let galeta = ''
   for (let pagina = 0; pagina < 40; pagina++) {
     const url = `${m.base}/agenda.php${pagina ? `?pag=${pagina}` : ''}`
@@ -211,10 +177,6 @@ export async function baixaAgendaPhp(
         !horaInici || horaInici === horari?.horaInici ? (horari?.horaFi ?? null) : null,
         true
       )
-      // Al detall o, en algunes webs, just abans del títol.
-      const tipus =
-        camp(CAMP_TIPUS) ||
-        textPla([...abans.matchAll(/class=["']tipusdactes?["']>([^<]*)/gi)].at(-1)?.[1] ?? '')
       const base: Acte = {
         titol: textPla(brut),
         dataInici: data,
@@ -226,7 +188,6 @@ export async function baixaAgendaPhp(
         fontId: `php-${m.codi}-${id}`,
         fontNom: nomAjuntament(m.nom),
         fontUrl: `${m.base}/document.php?id=${id}`,
-        subtemesFont: subtemesDeTipus(tipus),
       }
       const [, dFi, mFi, aFi] = /fins al\s*(\d{1,2})-(\d{1,2})-(\d{4})/.exec(capcalera) ?? []
       const fi = aFi ? isoDe(dFi ?? '', mFi ?? '', aFi) : data
@@ -321,7 +282,7 @@ export async function baixaWebDiba(
       // L'enllaç de l'acte és el que porta el títol a dins, i no la imatge.
       const enllac = [...tros.matchAll(/<a\s[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].find(
         ([, url = '', text = '']) =>
-          /agenda\/[^"]+$/.test(url) && textPla(text) && !text.includes('<img')
+          /agenda[a-z-]*\/[^"]+$/.test(url) && textPla(text) && !text.includes('<img')
       )
       if (!enllac) continue
       const url = new URL(enllac[1] ?? '', m.base).href

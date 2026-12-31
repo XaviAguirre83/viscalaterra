@@ -16,7 +16,7 @@
 // Sense font pròpia: Llívia (la web bloqueja les peticions automàtiques) i Meranges (enllaça
 // cerdanya.org). Femturisme bloqueja el servidor i no hi afegeix res.
 
-import type { Acte } from './agenda-aparella'
+import type { Acte } from './acte'
 import {
   baixaPlone,
   esActe,

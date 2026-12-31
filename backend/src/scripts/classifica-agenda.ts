@@ -248,7 +248,7 @@ const DIADES: Record<string, string> = {
 
 // Un acte per a nens o per a tota la família és del tema «Nens i família», a més del que sigui
 // («Cinema familiar», «Correfoc infantil»). Una xerrada no: en parla, però és per als pares.
-export const PER_A_NENS =
+const PER_A_NENS =
   /\b(infantils?|mainada|nadons|nens i nenes|nenes i nens|familiars?|en familia|tota la familia|(amb|per a) (families|infants|nens))\b/
 const PER_ALS_GRANS =
   /\b(xerrada|conferencia|taula rodona|missa|misa|dol infantil|(conciliacio|descans|mediacio|violencia) familiar|constellacions familiars|familiars de)\b/
@@ -342,13 +342,4 @@ export function classificaAgenda(titol: string, contingut?: string): string[] {
   }
   if (PER_A_NENS.test(text) && !PER_ALS_GRANS.test(text)) trobats.add('nens')
   return senseTemaSobrer([...trobats])
-}
-
-// Les etiquetes del títol amb les de la categoria que hi posa la font, que compten quan el títol
-// no diu què és o només en diu el tema. Que és per a nens o famílies ho pot dir sempre («Boom!!
-// Un taller explosiu»).
-export function ambLaFont(delTitol: string[], deLaFont: string[] = []): string[] {
-  const nomesTema = delTitol.every((codi) => subtemesDe(codi).length)
-  const bones = nomesTema ? deLaFont : deLaFont.filter((codi) => codi === 'nens')
-  return senseTemaSobrer([...new Set([...delTitol, ...bones])])
 }

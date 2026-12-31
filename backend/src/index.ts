@@ -10,7 +10,6 @@ import esdevenimentsRouter from './routes/esdeveniments'
 import authRouter from './routes/auth'
 import recullRouter from './routes/recull'
 import { pool } from './db'
-import { iniciaTasquesProgramades } from './scripts/programats'
 import { iniciaBotTelegram } from './scripts/bot-telegram'
 
 const app = express()
@@ -70,12 +69,6 @@ app.use((req, res, next) => {
   res.status(403).json({ codi: 'origen_no_permes' })
 })
 
-// Límit explícit de payload (cap endpoint actual consumeix body gran).
-// inflate: false → rebutja (415) els cossos comprimits (gzip/deflate/br): el
-// frontend mai n'envia, i així cap client extern no posa a treballar els
-// descompressors de Node amb dades seves (p. ex. CVE-2026-111497, Brotli).
-app.use(express.json({ limit: '100kb', inflate: false }))
-
 // Rate limiting: protegeix el pool de Postgres i el stream de GeoJSON d'un DoS trivial.
 app.use(
   rateLimit({
@@ -85,6 +78,15 @@ app.use(
     legacyHeaders: false,
   })
 )
+
+// Abans del límit de payload: té el seu, que només val per a qui porta la clau.
+app.use('/api/recull', recullRouter)
+
+// Límit explícit de payload (cap altre endpoint consumeix body gran).
+// inflate: false → rebutja (415) els cossos comprimits (gzip/deflate/br): el
+// frontend mai n'envia, i així cap client extern no posa a treballar els
+// descompressors de Node amb dades seves (p. ex. CVE-2026-111497, Brotli).
+app.use(express.json({ limit: '100kb', inflate: false }))
 
 // Salut: 200 només si el procés respon I la BD també (SELECT 1); si no, 503. El
 // fa servir el healthcheck dels compose (el servidor web no arrenca fins que el
@@ -103,7 +105,6 @@ app.use('/api/territoris', territorisRouter)
 app.use('/api/geojson', geojsonRouter)
 app.use('/api/llocs', llocsRouter)
 app.use('/api/esdeveniments', esdevenimentsRouter)
-app.use('/api/recull', recullRouter)
 
 // Gestor d'errors centralitzat: registra internament i mai filtra detalls al client.
 // Els errors del client que llança express.json (JSON mal format → 400, cos massa
@@ -125,9 +126,6 @@ const server = app.listen(port, () => {
   console.log(`Backend escoltant al port ${port}`)
 })
 
-// Les tasques programades criden `dist/scripts/*.js`: només té sentit en
-// producció (en dev, amb tsx watch, dist/ no existeix o queda desactualitzat).
-if (process.env.NODE_ENV === 'production') iniciaTasquesProgramades()
 // No fa res si no hi ha cap bot configurat.
 iniciaBotTelegram()
 
