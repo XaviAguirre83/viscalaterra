@@ -33,6 +33,7 @@ case "$comarca $ordre" in
       sant-jaume sant-julia merles vallcebre vilada noticies-diba biblioteques diputacio femturisme
       surtdecasa)
     ;;
+  'solsones recull') fonts=(solsona noticies-solsona femturisme surtdecasa) ;;
   *) fonts=() ;;
 esac
 if [ ${#fonts[@]} -gt 0 ]; then

@@ -25,6 +25,7 @@ import { MARESME } from './recull-maresme'
 import { PALLARS_JUSSA } from './recull-pallars-jussa'
 import { PALLARS_SOBIRA } from './recull-pallars-sobira'
 import { RIPOLLES } from './recull-ripolles'
+import { SOLSONES } from './recull-solsones'
 import { VALL_ARAN } from './recull-vall-aran'
 
 const COMARQUES = [
@@ -38,6 +39,7 @@ const COMARQUES = [
   BAIX_CAMP,
   MARESME,
   BERGUEDA,
+  SOLSONES,
 ]
 
 async function textDeLEntrada(): Promise<string> {
