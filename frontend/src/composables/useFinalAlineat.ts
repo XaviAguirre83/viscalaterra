@@ -27,8 +27,8 @@ export function farcimentFinal(
 }
 
 // Manté el farciment al dia quan canvien la llista o l'alçada del que se'n veu.
-// El marge és el `scroll-padding-top` del CSS: on no n'hi ha (en pantalles
-// amples la llista no s'encaixa), no s'afegeix res.
+// El marge és el `scroll-padding-top` del CSS: on no n'hi ha (la llista no
+// s'encaixa), no s'afegeix res.
 export function useFinalAlineat(selectorFila: string) {
   const finestra = ref<HTMLElement | null>(null)
   const llista = ref<HTMLElement | null>(null)

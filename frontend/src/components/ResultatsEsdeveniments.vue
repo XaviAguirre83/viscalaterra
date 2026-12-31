@@ -5,7 +5,8 @@ import { useEsdevenimentsStore, type Esdeveniment } from '@/stores/esdeveniments
 import { useRedimensionaResultats } from '@/composables/useRedimensionaResultats'
 import { useFinalAlineat } from '@/composables/useFinalAlineat'
 import { infoSubtema } from '@/data/categories'
-import { COLOR_FALLBACK, COLOR_TEMA, ICONA_TEMA } from '@/data/estilTemes'
+import { estilTema } from '@/data/estilTemes'
+import FiltreTemes from '@/components/FiltreTemes.vue'
 
 // El separador arrossegable és comú amb ResultatsLlocs.vue (useRedimensionaResultats):
 // Llocs i Agenda es comporten igual en canviar de secció. El que canvia és el
@@ -28,7 +29,7 @@ const {
   computed(() => esdeveniments.fraccioLlista),
   esdeveniments.defineixFraccioLlista
 )
-// En mòbil, la llista s'atura sempre amb un esdeveniment sencer sota la data
+// La llista s'atura sempre amb un esdeveniment sencer sota la data
 // (scroll-snap, al CSS); això hi fa arribar també els últims.
 const { finestra: cos, llista, farciment } = useFinalAlineat('.resultats__fila')
 
@@ -79,10 +80,6 @@ function etiquetesTema(e: Esdeveniment) {
       tema: info.temaCodi,
       text: info.subtemaClau ? `${t(info.temaClau)} › ${t(info.subtemaClau)}` : t(info.temaClau),
     }))
-}
-
-function estilTema(codi: string): Record<string, string> {
-  return { '--tema-base': COLOR_TEMA[codi] ?? COLOR_FALLBACK }
 }
 </script>
 
@@ -146,36 +143,12 @@ function estilTema(codi: string): Record<string, string> {
           ✕
         </button>
       </header>
-      <div
+      <FiltreTemes
         v-if="!esdeveniments.carregant && esdeveniments.temesPresents.length > 0"
-        class="resultats__temes"
-        role="group"
-        :aria-label="$t('cercaAgenda.filtraPerTema')"
-      >
-        <button
-          v-for="tema in esdeveniments.temesPresents"
-          :key="tema.codi"
-          type="button"
-          class="resultats__tema"
-          :style="estilTema(tema.codi)"
-          :aria-pressed="esdeveniments.temesTriats.has(tema.codi)"
-          @click="esdeveniments.alternaTema(tema.codi)"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path v-for="(d, i) in ICONA_TEMA[tema.codi] ?? []" :key="i" :d="d" />
-          </svg>
-          {{ $t(tema.clau) }}
-          <span class="resultats__tema-n">{{ tema.n }}</span>
-        </button>
-      </div>
+        :temes="esdeveniments.temesPresents"
+        :triats="esdeveniments.temesTriats"
+        @alterna="esdeveniments.alternaTema"
+      />
     </div>
 
     <div
@@ -232,7 +205,7 @@ function estilTema(codi: string): Record<string, string> {
 <style scoped>
 /* Idèntic a ResultatsLlocs.vue: mateixa presentació visual per a les dues
    seccions. Si en algun moment calgués un ajust propi, es desacobla aquí.
-   De propi: els temes. */
+   De propi: l'agrupació per data. */
 .resultats {
   flex: 0 0 auto;
   display: flex;
@@ -249,71 +222,6 @@ function estilTema(codi: string): Record<string, string> {
 
 .resultats__capcalera {
   flex: 0 0 auto;
-}
-
-.resultats__temes {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--color-vora, #eceeea);
-  scrollbar-width: thin;
-}
-
-.resultats__tema {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border: 1px solid color-mix(in srgb, var(--tema-base) 45%, #fff);
-  border-radius: var(--radi-pastilla, 999px);
-  background: #fff;
-  color: color-mix(in srgb, var(--tema-base) 72%, #111);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background var(--mou-rapid, 0.13s),
-    color var(--mou-rapid, 0.13s);
-}
-
-.resultats__tema:hover {
-  background: color-mix(in srgb, var(--tema-base) 12%, #fff);
-}
-
-.resultats__tema[aria-pressed='true'] {
-  border-color: var(--tema-base);
-  background: var(--tema-base);
-  color: #fff;
-}
-
-.resultats__tema:focus-visible {
-  outline: 2px solid var(--tema-base);
-  outline-offset: 1px;
-}
-
-.resultats__tema svg {
-  width: 14px;
-  height: 14px;
-}
-
-.resultats__tema-n {
-  font-variant-numeric: tabular-nums;
-  opacity: 0.75;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .resultats__tema {
-    transition: none;
-  }
-}
-
-@media (max-width: 768px) {
-  .resultats__tema {
-    min-height: 36px;
-  }
 }
 
 .resultats__cap {
@@ -528,26 +436,26 @@ function estilTema(codi: string): Record<string, string> {
   text-decoration: underline;
 }
 
+/* En aturar-se, l'esdeveniment de dalt queda sencer i arran de la data
+   enganxada: per això la data té una alçada fixa, la mateixa que es descompta. */
+.resultats__cos {
+  --alt-data: 1.75rem;
+  scroll-snap-type: y mandatory;
+  scroll-padding-top: var(--alt-data);
+}
+
+.resultats__municipi {
+  box-sizing: border-box;
+  height: var(--alt-data);
+}
+
+.resultats__fila {
+  scroll-snap-align: start;
+}
+
 @media (max-width: 768px) {
   .resultats {
     max-height: 44%;
-  }
-
-  /* En aturar-se, l'esdeveniment de dalt queda sencer i arran de la data
-     enganxada: per això la data té una alçada fixa, la mateixa que es descompta. */
-  .resultats__cos {
-    --alt-data: 1.75rem;
-    scroll-snap-type: y mandatory;
-    scroll-padding-top: var(--alt-data);
-  }
-
-  .resultats__municipi {
-    box-sizing: border-box;
-    height: var(--alt-data);
-  }
-
-  .resultats__fila {
-    scroll-snap-align: start;
   }
 }
 </style>

@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import { computed, watch, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useLlocsStore, type Lloc } from '@/stores/llocs'
 import { emojiSubtema } from '@/data/subtemes'
+import { infoSubtema } from '@/data/categories'
+import { estilTema } from '@/data/estilTemes'
+import FiltreTemes from '@/components/FiltreTemes.vue'
 import { useRedimensionaResultats } from '@/composables/useRedimensionaResultats'
 import { useFinalAlineat } from '@/composables/useFinalAlineat'
 
 const llocs = useLlocsStore()
+const { t } = useI18n()
 // Separador arrossegable comú amb ResultatsEsdeveniments.vue (Agenda).
 const {
   collapsat,
@@ -21,7 +26,7 @@ const {
   computed(() => llocs.fraccioLlista),
   llocs.defineixFraccioLlista
 )
-// En mòbil, la llista s'atura sempre amb un lloc sencer sota el municipi
+// La llista s'atura sempre amb un lloc sencer sota el municipi
 // (scroll-snap, al CSS); això hi fa arribar també els últims.
 const { finestra: cos, llista, farciment } = useFinalAlineat('.resultats__fila')
 
@@ -29,13 +34,24 @@ const { finestra: cos, llista, farciment } = useFinalAlineat('.resultats__fila')
 // mantenint aquest ordre (un Map conserva l'ordre d'inserció).
 const grups = computed(() => {
   const m = new Map<string, Lloc[]>()
-  for (const l of llocs.resultats) {
+  for (const l of llocs.visibles) {
     const arr = m.get(l.municipiNom) ?? []
     arr.push(l)
     m.set(l.municipiNom, arr)
   }
   return [...m.entries()].map(([municipi, items]) => ({ municipi, items }))
 })
+
+// Etiqueta Tema › Subtema de cada lloc, com a l'Agenda.
+function etiquetaTema(l: Lloc) {
+  const info = infoSubtema(l.subtema, 'llocs')
+  if (!info) return null
+  const tema = t(info.temaClau)
+  return {
+    tema: info.temaCodi,
+    text: info.subtemaClau ? `${tema} › ${t(info.subtemaClau)}` : tema,
+  }
+}
 
 // Enllaç per obrir la ubicació a Google Maps (les coordenades sempre hi són).
 function urlGoogleMaps(l: Lloc): string {
@@ -86,52 +102,57 @@ watch(
     :style="estilAlcada"
     :aria-label="$t('cercaLlocs.titol')"
   >
-    <header
-      ref="capcalera"
-      class="resultats__cap"
-      @pointerdown="iniciaGest"
-      @click.capture="filtraClic"
-    >
-      <div
-        class="resultats__agafador"
-        role="separator"
-        tabindex="0"
-        aria-orientation="horizontal"
-        aria-controls="resultats-cos"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        :aria-valuenow="percentLlista"
-        :aria-label="$t('cercaLlocs.redimensiona')"
-        :title="$t('cercaLlocs.redimensiona')"
-        @keydown="teclaAgafador"
+    <div ref="capcalera" class="resultats__capcalera">
+      <header class="resultats__cap" @pointerdown="iniciaGest" @click.capture="filtraClic">
+        <div
+          class="resultats__agafador"
+          role="separator"
+          tabindex="0"
+          aria-orientation="horizontal"
+          aria-controls="resultats-cos"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          :aria-valuenow="percentLlista"
+          :aria-label="$t('cercaLlocs.redimensiona')"
+          :title="$t('cercaLlocs.redimensiona')"
+          @keydown="teclaAgafador"
+        />
+        <button
+          type="button"
+          class="resultats__toggle"
+          :aria-expanded="!collapsat"
+          aria-controls="resultats-cos"
+          @click="collapsat = !collapsat"
+        >
+          <span class="resultats__fletxa" :class="{ 'resultats__fletxa--obert': !collapsat }"
+            >▾</span
+          >
+          <span class="resultats__recompte">
+            <template v-if="llocs.carregant">{{ $t('cercaLlocs.cercant') }}</template>
+            <template v-else>
+              {{ $t('cercaLlocs.resultats', { n: llocs.visibles.length }, llocs.visibles.length) }}
+              <span v-if="llocs.totaCatalunya && !llocs.error" class="resultats__abast">{{
+                $t('cercaLlocs.totaCatalunya')
+              }}</span>
+            </template>
+          </span>
+        </button>
+        <button
+          type="button"
+          class="resultats__neteja"
+          :aria-label="$t('on.neteja')"
+          @click="llocs.neteja()"
+        >
+          ✕
+        </button>
+      </header>
+      <FiltreTemes
+        v-if="!llocs.carregant && llocs.temesPresents.length > 0"
+        :temes="llocs.temesPresents"
+        :triats="llocs.temesTriats"
+        @alterna="llocs.alternaTema"
       />
-      <button
-        type="button"
-        class="resultats__toggle"
-        :aria-expanded="!collapsat"
-        aria-controls="resultats-cos"
-        @click="collapsat = !collapsat"
-      >
-        <span class="resultats__fletxa" :class="{ 'resultats__fletxa--obert': !collapsat }">▾</span>
-        <span class="resultats__recompte">
-          <template v-if="llocs.carregant">{{ $t('cercaLlocs.cercant') }}</template>
-          <template v-else>
-            {{ $t('cercaLlocs.resultats', { n: llocs.total }, llocs.total) }}
-            <span v-if="llocs.totaCatalunya && !llocs.error" class="resultats__abast">{{
-              $t('cercaLlocs.totaCatalunya')
-            }}</span>
-          </template>
-        </span>
-      </button>
-      <button
-        type="button"
-        class="resultats__neteja"
-        :aria-label="$t('on.neteja')"
-        @click="llocs.neteja()"
-      >
-        ✕
-      </button>
-    </header>
+    </div>
 
     <div
       v-show="!collapsat"
@@ -182,6 +203,12 @@ watch(
               <span v-else class="resultats__nom">{{ l.nom }}</span>
             </div>
 
+            <p v-if="etiquetaTema(l)" class="resultats__etiquetes">
+              <span class="resultats__etiqueta" :style="estilTema(etiquetaTema(l)!.tema)">{{
+                etiquetaTema(l)!.text
+              }}</span>
+            </p>
+
             <a
               class="resultats__ubicacio"
               :href="urlGoogleMaps(l)"
@@ -230,6 +257,10 @@ watch(
 /* Replegat: només es veu la capçalera (el cos s'amaga amb v-show). */
 .resultats--collapsat {
   max-height: none;
+}
+
+.resultats__capcalera {
+  flex: 0 0 auto;
 }
 
 /* Tota la barra és el separador arrossegable (vegeu iniciaGest); el ✕ no. */
@@ -420,6 +451,21 @@ watch(
   line-height: 1;
 }
 
+.resultats__etiquetes {
+  display: flex;
+  margin: 3px 0;
+  padding-left: 36px;
+}
+
+.resultats__etiqueta {
+  padding: 1px 7px;
+  border-radius: var(--radi-pastilla, 999px);
+  background: color-mix(in srgb, var(--tema-base) 12%, #fff);
+  color: color-mix(in srgb, var(--tema-base) 72%, #111);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
 .resultats__nom {
   min-width: 0;
   font-size: var(--text-sm);
@@ -489,30 +535,30 @@ watch(
   text-decoration: underline;
 }
 
+/* En aturar-se, el lloc de dalt queda sencer i arran del municipi enganxat:
+   per això el municipi té una alçada fixa, la mateixa que es descompta, i un
+   nom massa llarg es talla en lloc d'ocupar dues línies. */
+.resultats__cos {
+  --alt-municipi: 1.75rem;
+  scroll-snap-type: y mandatory;
+  scroll-padding-top: var(--alt-municipi);
+}
+
+.resultats__municipi {
+  box-sizing: border-box;
+  height: var(--alt-municipi);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resultats__fila {
+  scroll-snap-align: start;
+}
+
 @media (max-width: 768px) {
   .resultats {
     max-height: 44%;
-  }
-
-  /* En aturar-se, el lloc de dalt queda sencer i arran del municipi enganxat:
-     per això el municipi té una alçada fixa, la mateixa que es descompta, i un
-     nom massa llarg es talla en lloc d'ocupar dues línies. */
-  .resultats__cos {
-    --alt-municipi: 1.75rem;
-    scroll-snap-type: y mandatory;
-    scroll-padding-top: var(--alt-municipi);
-  }
-
-  .resultats__municipi {
-    box-sizing: border-box;
-    height: var(--alt-municipi);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .resultats__fila {
-    scroll-snap-align: start;
   }
 
   .resultats__localitza {

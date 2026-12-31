@@ -90,3 +90,31 @@ describe('llocs — enllaços que venen de datasets externs', () => {
     expect(s.resultats[0]?.fontUrl).toBe('https://analisi.transparenciacatalunya.cat/d/8gmd-gz7i')
   })
 })
+
+describe('llocs — subfiltre per tema', () => {
+  it('filtra els resultats i els municipis, i una cerca nova el treu', async () => {
+    const llocs = [
+      { id: 1, subtema: 'cap', municipiCodi: '080193' },
+      { id: 2, subtema: 'font', municipiCodi: '170792' },
+    ]
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn<typeof fetch>()
+        .mockImplementation(async () => new Response(JSON.stringify({ total: 2, llocs })))
+    )
+    const s = useLlocsStore()
+    await s.cerca(['cap', 'font'], [])
+    expect(s.temesPresents.map((t) => [t.codi, t.n])).toEqual([
+      ['aire-lliure', 1],
+      ['salut', 1],
+    ])
+
+    s.alternaTema('salut')
+    expect(s.visibles.map((l) => l.id)).toEqual([1])
+    expect([...s.municipisAmbResultats]).toEqual(['080193'])
+
+    await s.cerca(['cap', 'font'], [])
+    expect(s.visibles).toHaveLength(2)
+  })
+})
