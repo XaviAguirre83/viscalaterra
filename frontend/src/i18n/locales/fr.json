@@ -483,6 +483,8 @@
     "seleccioPer": "Sélectionner sur la carte par {nivell}",
     "liniesDe": "Lignes sur la carte : {nivell}",
     "liniesSempre": "Les lignes du niveau choisi sont toujours affichées",
+    "amagaPanell": "Masquer le panneau de sélection",
+    "mostraPanell": "Afficher le panneau de sélection",
     "amplia": "Agrandir l'image"
   },
   "orientacio": {

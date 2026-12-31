@@ -64,4 +64,13 @@ describe('InfoTerritori.vue', () => {
     expect(tria(w, 'Comarca').text()).toContain('Cerdanya')
     expect(tria(w, 'Municipi').text()).toContain('—')
   })
+
+  it('la pestanya plega i desplega el panell', async () => {
+    const w = muntar()
+    await w.get('button[aria-label="Amaga el panell de selecció"]').trigger('click')
+    expect(useMapaStore().panellPlegat).toBe(true)
+    expect(w.classes()).toContain('info-territori--plegat')
+    await w.get('button[aria-label="Mostra el panell de selecció"]').trigger('click')
+    expect(useMapaStore().panellPlegat).toBe(false)
+  })
 })

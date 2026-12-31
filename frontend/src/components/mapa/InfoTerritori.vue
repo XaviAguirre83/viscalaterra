@@ -42,16 +42,18 @@ function ajustaCarrusel() {
   })
 }
 
-watch(
-  () => props.noms,
-  () => void nextTick(ajustaCarrusel)
-)
+// Plegat, el panell no té mides: en desplegar-lo cal tornar a mesurar els noms.
+watch([() => props.noms, () => mapaStore.panellPlegat], () => void nextTick(ajustaCarrusel))
 onMounted(() => window.addEventListener('resize', ajustaCarrusel))
 onUnmounted(() => window.removeEventListener('resize', ajustaCarrusel))
 </script>
 
 <template>
-  <div ref="arrel" class="info-territori">
+  <div
+    ref="arrel"
+    class="info-territori"
+    :class="{ 'info-territori--plegat': mapaStore.panellPlegat }"
+  >
     <div class="info-territori__grid" role="group" :aria-label="$t('mapa.nivellAria')">
       <div
         v-for="{ nivell, clau } in RETOLS"
@@ -113,6 +115,26 @@ onUnmounted(() => window.removeEventListener('resize', ajustaCarrusel))
         </button>
       </div>
     </div>
+    <!-- Només en mòbil: pestanya que plega i desplega el panell. -->
+    <button
+      type="button"
+      class="info-territori__plega"
+      :aria-expanded="!mapaStore.panellPlegat"
+      :aria-label="$t(mapaStore.panellPlegat ? 'mapa.mostraPanell' : 'mapa.amagaPanell')"
+      @click="mapaStore.panellPlegat = !mapaStore.panellPlegat"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path :d="mapaStore.panellPlegat ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'" />
+      </svg>
+    </button>
   </div>
 </template>
 
@@ -268,6 +290,10 @@ onUnmounted(() => window.removeEventListener('resize', ajustaCarrusel))
   color: var(--verd-200);
 }
 
+.info-territori__plega {
+  display: none;
+}
+
 @media (max-width: 768px) {
   /* Enganxat a la barra de navegació, a tota l'amplada, sense marge ni cantons */
   .info-territori {
@@ -288,6 +314,51 @@ onUnmounted(() => window.removeEventListener('resize', ajustaCarrusel))
 
   .info-territori__ull {
     width: 44px;
+  }
+
+  /* Penja sota la banda sense sumar-li alçada (el ⚙️ es situa segons aquesta). */
+  .info-territori__plega {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 24px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0 0 var(--radi-md) var(--radi-md);
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 3px 5px rgba(0, 0, 0, 0.2);
+    color: var(--color-text-secundari);
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  /* Zona tàctil més gran que la pestanya que es veu */
+  .info-territori__plega::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 -16px;
+  }
+
+  .info-territori__plega svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .info-territori--plegat {
+    padding: 0;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .info-territori--plegat .info-territori__grid {
+    display: none;
   }
 
   /* Perquè el nom pugui fer marquee cal ample natural (inline-block) i que el

@@ -483,6 +483,8 @@
     "seleccioPer": "Selecciona al mapa per {nivell}",
     "liniesDe": "Línies al mapa: {nivell}",
     "liniesSempre": "Les línies del nivell triat es veuen sempre",
+    "amagaPanell": "Amaga el panell de selecció",
+    "mostraPanell": "Mostra el panell de selecció",
     "amplia": "Amplia la imatge"
   },
   "orientacio": {
