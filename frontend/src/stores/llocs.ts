@@ -1,6 +1,7 @@
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
 import { urlSegura } from '@/data/url'
+import { TEMES_LLOCS, infoSubtema } from '@/data/categories'
 
 // Un Lloc tal com el retorna GET/POST /api/llocs/cerca (camelCase).
 export interface Lloc {
@@ -49,10 +50,36 @@ export const useLlocsStore = defineStore('llocs', () => {
   // tancar els resultats i tornar a cercar: neteja() no la toca.
   const fraccioLlista = ref<number | null>(null)
 
+  // Subfiltre per tema sobre els resultats ja carregats (no torna a cercar).
+  // Sense cap tema triat es veu tot.
+  const temesTriats = ref(new Set<string>())
+  const temaDe = (l: Lloc) => infoSubtema(l.subtema, 'llocs')?.temaCodi ?? ''
+
+  const temesPresents = computed(() => {
+    const n = new Map<string, number>()
+    for (const l of resultats.value) n.set(temaDe(l), (n.get(temaDe(l)) ?? 0) + 1)
+    return TEMES_LLOCS.filter((t) => n.has(t.codi)).map((t) => ({
+      codi: t.codi,
+      clau: t.clau,
+      n: n.get(t.codi)!,
+    }))
+  })
+
+  const visibles = computed(() => {
+    if (temesTriats.value.size === 0) return resultats.value
+    return resultats.value.filter((l) => temesTriats.value.has(temaDe(l)))
+  })
+
+  function alternaTema(codi: string) {
+    const s = new Set(temesTriats.value)
+    if (!s.delete(codi)) s.add(codi)
+    temesTriats.value = s
+  }
+
   // Conjunt de municipis que tenen ≥1 resultat: el mapa els pinta.
   const municipisAmbResultats = computed(() => {
     const s = new Set<string>()
-    for (const l of resultats.value) s.add(l.municipiCodi)
+    for (const l of visibles.value) s.add(l.municipiCodi)
     return s
   })
 
@@ -81,12 +108,14 @@ export const useLlocsStore = defineStore('llocs', () => {
         web: urlSegura(l.web),
         fontUrl: urlSegura(l.fontUrl),
       }))
+      temesTriats.value = new Set()
       totaCatalunya.value = municipis.length === 0
       cercaFeta.value = true
       llocDestacat.value = null
     } catch (e) {
       error.value = e instanceof Error ? e.message : 'Error desconegut'
       resultats.value = []
+      temesTriats.value = new Set()
       cercaFeta.value = true
     } finally {
       carregant.value = false
@@ -95,6 +124,7 @@ export const useLlocsStore = defineStore('llocs', () => {
 
   function neteja() {
     resultats.value = []
+    temesTriats.value = new Set()
     cercaFeta.value = false
     totaCatalunya.value = false
     error.value = null
@@ -120,6 +150,10 @@ export const useLlocsStore = defineStore('llocs', () => {
     fraccioLlista,
     municipisAmbResultats,
     total,
+    temesTriats,
+    temesPresents,
+    visibles,
+    alternaTema,
     cerca,
     neteja,
     destaca,

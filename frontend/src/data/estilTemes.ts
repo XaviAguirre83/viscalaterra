@@ -1,5 +1,5 @@
 // Color i icona de cada tema del Què?, compartits pel panell (TabQue) i pels
-// resultats de l'Agenda (etiquetes i subfiltre).
+// resultats de Llocs i d'Agenda (etiquetes i subfiltre).
 
 // Color base per tema. Cada tema té el seu (barra recta i estats de selecció),
 // igual que cada província al panell On?. Els tons parcial/hover/vora es deriven
@@ -26,6 +26,11 @@ export const COLOR_TEMA: Record<string, string> = {
   divulgacio: '#1f7a7a', // verd petroli
 }
 export const COLOR_FALLBACK = '#2d6a2d'
+
+// El color del tema com a variable CSS, per a botons i etiquetes.
+export function estilTema(codi: string): Record<string, string> {
+  return { '--tema-base': COLOR_TEMA[codi] ?? COLOR_FALLBACK }
+}
 
 // Icona per tema (trazats Lucide, estil de línia). Es dibuixen amb
 // stroke="currentColor", així prenen el color de la secció (com el menú principal).

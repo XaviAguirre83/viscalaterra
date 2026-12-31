@@ -1630,7 +1630,7 @@ function creaPins(m: L.Map) {
     maxClusterRadius: 55,
   })
   capaPins = grup
-  for (const l of llocs.resultats) {
+  for (const l of llocs.visibles) {
     const marker = creaPinLloc(l)
     marker.addTo(grup)
     pinsPerId.set(l.id, marker)
@@ -1840,7 +1840,7 @@ watch(
     [
       resultatsSectio.value.cercaFeta,
       resultatsSectio.value.resultats,
-      // El subfiltre per tema de l'Agenda canvia els municipis sense canviar els resultats
+      // El subfiltre per tema canvia els municipis sense canviar els resultats
       resultatsSectio.value.municipisAmbResultats,
       esAgenda.value,
     ] as const,
