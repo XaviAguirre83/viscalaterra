@@ -483,6 +483,8 @@
     "seleccioPer": "Select on the map by {nivell}",
     "liniesDe": "Lines on the map: {nivell}",
     "liniesSempre": "The lines of the chosen level are always shown",
+    "amagaPanell": "Hide the selection panel",
+    "mostraPanell": "Show the selection panel",
     "amplia": "Enlarge image"
   },
   "orientacio": {

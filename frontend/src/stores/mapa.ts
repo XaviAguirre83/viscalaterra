@@ -58,6 +58,10 @@ export const useMapaStore = defineStore('mapa', () => {
   // als rètols del panell info-territori (comportament radio).
   const nivellSeleccio = ref<NivellTerritorial>('provincies')
 
+  // En mòbil, el panell info-territori es pot plegar per deixar més mapa. És al
+  // store perquè es mantingui en canviar de secció; en desktop no té efecte.
+  const panellPlegat = ref(false)
+
   function esVisible(nivell: NivellTerritorial): boolean {
     return nivell === nivellSeleccio.value || capesVisibles.value.has(nivell)
   }
@@ -94,6 +98,7 @@ export const useMapaStore = defineStore('mapa', () => {
     centre,
     capesVisibles,
     nivellSeleccio,
+    panellPlegat,
     esVisible,
     alternaCapa,
     defineixNivellSeleccio,

@@ -374,7 +374,7 @@ Comarca    👁 │ Municipi   👁
 nom          │ nom
 ```
 
-Els noms que no hi caben fan marquee (en desktop, trunquen amb `…`). Com que la banda tapa la part de dalt del mapa, la vista base puja mitja banda (`centreInicial`): Catalunya queda centrada al tros que es veu.
+Els noms que no hi caben fan marquee (en desktop, trunquen amb `…`). Com que la banda tapa la part de dalt del mapa, la vista base puja mitja banda (`centreInicial`): Catalunya queda centrada al tros que es veu. La banda es pot plegar amb la pestanya que li penja a sota (`mapaStore.panellPlegat`, es manté en canviar de secció), per deixar més mapa.
 
 ### Controls de zoom del mapa
 
