@@ -232,7 +232,7 @@ function estilTema(codi: string): Record<string, string> {
 <style scoped>
 /* Idèntic a ResultatsLlocs.vue: mateixa presentació visual per a les dues
    seccions. Si en algun moment calgués un ajust propi, es desacobla aquí.
-   De propi: els temes i, en mòbil, l'encaix de la llista en desplaçar-la. */
+   De propi: els temes. */
 .resultats {
   flex: 0 0 auto;
   display: flex;

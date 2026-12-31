@@ -3,6 +3,7 @@ import { computed, watch, nextTick } from 'vue'
 import { useLlocsStore, type Lloc } from '@/stores/llocs'
 import { emojiSubtema } from '@/data/subtemes'
 import { useRedimensionaResultats } from '@/composables/useRedimensionaResultats'
+import { useFinalAlineat } from '@/composables/useFinalAlineat'
 
 const llocs = useLlocsStore()
 // Separador arrossegable comú amb ResultatsEsdeveniments.vue (Agenda).
@@ -20,6 +21,9 @@ const {
   computed(() => llocs.fraccioLlista),
   llocs.defineixFraccioLlista
 )
+// En mòbil, la llista s'atura sempre amb un lloc sencer sota el municipi
+// (scroll-snap, al CSS); això hi fa arribar també els últims.
+const { finestra: cos, llista, farciment } = useFinalAlineat('.resultats__fila')
 
 // Els resultats ja arriben ordenats per municipi i després per nom; els agrupem
 // mantenint aquest ordre (un Map conserva l'ordre d'inserció).
@@ -54,15 +58,21 @@ function liniaCoords(l: Lloc): string {
 }
 
 // Quan es destaca un lloc (des d'aquí o des del mapa), la fila s'il·lumina i es
-// fa visible dins la llista.
+// fa visible dins la llista. Amb l'encaix (hi ha `scroll-padding-top`), una fila
+// que no es veia sencera puja a dalt de tot: amb el desplaçament mínim, l'encaix
+// aniria a parar a la d'abans i la destacada quedaria tallada.
 watch(
   () => llocs.llocDestacat,
   (id) => {
     if (id == null) return
     void nextTick(() => {
-      document
-        .querySelector(`.resultats__fila[data-id="${id}"]`)
-        ?.scrollIntoView({ block: 'nearest' })
+      const fila = cos.value?.querySelector(`.resultats__fila[data-id="${id}"]`)
+      if (!cos.value || !fila) return
+      const marge = parseFloat(getComputedStyle(cos.value).scrollPaddingTop)
+      const finestra = cos.value.getBoundingClientRect()
+      const { top, bottom } = fila.getBoundingClientRect()
+      const tallada = top < finestra.top + marge - 1 || bottom > finestra.bottom + 1
+      fila.scrollIntoView({ block: !Number.isNaN(marge) && tallada ? 'start' : 'nearest' })
     })
   }
 )
@@ -123,7 +133,13 @@ watch(
       </button>
     </header>
 
-    <div v-show="!collapsat" id="resultats-cos" class="resultats__cos">
+    <div
+      v-show="!collapsat"
+      id="resultats-cos"
+      ref="cos"
+      class="resultats__cos"
+      :style="{ paddingBottom: `${farciment}px` }"
+    >
       <p v-if="llocs.carregant" class="resultats__estat">{{ $t('cercaLlocs.cercant') }}</p>
       <p v-else-if="llocs.error" class="resultats__estat resultats__estat--error">
         {{ $t('cercaLlocs.error') }}
@@ -131,7 +147,7 @@ watch(
       <p v-else-if="llocs.total === 0" class="resultats__estat">
         {{ $t('cercaLlocs.capResultat') }}
       </p>
-      <ul v-else class="resultats__llista">
+      <ul v-else ref="llista" class="resultats__llista">
         <template v-for="grup in grups" :key="grup.municipi">
           <li class="resultats__municipi">{{ grup.municipi }}</li>
           <li
@@ -476,6 +492,27 @@ watch(
 @media (max-width: 768px) {
   .resultats {
     max-height: 44%;
+  }
+
+  /* En aturar-se, el lloc de dalt queda sencer i arran del municipi enganxat:
+     per això el municipi té una alçada fixa, la mateixa que es descompta, i un
+     nom massa llarg es talla en lloc d'ocupar dues línies. */
+  .resultats__cos {
+    --alt-municipi: 1.75rem;
+    scroll-snap-type: y mandatory;
+    scroll-padding-top: var(--alt-municipi);
+  }
+
+  .resultats__municipi {
+    box-sizing: border-box;
+    height: var(--alt-municipi);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .resultats__fila {
+    scroll-snap-align: start;
   }
 
   .resultats__localitza {
