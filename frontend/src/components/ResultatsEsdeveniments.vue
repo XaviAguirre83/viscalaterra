@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEsdevenimentsStore, type Esdeveniment } from '@/stores/esdeveniments'
 import { useRedimensionaResultats } from '@/composables/useRedimensionaResultats'
+import { useFinalAlineat } from '@/composables/useFinalAlineat'
 import { infoSubtema } from '@/data/categories'
 import { COLOR_FALLBACK, COLOR_TEMA, ICONA_TEMA } from '@/data/estilTemes'
 
@@ -27,6 +28,9 @@ const {
   computed(() => esdeveniments.fraccioLlista),
   esdeveniments.defineixFraccioLlista
 )
+// En mòbil, la llista s'atura sempre amb un esdeveniment sencer sota la data
+// (scroll-snap, al CSS); això hi fa arribar també els últims.
+const { finestra: cos, llista, farciment } = useFinalAlineat('.resultats__fila')
 
 const formatData = new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' })
 // Les hores són opcionals. En un esdeveniment de diversos dies cada hora va al
@@ -174,7 +178,13 @@ function estilTema(codi: string): Record<string, string> {
       </div>
     </div>
 
-    <div v-show="!collapsat" id="resultats-agenda-cos" class="resultats__cos">
+    <div
+      v-show="!collapsat"
+      id="resultats-agenda-cos"
+      ref="cos"
+      class="resultats__cos"
+      :style="{ paddingBottom: `${farciment}px` }"
+    >
       <p v-if="esdeveniments.carregant" class="resultats__estat">{{ $t('cercaLlocs.cercant') }}</p>
       <p v-else-if="esdeveniments.error" class="resultats__estat resultats__estat--error">
         {{ $t('cercaLlocs.error') }}
@@ -182,7 +192,7 @@ function estilTema(codi: string): Record<string, string> {
       <p v-else-if="esdeveniments.total === 0" class="resultats__estat">
         {{ $t('cercaAgenda.capResultat') }}
       </p>
-      <ul v-else class="resultats__llista">
+      <ul v-else ref="llista" class="resultats__llista">
         <template v-for="grup in grups" :key="grup.data">
           <li class="resultats__municipi">{{ grup.titol }}</li>
           <li v-for="e in grup.items" :key="e.id" class="resultats__fila">
@@ -221,7 +231,8 @@ function estilTema(codi: string): Record<string, string> {
 
 <style scoped>
 /* Idèntic a ResultatsLlocs.vue: mateixa presentació visual per a les dues
-   seccions. Si en algun moment calgués un ajust propi, es desacobla aquí. */
+   seccions. Si en algun moment calgués un ajust propi, es desacobla aquí.
+   De propi: els temes i, en mòbil, l'encaix de la llista en desplaçar-la. */
 .resultats {
   flex: 0 0 auto;
   display: flex;
@@ -520,6 +531,23 @@ function estilTema(codi: string): Record<string, string> {
 @media (max-width: 768px) {
   .resultats {
     max-height: 44%;
+  }
+
+  /* En aturar-se, l'esdeveniment de dalt queda sencer i arran de la data
+     enganxada: per això la data té una alçada fixa, la mateixa que es descompta. */
+  .resultats__cos {
+    --alt-data: 1.75rem;
+    scroll-snap-type: y mandatory;
+    scroll-padding-top: var(--alt-data);
+  }
+
+  .resultats__municipi {
+    box-sizing: border-box;
+    height: var(--alt-data);
+  }
+
+  .resultats__fila {
+    scroll-snap-align: start;
   }
 }
 </style>
