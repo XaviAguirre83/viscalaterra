@@ -21,7 +21,7 @@ import {
 } from './agenda-comu'
 import type { Acte } from './acte'
 import { datesProperes, type DataText } from './dates-catala'
-import { diaDesDeUtc, horaDe, horaDesDeUtc, netejaHores } from './hores'
+import { diaDesDeUtc, horaDe, horaDesDeUtc, netejaHores, type Hores } from './hores'
 import { fetchAmbReintents } from './xarxa'
 
 export const NAVEGADOR = { headers: { 'User-Agent': UA_NAVEGADOR } }
@@ -273,12 +273,13 @@ const MESOS_MEC = 12
 // Si no es diu res, el calendari només torna 12 actes per dia.
 const LIMIT_MEC = `${encodeURIComponent('atts[sk-options][monthly_view][limit]')}=200`
 
-export async function baixaMec(pagina: string, avui: string): Promise<FitxaMec[]> {
+// Un bloc per dia, amb els seus actes.
+async function diesMec(pagina: string, avui: string) {
   // Sense la configuració de la pàgina (`atts`, ja codificada), el calendari torna buit.
   const atts = /atts:\s*"([^"]+)"/.exec(await baixaText(pagina))?.[1]
   if (!atts) throw new Error('no hi ha la configuració del calendari')
   const [any, mes] = [Number(avui.slice(0, 4)), Number(avui.slice(5, 7))]
-  const perActe = new Map<string, { titol: string; dies: string[] }>()
+  const dies: { data: string; bloc: string }[] = []
   let darrerMes = ''
   for (let i = 0; i < MESOS_MEC; i++) {
     darrerMes = new Date(Date.UTC(any, mes - 1 + i, 1)).toISOString().slice(0, 7)
@@ -291,17 +292,26 @@ export async function baixaMec(pagina: string, avui: string): Promise<FitxaMec[]
       })
     ) as { month?: string }
     if (!resposta.month) throw new Error('el calendari no torna cap mes')
-    // Un bloc per dia, amb els seus actes.
-    for (const dia of resposta.month.split('class="mec-calendar-events-sec"').slice(1)) {
-      const data = /data-mec-cell="(\d{4})(\d{2})(\d{2})"/.exec(dia)?.slice(1).join('-')
+    for (const bloc of resposta.month.split('class="mec-calendar-events-sec"').slice(1)) {
+      const data = /data-mec-cell="(\d{4})(\d{2})(\d{2})"/.exec(bloc)?.slice(1).join('-')
       if (!data) throw new Error('un dia del calendari no diu la data')
-      for (const [, id = '', titol = ''] of dia.matchAll(
-        /data-event-id="(\d+)"[^>]*>([\s\S]*?)<\/a>/g
-      )) {
-        const acte = perActe.get(id) ?? { titol: netejaTitol(textPla(titol)), dies: [] }
-        acte.dies.push(data)
-        perActe.set(id, acte)
-      }
+      dies.push({ data, bloc })
+    }
+  }
+  return { dies, darrerMes }
+}
+
+export async function baixaMec(pagina: string, avui: string): Promise<FitxaMec[]> {
+  const { dies: calendari, darrerMes } = await diesMec(pagina, avui)
+  const any = Number(avui.slice(0, 4))
+  const perActe = new Map<string, { titol: string; dies: string[] }>()
+  for (const { data, bloc } of calendari) {
+    for (const [, id = '', titol = ''] of bloc.matchAll(
+      /data-event-id="(\d+)"[^>]*>([\s\S]*?)<\/a>/g
+    )) {
+      const acte = perActe.get(id) ?? { titol: netejaTitol(textPla(titol)), dies: [] }
+      acte.dies.push(data)
+      perActe.set(id, acte)
     }
   }
   if (!perActe.size) throw new Error('cap acte al calendari (ha canviat la pàgina?)')
@@ -319,6 +329,48 @@ export async function baixaMec(pagina: string, avui: string): Promise<FitxaMec[]
   })
 }
 
+// Hi ha calendaris que a cada targeta porten també l'hora i, al JSON-LD, el recinte, l'adreça i el
+// cartell: una sessió per dia i acte.
+export interface SessioMec extends Hores {
+  id: string
+  titol: string
+  data: string
+  lloc: string | null
+  adreca: string
+  url: string
+  cartell: string | null
+}
+
+export async function baixaSessionsMec(pagina: string, avui: string): Promise<SessioMec[]> {
+  const { dies } = await diesMec(pagina, avui)
+  const sessions = new Map<string, SessioMec>()
+  for (const { data, bloc } of dies) {
+    // Els mesos porten també els dies dels costats: cada sessió, una sola vegada.
+    for (const tros of bloc.split(/(?=<script[^>]*application\/ld\+json)/).slice(1)) {
+      const enllac = /data-event-id="(\d+)" href="([^"?]+)[^>]*>([\s\S]*?)<\/a>/.exec(tros)
+      if (!enllac) continue
+      const [, id = '', url = '', titol = ''] = enllac
+      const ld = eventsLd(tros)[0]
+      const adreca = ld?.location?.address
+      const [inici = null, fi = null] = [
+        ...(/mec-event-time[\s\S]*?<\/div>/.exec(tros)?.[0].matchAll(/\d{1,2}:\d{2}/g) ?? []),
+      ].map(([hora]) => horaDe(hora.padStart(5, '0')))
+      sessions.set(`${id}-${data}`, {
+        id,
+        titol: textPla(titol),
+        data,
+        ...netejaHores(inici, fi, true),
+        lloc: netejaTitol(ld?.location?.name ?? '') || null,
+        adreca: typeof adreca === 'string' ? netejaTitol(adreca) : '',
+        url,
+        cartell: ld?.image || null,
+      })
+    }
+  }
+  if (!sessions.size) throw new Error('cap acte al calendari (ha canviat la pàgina?)')
+  return [...sessions.values()]
+}
+
 // --------------------------------------------------------------------------
 // JSON-LD
 
@@ -329,6 +381,7 @@ export interface EventLd {
   endDate?: string
   url?: string
   description?: string
+  image?: string
   location?: { name?: string; address?: string | { addressLocality?: string } }
 }
 

@@ -39,6 +39,10 @@ case "$comarca $ordre" in
     fonts=(calders castellcir castelltercol collsuspina estany granera monistrol olo sant-quirze
       noticies-portatil biblioteques diputacio femturisme surtdecasa)
     ;;
+  'llucanes recull')
+    fonts=(prats alpens lluca orista perafita sant-marti sobremunt noticies-portatil diputacio
+      femturisme surtdecasa)
+    ;;
   *) fonts=() ;;
 esac
 if [ ${#fonts[@]} -gt 0 ]; then

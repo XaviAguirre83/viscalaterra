@@ -53,6 +53,9 @@ const CONTINGUTS = [
   /<h1 class="titol-registre">[\s\S]*?(?=<div class="registre-accions)/, // Ajuntament d'Olot
   /<article class="pd-15m" data-crawling-fpca="activitatAgenda">[\s\S]*?<\/article>/, // Parcs Naturals
 ]
+// Amb més d'una imatge, la Diputació de Barcelona en destaca una a l'atzar cada vegada, amb el nom.
+// La llista de sota ja les porta totes.
+const DESTACADA = /<div class="first-image">[\s\S]*?(?=<section id="page-images")/
 const ALHORA = 2 // pàgines d'una mateixa web: gairebé tots els ajuntaments comparteixen servidor
 
 export async function posaTextos(actes: Acte[]): Promise<Acte[]> {
@@ -72,7 +75,7 @@ export async function posaTextos(actes: Acte[]): Promise<Acte[]> {
           const html = await baixaFitxa(url)
           if (html === null) continue // ja ho ha dit
           const tros = CONTINGUTS.map((re) => re.exec(html)?.[0]).find(Boolean)
-          if (tros) textos.set(url, textNet(tros))
+          if (tros) textos.set(url, textNet(tros.replace(DESTACADA, '')))
           else sense++
         }
       }
