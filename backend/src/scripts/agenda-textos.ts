@@ -44,13 +44,14 @@ const CONTINGUTS = [
   /field--name-field-date-smart[\s\S]*?<\/main>/, // Vilassar de Mar
   /<div class="detalleEvento"[\s\S]*?(?=<div class="ratings-article")/, // Biblioteca Virtual (Diputació de Barcelona)
   /<div id="column-1"[\s\S]*?journal-content-article[\s\S]*?(?=<div class="portlet-boundary)/, // Barcelona és molt més
-  /<div class="article container-fluid" id="articleRoot"[\s\S]*?(?=<footer|<\/main>)/, // Agenda Cultural de Catalunya
+  /<div class="article container-fluid" id="articleRoot"[\s\S]*?(?=També et pot interessar|<footer|<\/main>)/, // Agenda Cultural de Catalunya: les propostes del final canvien cada vegada
   /<main class="main-content[\s\S]*?(?=<h2 id="prop"|<\/main>)/, // Turisme Maresme
   /<div id="content">\s*<div id="viewlet-above-content-title"[\s\S]*?(?=<div id="viewlet-below-content">)/, // Plone antic (Solsona)
   /<div class="ft-prose[^>]*id="ftDesc"[\s\S]*?(?=També et pot interessar|<\/div>)/, // femturisme
   /<div style="background: #FFF;">\s*<hr \/>[\s\S]*?(?=<div class="[^"]*logos-footer)/, // Vall de Lord
   /<div id="acte" class="containerFlex">[\s\S]*?(?=<div class="actes">)/, // Olot Cultura
   /<h1 class="titol-registre">[\s\S]*?(?=<div class="registre-accions)/, // Ajuntament d'Olot
+  /<div class="event-content right col_right">[\s\S]*?(?=<div class="separa">)/, // Ajuntament de Granollers
   /<article class="pd-15m" data-crawling-fpca="activitatAgenda">[\s\S]*?<\/article>/, // Parcs Naturals
 ]
 // Amb més d'una imatge, la Diputació de Barcelona en destaca una a l'atzar cada vegada, amb el nom.

@@ -271,15 +271,21 @@ function quanEscrit(text: string): Quan | null {
   }
 }
 
+const MAX_PAGINES = 40
+const ALHORA = 3 // fitxes d'una mateixa web: Santa Eulàlia de Ronçana en té més de dues-centes
+
 export async function baixaWebDiba(
   m: MunicipiPlone,
   font: string,
   cami = '/actualitat/agenda'
 ): Promise<Acte[]> {
   const elements = new Map<string, { titol: string; data: string; lloc: string }>()
-  for (let pagina = 0; pagina < 10; pagina++) {
-    const html = await baixaText(`${m.base}${cami}${pagina ? `?page=${pagina}` : ''}`, NAVEGADOR)
-    const abans = elements.size
+  // La versió nova pagina amb `?pag=`, i la vella amb `?page=`, on la 1 torna a ser la primera: se segueixen
+  // els números que porta la pàgina mateixa.
+  let pagina: { nom: string; numero: number } | undefined = { nom: '', numero: 0 }
+  while (pagina && pagina.numero <= MAX_PAGINES) {
+    const { nom, numero }: { nom: string; numero: number } = pagina
+    const html = await baixaText(`${m.base}${cami}${nom && `?${nom}=${numero}`}`, NAVEGADOR)
     for (const tros of html.split(/class="(?:article-item|tplVcards|agenda_item)\b/).slice(1)) {
       // L'enllaç de l'acte és el que porta el títol a dins, i no la imatge.
       const enllac = [...tros.matchAll(/<a\s[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].find(
@@ -302,15 +308,20 @@ export async function baixaWebDiba(
           lloc: textPla(llocLlista ?? ''),
         })
     }
-    if (!html.includes(`?page=${pagina + 1}`) || elements.size === abans) break
+    pagina = [...html.matchAll(/href="[^"]*[?&;](page?)=(\d+)"/g)]
+      .map(([, nom = '', n]) => ({ nom, numero: Number(n) }))
+      .filter((p) => p.numero > numero)
+      .sort((a, b) => a.numero - b.numero)[0]
   }
 
-  const resultats: Acte[] = []
-  for (const [url, { titol, data, lloc: llocLlista }] of elements) {
+  const llegeix = async (
+    url: string,
+    { titol, data, lloc: llocLlista }: { titol: string; data: string; lloc: string }
+  ): Promise<Acte | null> => {
     // Alguns ajuntaments hi posen un enllaç extern mal format: no hi ha fitxa.
     const fitxa = url.lastIndexOf('http') > 0 ? null : await baixaFitxa(url)
     const quan = (fitxa && quanDiba(fitxa)) || quanEscrit(data)
-    if (!quan) continue
+    if (!quan) return null
     // De diversos dies, l'horari és el de cada dia i no l'inici i la fi de l'acte;
     // una nit (del 31 a les 23.30 h a l'1 a les 2 h) sí que el conserva.
     const dies = (Date.parse(quan.dataFi) - Date.parse(quan.dataInici)) / 86_400_000
@@ -323,7 +334,7 @@ export async function baixaWebDiba(
       /class="relatedLocation">\s*<h3>([\s\S]*?)<\/h3>/.exec(fitxa ?? '')?.[1] ??
       /fa-map-marker"><\/i>\s*<span>\s*<strong>([\s\S]*?)<\/strong>/.exec(fitxa ?? '')?.[1] ??
       /<h2 class="subtitle">Adreça:<\/h2>\s*<p class="txt">([\s\S]*?)<\/p>/.exec(fitxa ?? '')?.[1]
-    resultats.push({
+    return {
       titol,
       ...quan,
       lloc: textPla(lloc ?? '') || llocLlista || null,
@@ -332,9 +343,18 @@ export async function baixaWebDiba(
       fontId: `diba-${m.codi}-${slug(titol)}-${quan.dataInici}`,
       fontNom: nomAjuntament(m.nom),
       fontUrl: fitxa ? url : `${m.base}${cami}#${quan.dataInici}-${slug(titol)}`,
-    })
+    }
   }
-  return resultats
+  const llista = [...elements]
+  const resultats: (Acte | null)[] = []
+  let seguent = 0
+  const treballa = async () => {
+    for (let i = seguent++; i < llista.length; i = seguent++)
+      resultats[i] = await llegeix(...llista[i]!)
+  }
+  await Promise.all(Array.from({ length: ALHORA }, treballa))
+  // Un acte publicat dues vegades, amb dues adreces: val l'última.
+  return [...new Map(resultats.filter((a) => a !== null).map((a) => [a.fontId, a])).values()]
 }
 
 // --------------------------------------------------------------------------

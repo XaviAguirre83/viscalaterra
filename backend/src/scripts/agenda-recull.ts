@@ -32,6 +32,9 @@ export interface Comarca {
   enCatala: (titol: string) => string
   // Mots que en aquesta comarca no distingeixen un acte d'un altre (sense accents ni plural).
   generics?: string[]
+  // Les agendes amb una pàgina per acte: dues fitxes seves que no s'assemblen, o a hores diferents,
+  // són dos actes.
+  unActePerFitxa?: string[]
   // Negocis que les fonts anuncien com un acte més.
   privats: RegExp
 }
@@ -407,13 +410,16 @@ function ajuntaRepetits(files: Fila[], c: Comarca, antics: Set<Fila>): void {
     if (distancia !== null && distancia > 90) return false
     // Tampoc dos actes que una mateixa agenda anuncia a hores diferents («Cavalcada de Reis» i «Quinto
     // de la Nit de Reis»).
-    if (distancia && a.font === b.font && !fitxaDe(a) && !fitxaDe(b)) return false
+    if (distancia && mateixaAgenda(a, b)) return false
     if (titolComu(a, b)) return true
     // Dos títols que no s'assemblen a la mateixa agenda són dos actes, encara que coincideixin.
-    if (a.font === b.font && !fitxaDe(a) && !fitxaDe(b)) return false
+    if (mateixaAgenda(a, b)) return false
     // Títols que no s'assemblen («Pellicula gratuïta», «Solo en casa»).
     return distancia !== null && distancia <= 30 && mateixLloc(x.lloc, y.lloc)
   }
+
+  const mateixaAgenda = (a: Fila, b: Fila) =>
+    a.font === b.font && ((!fitxaDe(a) && !fitxaDe(b)) || !!c.unActePerFitxa?.includes(a.font))
 
   const titolComu = (a: Fila, b: Fila) =>
     [...dades.get(a)!.titol].some((m) => dades.get(b)!.titol.has(m))
