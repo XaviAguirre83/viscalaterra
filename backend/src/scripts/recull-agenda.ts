@@ -25,6 +25,7 @@ import { GARROTXA } from './recull-garrotxa'
 import { LLUCANES } from './recull-llucanes'
 import { MARESME } from './recull-maresme'
 import { MOIANES } from './recull-moianes'
+import { OSONA } from './recull-osona'
 import { PALLARS_JUSSA } from './recull-pallars-jussa'
 import { PALLARS_SOBIRA } from './recull-pallars-sobira'
 import { RIPOLLES } from './recull-ripolles'
@@ -48,6 +49,7 @@ const COMARQUES = [
   MOIANES,
   LLUCANES,
   VALLES_ORIENTAL,
+  OSONA,
 ]
 
 async function textDeLEntrada(): Promise<string> {
