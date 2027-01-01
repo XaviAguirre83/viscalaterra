@@ -50,6 +50,12 @@ case "$comarca $ordre" in
       vallromanes vilalba vilanova mollet programes noticies-portatil parcs biblioteques diputacio
       femturisme surtdecasa)
     ;;
+  'osona recull')
+    fonts=(balenya brull calldetenes folgueroles gurb malla masies-roda masies-voltrega muntanyola
+      montesquiu oris roda sant-agusti sant-bartomeu sant-boi sant-hipolit sant-julia sant-quirze
+      sant-sadurni sant-vicenc santa-cecilia santa-eugenia santa-eulalia santa-maria seva sora
+      tavernoles tavertet rupit vilanova vic noticies biblioteques diputacio femturisme surtdecasa)
+    ;;
   *) fonts=() ;;
 esac
 if [ ${#fonts[@]} -gt 0 ]; then

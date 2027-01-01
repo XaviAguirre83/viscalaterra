@@ -3,7 +3,7 @@ name: recull-agenda
 description: >-
   Recollida setmanal de l'Agenda de les comarques que passen per la taula intermèdia (ara, la Val
   d'Aran, el Pallars Jussà, l'Alta Ribagorça, el Pallars Sobirà, l'Alt Urgell, la Cerdanya, el Ripollès, el
-  Baix Camp, el Maresme, el Berguedà, el Solsonès, la Garrotxa, el Moianès, el Lluçanès i el Vallès Oriental): recollir les fonts, llegir els cartells nous, decidir què és cada acte, publicar a staging i preguntar per Telegram només el que no se sap. Fes-la servir quan l'usuari
+  Baix Camp, el Maresme, el Berguedà, el Solsonès, la Garrotxa, el Moianès, el Lluçanès, el Vallès Oriental i Osona): recollir les fonts, llegir els cartells nous, decidir què és cada acte, publicar a staging i preguntar per Telegram només el que no se sap. Fes-la servir quan l'usuari
   demani recollir, actualitzar o repassar aquestes agendes («recoge la agenda del Aran», «haz la
   recogida de esta semana», «¿hay actos nuevos en el Jussà?», «actualiza l'Alta Ribagorça»), encara que no s'esmenti cap skill. Per
   cobrir una comarca nova o arreglar-ne les fonts, agenda-comarca.
@@ -23,7 +23,7 @@ Les ordres es llancen des de l'arrel del repositori i van contra **staging**:
 
 La comarca és `vall-aran`, `pallars-jussa`, `alta-ribagorca`, `pallars-sobira`, `alt-urgell`, `cerdanya`,
 `ripolles`, `baix-camp`, `maresme`, `bergueda`,
-`solsones`, `garrotxa`, `moianes`, `llucanes` o `valles-oriental`. Si l'usuari no en diu cap, fes-les totes, d'una en una.
+`solsones`, `garrotxa`, `moianes`, `llucanes`, `valles-oriental` o `osona`. Si l'usuari no en diu cap, fes-les totes, d'una en una.
 
 | Ordre            | Què fa                                                                            |
 | ---------------- | --------------------------------------------------------------------------------- |
@@ -41,7 +41,7 @@ La clau la llegeix l'script: no obris el fitxer ni l'ensenyis.
 
 - **`✗ <font>`**: ha fallat. Els actes que ja en teníem es queden com estaven, i es pot continuar. A
   l'Alta Ribagorça, `vallboi` pot fallar sempre: la web bloqueja el servidor de staging.
-  A la Cerdanya, al Ripollès, al Baix Camp, al Maresme, al Berguedà, al Solsonès, a la Garrotxa, al Moianès, al Lluçanès i al Vallès Oriental, l'script baixa abans des del portàtil les webs que també
+  A la Cerdanya, al Ripollès, al Baix Camp, al Maresme, al Berguedà, al Solsonès, a la Garrotxa, al Moianès, al Lluçanès, al Vallès Oriental i a Osona, l'script baixa abans des del portàtil les webs que també
   bloquegen el servidor (cerdanya.org, ripoll.cat, i reus.cat, cambrils.cat,
   hospitalet-valldellors.cat, firareus.com i femturisme.cat): cal tenir en marxa el Docker del projecte. Si no pot, avisa i segueix
   sense, i aquelles fonts surten com a fallades.
@@ -50,7 +50,8 @@ La clau la llegeix l'script: no obris el fitxer ni l'ensenyis.
   tots els ajuntaments (uns dos minuts). Al Solsonès, l'Ajuntament de Solsona, femturisme i Surt de Casa. A la Garrotxa, femturisme i Surt de Casa. Al Moianès, tots els
   ajuntaments menys Moià, el Consell Comarcal, la Diputació, femturisme i Surt de Casa. Al Lluçanès, el Google Calendar
   de Prats, els altres ajuntaments menys Olost, la Diputació, femturisme i Surt de Casa. Al Vallès Oriental, tot
-  menys Granollers, Sant Celoni, Bigues, Campins, Tagamanent, el Cinema Esbarjo, la Generalitat i el Cicle Gaudí. La web
+  menys Granollers, Sant Celoni, Bigues, Campins, Tagamanent, el Cinema Esbarjo, la Generalitat i el Cicle Gaudí. A Osona, totes les
+  webs de la Diputació, l'Ajuntament de Vic, femturisme i Surt de Casa. La web
   del Consell Comarcal del Solsonès respon 503 molt sovint: és cosa seva.
   Castell de l'Areny i Castellar del Riu fallen pel certificat caducat, fins que el renovin.
   Les notícies de Riudoms i de Capafonts fallen pel certificat, i no s'hi pot fer res.
@@ -150,6 +151,13 @@ Del 9 de desembre al 10 de gener | | tota la comarca | Musèus dera Val d'Aran |
   hora, mana l'ajuntament. Els grups, els cursos i els serveis municipals setmanals no hi van; els mercats de Granollers, sí.
   Santa Eulàlia penja el calendari de tot l'any: el que encara no diu el lloc va amb la llista buida. Galeries
   d'art i guinguetes privades, fora.
+- A Osona, el Nadal i les festes són als programes que els ajuntaments pengen a les notícies (`noticia-…`), en
+  imatge o PDF: Sant Julià, Tavèrnoles, Tavertet, Sora, Sant Boi, Sant Bartomeu, Gurb i el Voltreganès. Algunes
+  notícies només diuen al text un acte de més endavant (els Reis de Vilanova de Sau, el Carnaval de Calldetenes, el
+  cicle de cinema de Balenyà). La Festa Major dels Hostalets surt a l'agenda amb el mateix títol cada dia: els actes
+  són al cartell. Les funcions escolars de l'Atlàntida i les classes setmanals no hi van. Quan el cartell i la web
+  no diuen la mateixa hora, mana el cartell. La cavalcada de Rupit i alguna fitxa de la Generalitat tornen a sortir
+  per llegir encara que no hagin canviat: torna-hi a posar el mateix.
 - A la Garrotxa, gairebé tot és a Olot Cultura (`oc-…`), que arriba ja amb l'hora i mana sobre l'Ajuntament (`olot-…`).
   Els pobles tenen els programes als cartells de les notícies (`noticia-…`): Castellfollit, Besalú, Tortellà, Sant Jaume
   de Llierca i la Vall de Bianya. El de les Preses és un PDF a Oh! Garrotxa (`oh-…`), i el Nadal d'Olot, a Surt de Casa. Les
