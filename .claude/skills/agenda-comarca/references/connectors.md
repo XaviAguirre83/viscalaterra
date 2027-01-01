@@ -111,7 +111,13 @@ El que ja és comú i només cal cridar:
 - Dues versions, i `baixaWebDiba` llegeix totes dues: la nova (`article-item`, `tplVcards`) i la vella
   (`agenda_item`, sense l'any al llistat). Les dates bones i la fi són a la fitxa; el lloc, de vegades
   només al llistat.
-- El camí és `/actualitat/agenda`, menys a Malgrat (`/comunicacio/agenda`).
+- El llistat va per pàgines: `?pag=` a la versió nova i `?page=` a la vella. `baixaWebDiba` segueix els números
+  que porta la pàgina.
+- El camí és `/actualitat/agenda`, però alguns en tenen un altre (Malgrat, `/comunicacio/agenda`; les Franqueses,
+  `/actualitat/agenda/agenda-dactivitats`): mira l'enllaç de la portada.
+- Un acte pot estar publicat dues vegades, amb dues adreces: només en queda una.
+- Si és una web amb una pàgina per acte, posa-la a `unActePerFitxa` de la comarca: dues fitxes amb títols que no
+  s'assemblen, al mateix lloc i gairebé a la mateixa hora, no s'ajunten.
 - El servidor de staging no hi arriba (no hi ha connexió amb cap web que allotja la Diputació, ni amb
   les seves dades obertes): vegeu el document de pendents.
 
@@ -129,6 +135,8 @@ El que ja és comú i només cal cridar:
 - Es llegeix a un any vista: hi ha cicles anunciats fins al desembre.
 - Un acte de diversos dies surt repetit cada dia; l'etiqueta «\*fins al» porta totes les dates i hores,
   sense any.
+
+- Sant Celoni en té una plantilla pròpia, amb una taula i una fila per dia (`recull-valles-oriental.ts`).
 
 ## Dades obertes d'un ajuntament (Reus, CSV)
 
@@ -231,6 +239,10 @@ El que ja és comú i només cal cridar:
 - Les notícies dels ajuntaments anuncien actes que no surten a cap agenda. A Plone,
   `/search_rss?sort_on=effective&sort_order=reverse&portal_type:list=News%20Item`; a WordPress,
   `/wp-json/wp/v2/posts?after=<data>`.
+
+- Granollers (Drupal): una fitxa per data; l'hora i el lloc són al llistat (`recull-valles-oriental.ts`).
+- Bigues i Riells: un calendari per mes, i la data d'un acte llarg és l'última. Una capçalera mal feta fa fallar `fetch`.
+- Parcs Naturals de la Diputació (`parcs.diba.cat/ca/web/agenda`): tot és al llistat; el municipi és l’última línia del lloc.
 
 ## Trampes comunes
 
