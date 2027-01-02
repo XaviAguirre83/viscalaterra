@@ -55,7 +55,7 @@ La clau la llegeix l'script: no obris el fitxer ni l'ensenyis.
   webs de la Diputació, l'Ajuntament de Vic, femturisme i Surt de Casa. Al Bages, les webs de la Diputació, Sant Fruitós,
   Sant Joan de Vilatorrada, Fonollosa, femturisme i Surt de Casa.
   Al Vallès Occidental, les de la Diputació,
-  Sabadell, Sant Quirze, Viladecavalls, femturisme, Surt de Casa i, perquè demanen deu segons entre pàgines, Barberà
+  Sabadell, Sant Quirze, Viladecavalls, Visita Terrassa, femturisme, Surt de Casa i, perquè demanen deu segons entre pàgines, Barberà
   i Cerdanyola: un quart d'hora en total. La web
   del Consell Comarcal del Solsonès respon 503 molt sovint: és cosa seva.
   Castell de l'Areny i Castellar del Riu fallen pel certificat caducat, fins que el renovin.
