@@ -293,6 +293,7 @@
         "benestar": "Benestar",
         "curs": "Curs",
         "formacio": "Formació",
+        "jocs": "Jocs",
         "taller": "Taller"
       },
       "socialCulinari": {
@@ -304,7 +305,6 @@
         "paelladaPopular": "Paellada popular",
         "calcotadaPopular": "Calçotada popular",
         "botifarradaPopular": "Botifarrada popular",
-        "jocs": "Jocs",
         "rifes": "Rifes",
         "xocolatada": "Xocolatada"
       }

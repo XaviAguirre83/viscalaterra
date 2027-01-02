@@ -293,6 +293,7 @@
         "benestar": "Bien-être",
         "curs": "Cours",
         "formacio": "Formation",
+        "jocs": "Jeux",
         "taller": "Atelier"
       },
       "socialCulinari": {
@@ -304,7 +305,6 @@
         "paelladaPopular": "Paella populaire",
         "calcotadaPopular": "Calçotada (grillade d'oignons doux)",
         "botifarradaPopular": "Botifarrada (fête de la saucisse)",
-        "jocs": "Jeux",
         "rifes": "Tombolas",
         "xocolatada": "Chocolat chaud partagé (xocolatada)"
       }
