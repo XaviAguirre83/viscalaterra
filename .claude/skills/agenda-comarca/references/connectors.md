@@ -180,6 +180,10 @@ El que ja és comú i només cal cridar:
   l'hora d'inici de vegades és una altra i els dies solts hi surten com un rang: mana el text de la
   fitxa. Una fi inventada, a més, la fa semblar la font més completa i tapa l'hora bona de l'ajuntament.
 - A femturisme, un acte que es repeteix té un `Event` per data.
+- **Eventis** (`data-open-espectacle`; Cultura Banyoles, Centre Cívic de Porqueres): un `Event` per sessió, i la
+  llista les porta totes d'una tirada. Les exposicions en porten un per dia, sense hora: el rang bo és a la capçalera.
+  Si el lloc no és un dels seus espais, només el diu el text («Lloc: …»). Una hora com les 20:57 és la de creació de la
+  fitxa. Model: `recull-pla-estany.ts`.
 - Model: `recull-alt-urgell.ts`.
 
 ## Programes en text

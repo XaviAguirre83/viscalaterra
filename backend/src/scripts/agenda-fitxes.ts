@@ -2,7 +2,7 @@
 // cartell o al text. Els actes són els que hi diu, no la fitxa (vegeu agenda-recull.ts).
 
 import type { Acte } from './acte'
-import { intenta, netejaTitol } from './agenda-comu'
+import { espera, intenta, netejaTitol } from './agenda-comu'
 import { baixaText, NAVEGADOR, textNet, textPla } from './agenda-connectors'
 
 type Fitxa = Pick<
@@ -100,6 +100,30 @@ export async function noticiesRss(canal: string): Promise<Entrada[]> {
       text: textNet(camp('content:encoded') || camp('description')),
     }
   })
+}
+
+// Totes les webs de la Diputació de Girona són al mateix servidor, que talla si rep moltes peticions
+// seguides: cada una espera que acabi l'anterior.
+const ESPERA_GIRONA = 1_500
+
+let torn: Promise<unknown> = Promise.resolve()
+function enCua<T>(baixa: () => Promise<T>): Promise<T> {
+  const resultat = torn.then(baixa).finally(() => espera(ESPERA_GIRONA))
+  torn = resultat.catch(() => {})
+  return resultat
+}
+
+// El canal en porta deu per pàgina: si la més vella encara és d'aquests dies, n'hi pot haver més.
+export async function noticiesGirona(web: string, des: string, maxPagines = 2): Promise<Entrada[]> {
+  const canal = `https://${web}.cat/feed/`
+  const totes = await enCua(() => noticiesRss(canal))
+  for (let pagina = 2, ultimes = totes; pagina <= maxPagines; pagina++) {
+    const [vella] = ultimes.map((n) => n.data).sort()
+    if (!vella || vella < des) break
+    ultimes = await enCua(() => noticiesRss(`${canal}?paged=${pagina}`))
+    totes.push(...ultimes)
+  }
+  return totes
 }
 
 // WordPress: el que s'hi ha publicat des d'un dia.

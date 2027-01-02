@@ -44,7 +44,8 @@ export function filtreDeFitxes(o: {
     )
   }
 
-  // «Festa de Sant Antoni Abat a Vilassar de Dalt» → «Festa de Sant Antoni Abat».
+  // «Festa de Sant Antoni Abat a Vilassar de Dalt» → «Festa de Sant Antoni Abat»; no pas «La
+  // diversitat religiosa a Catalunya i a Banyoles».
   function netejaTitular(titol: string, municipiCodi: string | null): string {
     const net = netejaTitol(titol.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]+/gu, ' '))
       // «MONÒLEG | Charlie Pee».
@@ -52,7 +53,7 @@ export function filtreDeFitxes(o: {
         /^(\p{Lu})(\p{Lu}+) \| /u,
         (_, inicial: string, resta: string) => `${inicial}${resta.toLowerCase()}: `
       )
-    const [, abans, poble] = /^(.+?),? (?:a|al) ((?:(?! a ).)+)$/i.exec(net) ?? []
+    const [, abans, poble] = /^(.+?)(?<! i),? (?:a|al) ((?:(?! a ).)+)$/i.exec(net) ?? []
     const curt = abans && municipiCodi && o.municipiDe(poble ?? '') === municipiCodi ? abans : net
     return curt === curt.toUpperCase() ? curt.charAt(0) + curt.slice(1).toLowerCase() : curt
   }
