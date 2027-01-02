@@ -56,6 +56,12 @@ case "$comarca $ordre" in
       sant-sadurni sant-vicenc santa-cecilia santa-eugenia santa-eulalia santa-maria seva sora
       tavernoles tavertet rupit vilanova vic noticies biblioteques diputacio femturisme surtdecasa)
     ;;
+  'bages recull')
+    fonts=(aguilar artes avinyo callus castellbell castellfollit castellgali castellnou gaia guardiola
+      marganell monistrol mura navarcles pont rajadell sant-feliu sant-mateu santpedor suria talamanca
+      sant-fruitos sant-joan fonollosa noticies noticies-plone biblioteques diputacio femturisme
+      surtdecasa)
+    ;;
   *) fonts=() ;;
 esac
 if [ ${#fonts[@]} -gt 0 ]; then

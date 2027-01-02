@@ -53,6 +53,7 @@ const CONTINGUTS = [
   /<h1 class="titol-registre">[\s\S]*?(?=<div class="registre-accions)/, // Ajuntament d'Olot
   /<div class="event-content right col_right">[\s\S]*?(?=<div class="separa">)/, // Ajuntament de Granollers
   /<article class="pd-15m" data-crawling-fpca="activitatAgenda">[\s\S]*?<\/article>/, // Parcs Naturals
+  /<div id="content-core">[\s\S]*?(?=<div id="viewlet-below-content">)/, // Altres Plone (L'Apuntador, Sant Fruitós)
 ]
 // Amb més d'una imatge, la Diputació de Barcelona en destaca una a l'atzar cada vegada, amb el nom.
 // La llista de sota ja les porta totes.

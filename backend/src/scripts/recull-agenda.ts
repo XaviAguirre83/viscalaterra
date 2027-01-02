@@ -18,6 +18,7 @@ import { publicaComarca } from './agenda-publica'
 import { baixaFonts, recull, resol, resum, type Resolucio } from './agenda-recull'
 import { ALT_URGELL } from './recull-alt-urgell'
 import { ALTA_RIBAGORCA } from './recull-alta-ribagorca'
+import { BAGES } from './recull-bages'
 import { BAIX_CAMP } from './recull-baix-camp'
 import { BERGUEDA } from './recull-bergueda'
 import { CERDANYA } from './recull-cerdanya'
@@ -50,6 +51,7 @@ const COMARQUES = [
   LLUCANES,
   VALLES_ORIENTAL,
   OSONA,
+  BAGES,
 ]
 
 async function textDeLEntrada(): Promise<string> {
