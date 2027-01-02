@@ -474,7 +474,8 @@ previsualitza el territori en triar-lo.
    conquesta (paleta de 6 colors intercanviables).
 2. **Modalitat**: «On és...?» / «Com es diu...?» (amb la seva descripció).
 3. **Nivell** (0–8) i, als nivells "a triar" (2, 3, 5, 6, 7), **territori
-   contenidor** — amb botó **🎲 A l'atzar** per triar-lo aleatòriament.
+   contenidor** — amb botó **🎲 A l'atzar** per triar-lo aleatòriament. En mòbil
+   no hi cap tot: en triar un d'aquests nivells, el pas baixa sol fins al territori.
 4. Botó **«Som-hi!»** → compte enrere "3, 2, 1, Som-hi!" (fase de preparació, amb
    el mapa ja enquadrat; en multijugador anteposa "Torn de {nom}") i arrenca.
 

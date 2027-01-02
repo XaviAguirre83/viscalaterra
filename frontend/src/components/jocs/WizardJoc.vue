@@ -154,6 +154,7 @@ function seguent() {
   margin: 0 -4px;
   padding: 4px;
   overflow-y: auto;
+  scroll-behavior: smooth;
   animation: pas-entra 0.2s ease-out;
 }
 
@@ -277,6 +278,7 @@ function seguent() {
   }
 
   .joc-modal > .joc-modal__cos {
+    scroll-behavior: auto;
     animation: none;
   }
 }
