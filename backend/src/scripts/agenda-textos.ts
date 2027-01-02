@@ -53,6 +53,9 @@ const CONTINGUTS = [
   /<h1 class="titol-registre">[\s\S]*?(?=<div class="registre-accions)/, // Ajuntament d'Olot
   /<div class="event-content right col_right">[\s\S]*?(?=<div class="separa">)/, // Ajuntament de Granollers
   /<article class="pd-15m" data-crawling-fpca="activitatAgenda">[\s\S]*?<\/article>/, // Parcs Naturals
+  /<article class="node node-agenda[\s\S]*?<\/article>/, // Ajuntament de Barberà
+  /<h2 class="titolPrincipal">[\s\S]*?(?=<div class="col_dreta")/, // Ajuntament de Castellar del Vallès
+  /<h1 class="documentFirstHeading mb-0">[\s\S]*?<div id="parent-fieldname-text"[\s\S]*?(?=<article class="eventItem|<section|<\/main>)/, // Ajuntament de Sant Quirze del Vallès
   /<div id="content-core">[\s\S]*?(?=<div id="viewlet-below-content">)/, // Altres Plone (L'Apuntador, Sant Fruitós)
 ]
 // Amb més d'una imatge, la Diputació de Barcelona en destaca una a l'atzar cada vegada, amb el nom.

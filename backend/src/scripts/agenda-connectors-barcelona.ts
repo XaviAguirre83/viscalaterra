@@ -16,7 +16,14 @@ import {
   slug,
   type MunicipiPlone,
 } from './agenda-comu'
-import { baixaFitxa, baixaText, NAVEGADOR, nomAjuntament, textPla } from './agenda-connectors'
+import {
+  baixaFitxa,
+  baixaText,
+  NAVEGADOR,
+  nomAjuntament,
+  textNet,
+  textPla,
+} from './agenda-connectors'
 import { horariEnCatala, MESOS } from './dates-catala'
 import { horaDe, netejaHores, type Hores } from './hores'
 import { fetchAmbReintents } from './xarxa'
@@ -337,7 +344,8 @@ export async function baixaWebDiba(
     return {
       titol,
       ...quan,
-      lloc: textPla(lloc ?? '') || llocLlista || null,
+      // N'hi ha que duen enganxat codi del formulari: «Rotonda " onchange="isChanged…».
+      lloc: (textPla(lloc ?? '') || llocLlista).replace(/\s*" on[a-z]+=[\s\S]*$/, '') || null,
       municipiCodi: m.codi,
       font,
       fontId: `diba-${m.codi}-${slug(titol)}-${quan.dataInici}`,
@@ -425,5 +433,52 @@ export async function baixaDadesDiba(o: {
       fontUrl: f.acte_url,
       organitza,
     }
+  })
+}
+
+// --------------------------------------------------------------------------
+// Parcs Naturals: una sola llista, amb el recinte i el poble de cada activitat.
+
+const PARCS = 'https://parcs.diba.cat'
+
+export async function baixaParcs(o: {
+  font: string
+  municipiDe: (poble: string) => string | null
+}): Promise<Acte[]> {
+  const html = await baixaText(`${PARCS}/ca/web/agenda`, NAVEGADOR)
+  const trossos = html.split('<div class="titol-activitat">').slice(1)
+  if (!trossos.length) throw new Error('cap activitat (ha canviat la pàgina?)')
+  return trossos.flatMap((tros): Acte[] => {
+    const [, cami = '', titol = ''] = /href="([^"]+)">([\s\S]*?)<\/a>/.exec(tros) ?? []
+    const camp = (nom: string) =>
+      new RegExp(`<div class="${nom} [^"]*">([\\s\\S]*?)</div>`).exec(tros)?.[1] ?? ''
+    // «Pàrquing Les Ferreres <br> Montseny<br>».
+    const llocs = camp('lloc')
+      .split(/<br\s*\/?>/)
+      .map(textPla)
+      .filter(Boolean)
+    const municipiCodi = o.municipiDe(llocs.at(-1) ?? '')
+    const dates = [...camp('data').matchAll(/(\d\d)\/(\d\d)\/(\d{4})/g)].map(
+      ([, d, m, a]) => `${a}-${m}-${d}`
+    )
+    const [dataInici, dataFi = dataInici] = dates
+    if (!municipiCodi || !dataInici || !dataFi) return []
+    const horari = horariEnCatala(textPla(camp('horari')))
+    return [
+      {
+        titol: textPla(titol),
+        dataInici,
+        dataFi,
+        horaInici: horari?.horaInici ?? null,
+        horaFi: horari?.horaFi ?? null,
+        lloc: (llocs.length > 1 && llocs[0]) || null,
+        municipiCodi,
+        font: o.font,
+        fontId: `parcs-${cami.split('/').at(-1)}-${dataInici}`,
+        fontNom: 'Parcs Naturals (Diputació de Barcelona)',
+        fontUrl: new URL(cami, PARCS).href,
+        text: textNet(tros.slice(0, tros.indexOf('</article>'))),
+      },
+    ]
   })
 }

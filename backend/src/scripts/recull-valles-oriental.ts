@@ -34,16 +34,16 @@ import {
   type MunicipiPlone,
 } from './agenda-comu'
 import {
-  baixaFitxa,
   baixaGeneralitat,
   baixaText,
+  llocsDeLaFitxa,
   NAVEGADOR,
   nomAjuntament,
   textNet,
   textPla,
   unAnyDespres,
 } from './agenda-connectors'
-import { baixaDadesDiba, baixaWebDiba } from './agenda-connectors-barcelona'
+import { baixaDadesDiba, baixaParcs, baixaWebDiba } from './agenda-connectors-barcelona'
 import { filtreDeFitxes } from './agenda-directes'
 import {
   baixaNoticies,
@@ -233,20 +233,7 @@ const AGENDA_MOLLET = 'https://www.molletvalles.cat/ca/actualitat/agenda'
 async function baixaMollet(): Promise<Acte[]> {
   const ical = `${AGENDA_MOLLET}/@@event_listing_ical?mode=future`
   const actes = await baixaPlone({ ...municipi(MOLLET, AGENDA_MOLLET), ical }, `${FONT}-mollet`)
-  const resultats: Acte[] = []
-  for (const a of actes) {
-    if (a.lloc) {
-      resultats.push(a)
-      continue
-    }
-    const fitxa = (await baixaFitxa(a.fontUrl)) ?? ''
-    const lloc = textPla(
-      /class="event-location[^"]*">([\s\S]*?)<\/li>/.exec(fitxa)?.[1] ?? ''
-    ).replace(/^(?:lloc|ubicaci[oó]):? */i, '')
-    const text = /<h1 class="documentFirstHeading">[\s\S]*?(?=<div id="viewlet-below-content-body")/
-    resultats.push({ ...a, lloc: lloc || null, text: textNet(text.exec(fitxa)?.[0] ?? '') || null })
-  }
-  return directesOFitxes(resultats)
+  return directesOFitxes(await llocsDeLaFitxa(actes))
 }
 
 // --------------------------------------------------------------------------
@@ -483,52 +470,6 @@ async function baixaProgrames(avui: string): Promise<Acte[]> {
 }
 
 // --------------------------------------------------------------------------
-// Parcs de la Diputació de Barcelona
-
-const PARCS = 'https://parcs.diba.cat'
-
-async function baixaParcs(): Promise<Acte[]> {
-  const html = await baixaText(`${PARCS}/ca/web/agenda`, NAVEGADOR)
-  const trossos = html.split('<div class="titol-activitat">').slice(1)
-  if (!trossos.length) throw new Error('cap activitat (ha canviat la pàgina?)')
-  return directesOFitxes(
-    trossos.flatMap((tros): Acte[] => {
-      const [, cami = '', titol = ''] = /href="([^"]+)">([\s\S]*?)<\/a>/.exec(tros) ?? []
-      const camp = (nom: string) =>
-        new RegExp(`<div class="${nom} [^"]*">([\\s\\S]*?)</div>`).exec(tros)?.[1] ?? ''
-      // «Pàrquing Les Ferreres <br> Montseny<br>».
-      const llocs = camp('lloc')
-        .split(/<br\s*\/?>/)
-        .map(textPla)
-        .filter(Boolean)
-      const municipiCodi = municipiVallesOriental(llocs.at(-1) ?? '')
-      const dates = [...camp('data').matchAll(/(\d\d)\/(\d\d)\/(\d{4})/g)].map(
-        ([, d, m, a]) => `${a}-${m}-${d}`
-      )
-      const [dataInici, dataFi = dataInici] = dates
-      if (!municipiCodi || !dataInici || !dataFi) return []
-      const horari = horariEnCatala(textPla(camp('horari')))
-      return [
-        {
-          titol: textPla(titol),
-          dataInici,
-          dataFi,
-          horaInici: horari?.horaInici ?? null,
-          horaFi: horari?.horaFi ?? null,
-          lloc: (llocs.length > 1 && llocs[0]) || null,
-          municipiCodi,
-          font: `${FONT}-parcs`,
-          fontId: `parcs-${cami.split('/').at(-1)}-${dataInici}`,
-          fontNom: 'Parcs Naturals (Diputació de Barcelona)',
-          fontUrl: new URL(cami, PARCS).href,
-          text: textNet(tros.slice(0, tros.indexOf('</article>'))),
-        },
-      ]
-    })
-  )
-}
-
-// --------------------------------------------------------------------------
 // Notícies: només dels pobles que tenen poca agenda. Els altres ja hi posen tots els actes.
 
 const web = (codi: string, fontNom: string, baixa: WebNoticies['baixa']): WebNoticies => ({
@@ -620,7 +561,13 @@ export const VALLES_ORIENTAL: Comarca = {
           avui
         ),
     ],
-    ['parcs', baixaParcs],
+    [
+      'parcs',
+      async () =>
+        directesOFitxes(
+          await baixaParcs({ font: `${FONT}-parcs`, municipiDe: municipiVallesOriental })
+        ),
+    ],
     ['biblioteques', (avui) => deLaDiputacio('biblioteques', `${FONT}-biblioteques`, avui)],
     ['diputacio', (avui) => deLaDiputacio('turisme', `${FONT}-diputacio`, avui)],
     [

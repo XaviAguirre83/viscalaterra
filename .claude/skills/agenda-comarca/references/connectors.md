@@ -66,6 +66,8 @@ El que ja és comú i només cal cridar:
 - El text net, a `/wp-json/wp/v2/mec-events/<id>`. Model: `recull-pallars-sobira.ts`.
 - Si les targetes del calendari ja porten l'hora i el recinte, `baixaSessionsMec` dona una sessió per dia
   (`recull-llucanes.ts`). Demana els mesos d'un en un: tres alhora van donar un 400.
+- Si la web no fa servir la vista per mesos (Museu Tèxtil) o no porta `atts` (Valldoreix), `baixaCalendariMec` ho demana
+  sense configuració i llegeix la llista del costat (`events_side`), amb l'hora i el recinte.
 - Abans de demanar fitxes, mira la pàgina d'agenda: hi ha webs que ja hi posen un JSON-LD per acte
   (la Selva del Camp). Compara'n l'hora amb la que es veu a la pàgina: a la Selva hi va una hora de més.
 - Vista de mosaic (`mecTileView`): POST a `admin-ajax.php` amb `action=mec_tile_load_month`,
@@ -242,7 +244,13 @@ El que ja és comú i només cal cridar:
 
 - Granollers (Drupal): una fitxa per data; l'hora i el lloc són al llistat (`recull-valles-oriental.ts`).
 - Bigues i Riells: un calendari per mes, i la data d'un acte llarg és l'última. Una capçalera mal feta fa fallar `fetch`.
-- Parcs Naturals de la Diputació (`parcs.diba.cat/ca/web/agenda`): tot és al llistat; el municipi és l’última línia del lloc.
+- Parcs Naturals de la Diputació (`parcs.diba.cat/ca/web/agenda`): tot és al llistat; el municipi és l’última línia del
+  lloc. Ho fa `baixaParcs`.
+- Un iCal de Plone pot no dir el lloc, o dir només la sala («Auditori»): `llocsDeLaFitxa` el treu de la fitxa.
+- Plone nou (Volto; Matadepera): `/++api++/@search?portal_type=Event&fullobjects=1` porta el text sencer. Els dies que
+  acaben en `+00:00` són en UTC, i els que no diuen la zona, locals.
+- Barberà i Cerdanyola (Drupal) demanen 10 segons entre pàgines. Un 403 de Barberà és una fitxa tancada, i no un
+  bloqueig.
 
 ## Trampes comunes
 
@@ -256,7 +264,7 @@ El que ja és comú i només cal cridar:
   final equivocat.
 - Algun web petit té el certificat caducat o la cadena incompleta (Capafonts, Riudoms, Colldejou):
   el navegador ho dissimula i Node el rebutja. Es queda a la llista i falla sol; la verificació TLS
-  no es desactiva.
+  no es desactiva. Si només hi falta l'intermedi, i és públic, es pot afegir a `certificats.ts` (Cerdanyola).
 
 ## Municipi: de la dada més fiable a la menys
 

@@ -17,7 +17,7 @@ cos=(-X POST)
 [ "$ordre" != resol ] || cos=(--json "@${3:?falta el fitxer de decisions}")
 
 # Webs que bloquegen el servidor: les baixa aquest ordinador, i les hi envia. Surt de Casa no el bloqueja,
-# però triga massa per a una petició (10 segons per fitxa).
+# però triga massa per a una petició (10 segons per fitxa), com Barberà i Cerdanyola.
 case "$comarca $ordre" in
   'cerdanya recull') fonts=(turisme) ;;
   'ripolles recull') fonts=(ripoll) ;;
@@ -61,6 +61,11 @@ case "$comarca $ordre" in
       marganell monistrol mura navarcles pont rajadell sant-feliu sant-mateu santpedor suria talamanca
       sant-fruitos sant-joan fonollosa noticies noticies-plone biblioteques diputacio femturisme
       surtdecasa)
+    ;;
+  'valles-occidental recull')
+    fonts=(castellbisbal gallifa montcada palau-solita polinya rellinars santa-perpetua savall sentmenat
+      ullastrell vacarisses sabadell sant-quirze viladecavalls barbera cerdanyola noticies-portatil parcs
+      biblioteques diputacio femturisme surtdecasa)
     ;;
   *) fonts=() ;;
 esac
