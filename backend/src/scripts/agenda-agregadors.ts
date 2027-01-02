@@ -595,7 +595,8 @@ export async function baixaCicleGaudi(o: {
   sala: string // com surt a l'adreça
   font: string
   municipiCodi: string
-  lloc: string
+  // null: la sala canvia, i la diu cada sessió.
+  lloc: string | null
 }): Promise<Acte[]> {
   const url = `https://ciclegaudi.cat/sales/${o.sala}/`
   const programa = (await baixaText(url, NAVEGADOR)).split('Programació i horaris')[1]
@@ -607,6 +608,7 @@ export async function baixaCicleGaudi(o: {
     if (!titol || !quan) return []
     const [, dia, mes, any, hora] = quan
     const data = `${any}-${mes}-${dia}`
+    const sala = /\d h\. (.+?)(?: Preus i descomptes|$)/.exec(textPla(tros))?.[1] ?? null
     return [
       {
         titol: `Cinema: ${titol} (Cicle Gaudí)`,
@@ -615,7 +617,7 @@ export async function baixaCicleGaudi(o: {
         horaInici: horaDe(hora!.padStart(5, '0')),
         horaFi: null,
         municipiCodi: o.municipiCodi,
-        lloc: o.lloc,
+        lloc: o.lloc ?? sala,
         font: o.font,
         fontId: `gaudi-${data}-${slug(titol)}`,
         fontNom: 'Cicle Gaudí',

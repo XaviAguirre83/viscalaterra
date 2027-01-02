@@ -8,7 +8,7 @@ description: >-
   Tremp», «haz el integrador», «no salen eventos del Alt Urgell»), encara que no s'esmenti cap skill.
   Per a la recollida setmanal de la Val d'Aran, el Pallars Jussà, l'Alta Ribagorça, el Pallars
   Sobirà, l'Alt Urgell, la Cerdanya, el Ripollès, el Baix Camp, el Maresme, el Berguedà, el Solsonès, la
-  Garrotxa, el Moianès, el Lluçanès, el Vallès Oriental, Osona i el Bages, recull-agenda.
+  Garrotxa, el Moianès, el Lluçanès, el Vallès Oriental, Osona, el Bages i el Vallès Occidental, recull-agenda.
 ---
 
 # Agenda d'una comarca
@@ -83,6 +83,12 @@ una línia, el que no val la pena reintentar. Sense dates de revisió, recomptes
 enllaços a la memòria: és el que l'usuari ha demanat més vegades. L'usuari edita el document mentre
 hi escrius, així que rellegeix abans d'escriure i conserva els seus canvis.
 
+**Les webs a qui haurem d'escriure**: al document «Agenda: pendents d'arreglar» (l'enllaç és a la memòria
+`project-agenda-pendents`), una fila per cada font que no podem llegir bé: bloqueja el servidor, té el
+certificat caducat, no respon o dona errors. Digues què passa, què hi falta i què cal demanar-los, i si
+la baixa el portàtil. Si és una plataforma compartida (la Diputació), amplia la fila que ja hi ha. No
+redactis ni enviïs cap correu: es farà de cop, quan totes les comarques estiguin cobertes.
+
 **Abans del pas 3**, dona-li l'enllaç del document, digues què penses integrar (primer el més segur)
 i què descartes, i espera el vistiplau.
 
@@ -151,7 +157,8 @@ curl -s -X POST http://localhost:3000/api/esdeveniments/cerca -H 'Content-Type: 
 
 ## 5. Omplir l'agenda
 
-Primer informa: actes per font, municipis sense cap, conflictes entre fonts i dubtes. Commit, PR i
+Primer informa: actes per font, municipis sense cap, conflictes entre fonts, dubtes i webs apuntades per
+escriure'ls. Les que fallin a la primera recollida a staging s'hi apunten també. Commit, PR i
 desplegament, només amb el permís de l'usuari.
 
 1. Branca `feat/agenda-<comarca>`, amb la comarca afegida a la skill `recull-agenda`. PR, CI en verd,

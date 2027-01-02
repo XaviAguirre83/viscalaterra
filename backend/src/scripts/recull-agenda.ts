@@ -32,6 +32,7 @@ import { PALLARS_SOBIRA } from './recull-pallars-sobira'
 import { RIPOLLES } from './recull-ripolles'
 import { SOLSONES } from './recull-solsones'
 import { VALL_ARAN } from './recull-vall-aran'
+import { VALLES_OCCIDENTAL } from './recull-valles-occidental'
 import { VALLES_ORIENTAL } from './recull-valles-oriental'
 
 const COMARQUES = [
@@ -52,6 +53,7 @@ const COMARQUES = [
   VALLES_ORIENTAL,
   OSONA,
   BAGES,
+  VALLES_OCCIDENTAL,
 ]
 
 async function textDeLEntrada(): Promise<string> {

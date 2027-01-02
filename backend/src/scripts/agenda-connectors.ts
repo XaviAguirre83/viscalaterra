@@ -59,6 +59,24 @@ export const textPla = (html: string) =>
 export const textNet = (html: string) =>
   textPla(html.replace(/<(script|style)[\s\S]*?<\/\1>|<!--[\s\S]*?-->/g, ' '))
 
+// Hi ha Plone que no posen el lloc al calendari, però sí a la fitxa.
+export async function llocsDeLaFitxa(actes: EsdevenimentCru[]): Promise<EsdevenimentCru[]> {
+  const resultats: EsdevenimentCru[] = []
+  for (const a of actes) {
+    if (a.lloc) {
+      resultats.push(a)
+      continue
+    }
+    const fitxa = (await baixaFitxa(a.fontUrl)) ?? ''
+    const lloc = textPla(
+      /class="event-location[^"]*">([\s\S]*?)<\/li>/.exec(fitxa)?.[1] ?? ''
+    ).replace(/^(?:lloc|ubicaci[oó]):? */i, '')
+    const text = /<h1 class="documentFirstHeading">[\s\S]*?(?=<div id="viewlet-below-content-body")/
+    resultats.push({ ...a, lloc: lloc || null, text: textNet(text.exec(fitxa)?.[0] ?? '') || null })
+  }
+  return resultats
+}
+
 export function unAnyDespres(avui: string): string {
   return `${Number(avui.slice(0, 4)) + 1}${avui.slice(4)}`
 }
@@ -365,6 +383,50 @@ export async function baixaSessionsMec(pagina: string, avui: string): Promise<Se
         url,
         cartell: ld?.image || null,
       })
+    }
+  }
+  if (!sessions.size) throw new Error('cap acte al calendari (ha canviat la pàgina?)')
+  return [...sessions.values()]
+}
+
+// Les webs que no fan servir la vista per mesos responen igualment si se'ls demana sense configuració: la llista
+// del costat porta l'hora i el recinte de cada acte.
+const MESOS_CALENDARI = 4
+
+export async function baixaCalendariMec(
+  web: string,
+  avui: string
+): Promise<Omit<SessioMec, 'adreca' | 'cartell'>[]> {
+  const sessions = new Map<string, Omit<SessioMec, 'adreca' | 'cartell'>>()
+  for (let i = 0; i < MESOS_CALENDARI; i++) {
+    const mes = new Date(Date.UTC(Number(avui.slice(0, 4)), Number(avui.slice(5, 7)) - 1 + i, 1))
+    const [any, numMes] = mes.toISOString().split('-')
+    const { events_side = '' } = JSON.parse(
+      await baixaText(`${web}/wp-admin/admin-ajax.php`, {
+        method: 'POST',
+        headers: { ...NAVEGADOR.headers, 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `action=mec_monthly_view_load_month&mec_year=${any}&mec_month=${numMes}`,
+      })
+    ) as { events_side?: string }
+    for (const bloc of events_side.split('class="mec-calendar-events-sec"').slice(1)) {
+      const data = /data-mec-cell="(\d{4})(\d{2})(\d{2})"/.exec(bloc)?.slice(1).join('-')
+      for (const tros of bloc.split('<article class="mec-event-article').slice(1)) {
+        const [, id, url = '', titol = ''] =
+          /data-event-id="(\d+)" href="([^"?]+)[^>]*>([\s\S]*?)<\/a>/.exec(tros) ?? []
+        if (!data || !id) continue
+        const [inici = null, fi = null] = [
+          ...(/mec-event-time[\s\S]*?<\/div>/.exec(tros)?.[0].matchAll(/\d{1,2}:\d{2}/g) ?? []),
+        ].map(([hora]) => horaDe(hora.padStart(5, '0')))
+        const lloc = /class="mec-event-loc-place"[^>]*>([\s\S]*?)<\/div>/.exec(tros)?.[1] ?? ''
+        sessions.set(`${id}-${data}`, {
+          id,
+          titol: textPla(titol),
+          data,
+          ...netejaHores(inici, fi, true),
+          lloc: textPla(lloc) || null,
+          url,
+        })
+      }
     }
   }
   if (!sessions.size) throw new Error('cap acte al calendari (ha canviat la pàgina?)')
