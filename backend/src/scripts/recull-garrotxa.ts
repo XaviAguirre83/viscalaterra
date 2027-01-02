@@ -18,7 +18,7 @@
 
 import type { Acte } from './acte'
 import { baixaFemturisme, baixaSurtdecasa } from './agenda-agregadors'
-import { esActe, espera, limitaRepetits, normalitza, slug } from './agenda-comu'
+import { esActe, limitaRepetits, normalitza, slug } from './agenda-comu'
 import {
   baixaFitxa,
   baixaGeneralitat,
@@ -30,13 +30,7 @@ import {
   textPla,
 } from './agenda-connectors'
 import { filtreDeFitxes } from './agenda-directes'
-import {
-  baixaNoticies,
-  noticiesRss,
-  TRAMITS,
-  type Entrada,
-  type WebNoticies,
-} from './agenda-fitxes'
+import { baixaNoticies, noticiesGirona, TRAMITS, type WebNoticies } from './agenda-fitxes'
 import type { Comarca } from './agenda-recull'
 import { classificaAgenda } from './classifica-agenda'
 import { MESOS, horariDinsText, horariEnCatala } from './dates-catala'
@@ -511,8 +505,7 @@ async function baixaBiblioteca(avui: string): Promise<Acte[]> {
 }
 
 // --------------------------------------------------------------------------
-// Notícies. Totes les webs de la Diputació són al mateix servidor, que talla si rep moltes peticions
-// seguides: cada una espera que acabi l'anterior.
+// Notícies dels ajuntaments amb la web de la Diputació de Girona.
 
 const AMB_GIRONA: Record<string, string> = {
   '170101': 'argelaguer',
@@ -536,24 +529,6 @@ const AMB_GIRONA: Record<string, string> = {
   '172076': 'vallbas',
   '172082': 'valldebianya',
 }
-const ESPERA = 1_500
-
-let torn: Promise<unknown> = Promise.resolve()
-function enCua<T>(baixa: () => Promise<T>): Promise<T> {
-  const resultat = torn.then(baixa).finally(() => espera(ESPERA))
-  torn = resultat.catch(() => {})
-  return resultat
-}
-
-// El canal en porta deu per pàgina: si la més vella encara és d'aquests dies, n'hi pot haver més.
-async function noticiesGirona(web: string, des: string): Promise<Entrada[]> {
-  const canal = `https://${web}.cat/feed/`
-  const primeres = await enCua(() => noticiesRss(canal))
-  const [vella] = primeres.map((n) => n.data).sort()
-  if (!vella || vella < des) return primeres
-  return [...primeres, ...(await enCua(() => noticiesRss(`${canal}?paged=2`)))]
-}
-
 const NOTICIES: WebNoticies[] = Object.entries(AMB_GIRONA).map(([codi, web]) => ({
   codi,
   fontNom: nomAjuntament(nomGarrotxa(codi)),

@@ -29,6 +29,7 @@ import { MOIANES } from './recull-moianes'
 import { OSONA } from './recull-osona'
 import { PALLARS_JUSSA } from './recull-pallars-jussa'
 import { PALLARS_SOBIRA } from './recull-pallars-sobira'
+import { PLA_ESTANY } from './recull-pla-estany'
 import { RIPOLLES } from './recull-ripolles'
 import { SOLSONES } from './recull-solsones'
 import { VALL_ARAN } from './recull-vall-aran'
@@ -54,6 +55,7 @@ const COMARQUES = [
   OSONA,
   BAGES,
   VALLES_OCCIDENTAL,
+  PLA_ESTANY,
 ]
 
 async function textDeLEntrada(): Promise<string> {

@@ -38,6 +38,9 @@ export interface MunicipiPlone {
   senseNavegador?: boolean
   // El calendari dona les hores en UTC («…Z») i s'han de passar a la d'aquí (Google Calendar).
   horesUtc?: boolean
+  // Totes les fitxes tenen la mateixa adreça (Google Calendar): si canvia l'hora o la descripció, s'ha de
+  // tornar a llegir.
+  ambText?: boolean
 }
 
 // Desescapa les entitats HTML dels títols ('&#8211;', '&#039;'…). No hi ha cap
@@ -215,6 +218,7 @@ export async function baixaPlone(m: MunicipiPlone, font: string): Promise<Esdeve
       fontNom: `Ajuntament de ${m.nom}`,
       fontUrl: vevent.URL ?? m.base,
       ...(vevent.RRULE ? { repetitFins: fiRepeticio(vevent.RRULE, dataInici) } : {}),
+      ...(m.ambText ? { text: `${vevent.DTSTART} ${textICS(vevent.DESCRIPTION ?? '')}` } : {}),
       ...(vevent.CATEGORIES ? { categoria: categoriaICS(vevent.CATEGORIES) } : {}),
     })
   }

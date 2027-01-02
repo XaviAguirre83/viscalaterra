@@ -99,6 +99,8 @@ export interface FontTribe {
   municipi: (lloc: LlocTribe, organitzador: string) => string | null | undefined
   // Només els que comencen abans d'aquest dia: hi ha calendaris amb classes a més d'un any vista.
   abansDe?: string
+  // Per a la web que no fa cas de `ends_after` i els dona tots: només els que comencen des d'aquest dia.
+  desDe?: string
   // Quins es queden, segons el títol i les categories. Sense, tots.
   vol?: (titol: string, categories: string[]) => boolean
 }
@@ -132,7 +134,8 @@ export async function baixaTribe(f: FontTribe, avui: string): Promise<Esdevenime
   const ahir = new Date(Date.parse(avui) - 86_400_000).toISOString().slice(0, 10)
   let url: string | undefined =
     `${f.base}/wp-json/tribe/events/v1/events?per_page=50&ends_after=${ahir}` +
-    (f.abansDe ? `&starts_before=${f.abansDe}` : '')
+    (f.abansDe ? `&starts_before=${f.abansDe}` : '') +
+    (f.desDe ? `&start_date=${f.desDe}` : '')
   while (url) {
     const dades = JSON.parse(await baixaText(url)) as {
       events: ActeTribe[]

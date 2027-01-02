@@ -67,6 +67,7 @@ case "$comarca $ordre" in
       ullastrell vacarisses sabadell sant-quirze viladecavalls barbera cerdanyola noticies-portatil parcs
       visita-terrassa biblioteques diputacio femturisme surtdecasa)
     ;;
+  'pla-estany recull') fonts=(fontcoberta serinya surtdecasa) ;;
   *) fonts=() ;;
 esac
 if [ ${#fonts[@]} -gt 0 ]; then

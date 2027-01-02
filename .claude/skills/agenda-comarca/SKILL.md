@@ -8,7 +8,7 @@ description: >-
   Tremp», «haz el integrador», «no salen eventos del Alt Urgell»), encara que no s'esmenti cap skill.
   Per a la recollida setmanal de la Val d'Aran, el Pallars Jussà, l'Alta Ribagorça, el Pallars
   Sobirà, l'Alt Urgell, la Cerdanya, el Ripollès, el Baix Camp, el Maresme, el Berguedà, el Solsonès, la
-  Garrotxa, el Moianès, el Lluçanès, el Vallès Oriental, Osona, el Bages i el Vallès Occidental, recull-agenda.
+  Garrotxa, el Moianès, el Lluçanès, el Vallès Oriental, Osona, el Bages, el Vallès Occidental i el Pla de l'Estany, recull-agenda.
 ---
 
 # Agenda d'una comarca
