@@ -127,6 +127,49 @@ beforeEach(() => {
   posaPantalla()
 })
 
+describe('GeoFreakView — triar el nivell i el territori', () => {
+  // jsdom no implementa scrollIntoView.
+  const desplaca = vi.fn<Element['scrollIntoView']>()
+  const nivell = (id: number) => w.findAll('.gf-nivell')[id]!.trigger('click')
+
+  beforeEach(async () => {
+    desplaca.mockClear()
+    Element.prototype.scrollIntoView = desplaca
+    await munta()
+    await prem('Següent')
+    await prem('On és')
+    await prem('Següent')
+  })
+
+  it('si el nivell demana un territori, el pas s’hi desplaça', async () => {
+    await nivell(3)
+    expect(desplaca.mock.contexts).toContain(w.find('.gf-contenidor').element)
+    desplaca.mockClear()
+    await nivell(7)
+    expect(desplaca).toHaveBeenCalled()
+  })
+
+  it('si no en demana cap, o ja és triat, no es mou', async () => {
+    await nivell(0)
+    expect(desplaca).not.toHaveBeenCalled()
+    await nivell(3)
+    desplaca.mockClear()
+    await w.find('#gf-contenidor').setValue('17')
+    await prem('Enrere')
+    await prem('Següent')
+    expect(w.find('.gf-contenidor').exists()).toBe(true)
+    expect(desplaca).not.toHaveBeenCalled()
+  })
+
+  it('en tornar al pas amb el territori per triar, també s’hi desplaça', async () => {
+    await nivell(3)
+    await prem('Enrere')
+    desplaca.mockClear()
+    await prem('Següent')
+    expect(desplaca).toHaveBeenCalled()
+  })
+})
+
 describe('GeoFreakView — respondre tocant el mapa', () => {
   it('la resposta compta, i surt la pregunta següent, quan la peça torna al seu lloc', async () => {
     await comenca()

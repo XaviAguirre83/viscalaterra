@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import MapaLeaflet from '@/components/mapa/MapaLeaflet.vue'
 import PanellFiltres from '@/components/filtres/PanellFiltres.vue'
@@ -157,6 +157,17 @@ const contenidorSeleccionat = computed({
   get: () => geofreak.configuracio.codiContenidor ?? '',
   set: (codi: string) => geofreak.defineixContenidor(codi || null),
 })
+
+// En mòbil, el territori queda sota la llista de nivells, fora de la vista: mentre falta
+// triar-lo, el pas s'hi desplaça. Si ja es veu sencer, no es mou res.
+const campContenidor = ref<HTMLElement | null>(null)
+watch(
+  [campContenidor, () => geofreak.configuracio],
+  ([camp, { codiContenidor }]) => {
+    if (codiContenidor === null) camp?.scrollIntoView({ block: 'nearest' })
+  },
+  { flush: 'post' }
+)
 
 // ── Wizard de configuració (3 passos: jugadors → modalitat → nivell) ───────
 
@@ -524,7 +535,7 @@ const resumPartida = computed(() => {
             </button>
           </div>
 
-          <div v-if="tipusContenidor" class="joc-camp">
+          <div v-if="tipusContenidor" ref="campContenidor" class="joc-camp gf-contenidor">
             <label for="gf-contenidor">{{
               $t(`geofreak.triaContenidor.${tipusContenidor}`)
             }}</label>
@@ -686,6 +697,11 @@ const resumPartida = computed(() => {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--color-text-secundari);
+}
+
+/* En desplaçar-s'hi, també el marge de sota: si no, el camp queda arran de la vora. */
+.gf-contenidor {
+  scroll-margin-bottom: 18px;
 }
 
 /* Fila del territori contenidor amb la tria a l'atzar */
