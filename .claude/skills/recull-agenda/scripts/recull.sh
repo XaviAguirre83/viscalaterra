@@ -65,7 +65,7 @@ case "$comarca $ordre" in
   'valles-occidental recull')
     fonts=(castellbisbal gallifa montcada palau-solita polinya rellinars santa-perpetua savall sentmenat
       ullastrell vacarisses sabadell sant-quirze viladecavalls barbera cerdanyola noticies-portatil parcs
-      biblioteques diputacio femturisme surtdecasa)
+      visita-terrassa biblioteques diputacio femturisme surtdecasa)
     ;;
   *) fonts=() ;;
 esac
